@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kabasakal 3D model dışa aktarma</title>
+<style>
+  body { background:#14141c; color:#eee; font-family:monospace; margin:16px; }
+  #list { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:10px; }
+  .m { background:#22222e; padding:8px; text-align:center; border-radius:6px; }
+  .m img { width:150px; height:150px; image-rendering:pixelated; background:#2c2c3a; }
+  button { margin:2px; font-family:monospace; }
+  #c { position:absolute; left:-9999px; width:512px; height:512px; }
+</style>
+</head>
+<body>
+<h2>Kabasakal Avcısı 3D: modelleri GLB olarak indir</h2>
+<p>Her model koddan üretilir (src/three-d/models.js). "GLB" düğmesi modeli indirir, "PNG" önizleme resmini indirir.</p>
+<p><button id="all">Hepsini GLB olarak indir</button></p>
+<div id="list"></div>
+<canvas id="c" width="512" height="512"></canvas>
+<script type="module" src="/src/three-d/exportTool.js"></script>
+</body>
+</html>

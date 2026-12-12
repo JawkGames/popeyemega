@@ -1,0 +1,22 @@
+{
+  "name": "kabasakal-3d",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Kabasakal Avcısı 3D: Phaser 4 oyun kuralları + Babylon.js 3D görünüm, mobil uyumlu",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview --host",
+    "check-levels": "node tools/check-levels.mjs"
+  },
+  "dependencies": {
+    "@babylonjs/core": "^9.39.0",
+    "@babylonjs/loaders": "^9.39.0",
+    "@babylonjs/serializers": "^9.39.0",
+    "phaser": "4.3.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.2"
+  }
+}

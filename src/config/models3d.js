@@ -40,10 +40,11 @@ export const MODELS3D = {
 /** Kamera ve sahne ayarları. */
 export const VIEW3D = {
     fov: 0.62,             // dikey görüş açısı (radyan). Küçük = daha düz, büyük = daha derin perspektif
-    crewAngle: 0.79,      // Temel Reis ve Kabasakalların kameraya dönüşü
+    playerAngle: 0.49,    // Temel Reis’in bütün zırhlarla kameraya dönüşü
+    crewAngle: 0.79,      // Kabasakalların kameraya dönüşü
     faceCamera: 0.45,      // karakterlerin kameraya ne kadar döndüğü (0 = tam yandan)
     tileDepth: 1,          // zemin bloklarının derinliği (karo)
     detailTiles: true,    // metal, buz ve lav yüzeyleri (false = PNG karo seti)
-    backdrop: true,        // renk geçişi ve parçacıklar
+    backdrop: true,        // kayan tuğla duvar, sütunlar ve parçacıklar
     maxPixelRatio: 2       // telefonda performans için çözünürlük sınırı
 };

@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { NullEngine, Scene } from '@babylonjs/core';
 import { BUILDERS, setModelScene, GLOW_CARDS, TEXTURED_BOXES } from '../src/three-d/models.js';
+import { piers } from '../src/three-d/backdrop.js';
+import { LEVELS } from '../src/levels/index.js';
+import { assembleGrid } from '../src/systems/LevelBuilder.js';
 import { ASSETS } from '../src/config/assets.js';
 import { WEAPON_ORDER } from '../src/config/weapons.js';
 import { BOSSES } from '../src/config/bosses.js';
@@ -37,6 +40,15 @@ for (const [key, build] of Object.entries(BUILDERS)) {
     assert.equal(json.meshes.length,root.getChildMeshes().length,key);
     assert(existsSync('models-export/onizleme/'+key+'.png'),key);
     root.dispose();
+}
+// Sütunların en uzun haritanın sonuna kadar devam ettiğini de kontrol et.
+for (const level of Object.values(LEVELS)) {
+    const grid = assembleGrid(level);
+    const cols = grid[0].length, rows = grid.length;
+    const columns = piers(cols, rows, level.id, level.theme);
+    const { min, max } = columns.getHierarchyBoundingVectors(true);
+    assert(min.x <= 0 && max.x >= cols - 2 && min.y <= -rows && min.z > 1, level.id);
+    columns.dispose();
 }
 engine.dispose();
 console.log('✓ ' + Object.keys(BUILDERS).length + ' model, ' + WEAPON_ORDER.length + ' zırh');

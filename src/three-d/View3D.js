@@ -1,3 +1,4 @@
+import { brickWall } from './backdrop.js';
 import { surface } from './surfaces.js';
 import { shadows, effects, atmosphere } from './effects.js';
 // =====================================================================
@@ -235,6 +236,7 @@ export class View3D {
             this.clearObjects();
             if (this.level && st !== Phaser.Scenes.RUNNING) { this.level.dispose(); this.level = null; this.levelLayer = null; }
             if (this.scenery.className !== "harbor") {
+                this.scrollWall = null;
                 this.scenery.replaceChildren();
                 this.scenery.className = "harbor";
             }
@@ -252,7 +254,10 @@ export class View3D {
         this.levelLayer = gs.layer;
         gs.layer.cameraFilter |= gs.cameras.main.id;   // 2D karoları gizle
         const bg = hexColor(gs.def.theme.bg);
-        if (VIEW3D.backdrop) atmosphere(this.scenery, gs.stageId);
+        if (VIEW3D.backdrop) {
+            atmosphere(this.scenery, gs.stageId);
+            this.scrollWall = brickWall(this.scenery, gs.def.theme);
+        }
         this.scenery.className = VIEW3D.backdrop ? 'panorama ' + gs.stageId : '';
         this.scenery.style.setProperty('--sky', '#' + gs.def.theme.solid.toString(16).padStart(6, '0'));
         this.scenery.style.backgroundColor = '#' + gs.def.theme.bg.toString(16).padStart(6, '0');
@@ -267,6 +272,7 @@ export class View3D {
         let x = c.scrollX + c.width / 2, y = c.scrollY + c.height / 2;
         const sh = c.shakeEffect;
         if (sh?.isRunning) { x -= sh._offsetX || 0; y -= sh._offsetY || 0; }
+        this.scrollWall?.(x - c.width / 2, y - c.height / 2, gs.player.x);
         this.cam.position.set(x * U, -y * U, PLANE_Z - this.dist / (c.zoom || 1));
         this.cam.rotation.set(0, 0, 0);
     }
@@ -340,7 +346,8 @@ export class View3D {
         const tpl = e.tpl;
         const s = (tpl.glb ? tpl.scale : U) * f;
         n.scaling.set(s * dir, s, s);
-        const angle = e.parts.chest ? VIEW3D.crewAngle : o.owner ? .12 : VIEW3D.faceCamera;
+        const angle = o === o.scene.player ? VIEW3D.playerAngle
+            : e.parts.chest ? VIEW3D.crewAngle : o.owner ? .12 : VIEW3D.faceCamera;
         n.rotation.y = (climb ? -Math.PI / 2 : dir * angle) + (tpl.yaw || 0);
         n.rotation.z = -o.rotation * dir;
         for (const m of e.parts.meshes) m.visibility = o.alpha;

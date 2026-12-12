@@ -1,4 +1,5 @@
 // 3D platforms share meshes by tile type, including exposed metal edges.
+import { piers } from './backdrop.js';
 import { surface } from './surfaces.js';
 import {
     MeshBuilder, StandardMaterial, Color3, Matrix, Mesh, TransformNode
@@ -120,6 +121,9 @@ export function buildLevel(scene, gs) {
         bases[type].thinInstanceRefreshBoundingInfo(false);
     }
 
+    const columns = VIEW3D.backdrop ? piers(cols, rows, gs.stageId, theme) : null;
+    if (columns) columns.parent = root;
+
     // ---------------- hareketli dokular ----------------
     let t = 0;
     const update = (dt) => {
@@ -130,6 +134,7 @@ export function buildLevel(scene, gs) {
     };
 
     const dispose = () => {
+        columns?.dispose();  // Sütunlar karakterlerle aynı malzemeyi kullanır.
         root.dispose(false, true);
         for (const x of Object.values(tex)) x.dispose();
     };

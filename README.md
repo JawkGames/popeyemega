@@ -33,6 +33,7 @@ Uygulama mağazası için Capacitor ya da Cordova ile `dist/` klasörünü sarma
 - `src/three-d/crew.js` karakterleri, `machines.js` araçları, robotları ve nesneleri üretir.
   `workshop.js` birlikte hareket eden parçaları malzemeye göre birleştirir ve köşe renklerine gölge ekler.
 - `surfaces.js` bölüm temasına göre metal, buz, lav, kapı, platform ve blok dokularını oluşturur.
+  `backdrop.js` kamerayla kayan tuğla duvarı ve farklı derinliklerdeki 3D sütunları oluşturur.
   `effects.js` temas gölgelerini ve ışık efektlerini üretir.
 - `public/assets/world/` içindeki liman ve iki adet 2×2 manzara atlası yalnızca menü ve geçiş ekranlarında `src/ui/menu.css` üzerinden kullanılır.
   `public/assets/portraits/` içindeki WebP portreleri GLB aracıyla alınan PNG'lerden türetilir.
@@ -42,10 +43,11 @@ Kamera ve sahne ayarları `src/config/models3d.js` > `VIEW3D`:
 | Ayar | Ne yapar |
 |---|---|
 | `fov` | Görüş açısı. Küçük = daha düz, büyük = daha derin perspektif |
-| `crewAngle` | Temel Reis ve Kabasakalların kameraya dönüşü |
+| `playerAngle` | Temel Reis’in oyun içinde tüm zırhlardaki kameraya dönüşü (radyan) |
+| `crewAngle` | Kabasakalların kameraya dönüşü |
 | `faceCamera` | Diğer modellerin kameraya ne kadar döndüğü (0 = tam yandan) |
 | `tileDepth` | Zemin bloklarının derinliği |
-| `backdrop` | Bölüme özgü renk geçişini ve parçacıkları açar |
+| `backdrop` | Bölüme özgü tuğla duvarı, sütunları ve parçacıkları açar |
 | `detailTiles` | Ayrıntılı yüzeyler kullanır. Kapatınca eski PNG karolarını ve kutu dokularını kullanır |
 | `maxPixelRatio` | Telefonda performans için çözünürlük sınırı (1 = en hızlı) |
 

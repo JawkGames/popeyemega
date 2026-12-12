@@ -1,3 +1,5 @@
+import { surface } from './surfaces.js';
+import { shadows, effects, atmosphere } from './effects.js';
 // =====================================================================
 //  3D GÖRÜNÜM (Babylon.js)
 //
@@ -11,9 +13,11 @@
 //  Kamera, 2D kameranın tam karşılığıdır; böylece dokunmatik tuşlar ve
 //  arayüz 3D sahneyle hizalı kalır.
 // =====================================================================
+import { studio } from './workshop.js';
+import { podium } from './showcase.js';
 import Phaser from 'phaser';
 import {
-    Engine, Scene, FreeCamera, Vector3, HemisphericLight, DirectionalLight, Color3, Color4,
+    Engine, Scene, FreeCamera, Vector3, Color3, Color4,
     MeshBuilder, StandardMaterial, DynamicTexture, Texture, TransformNode, VertexBuffer, Constants,
     SceneLoader
 } from '@babylonjs/core';
@@ -26,7 +30,7 @@ import { buildLevel } from './level3d.js';
 
 const U = 1 / 32;          // piksel -> Babylon birimi (1 karo = 1)
 const PLANE_Z = 0.5;       // karakterlerin durduğu derinlik (blokların ortası)
-const MENU_SCENES = ['Title', 'Ending'];
+const MENU_SCENES = ['Title', 'Ending', 'WeaponGet'];
 
 function hexColor(h) { return Color3.FromHexString('#' + (h >>> 0).toString(16).padStart(6, '0')); }
 
@@ -34,10 +38,9 @@ export class View3D {
     constructor(game) {
         this.game = game;
         this.canvas = document.getElementById('view3d');
-        this.engine = new Engine(this.canvas, true, { stencil: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' }, false);
+        this.engine = new Engine(this.canvas, true, { alpha: true, stencil: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' }, false);
         this.engine.setHardwareScalingLevel(1 / Math.min(VIEW3D.maxPixelRatio, window.devicePixelRatio || 1));
         const scene = this.scene = new Scene(this.engine);
-        scene.clearColor = new Color4(0.02, 0.02, 0.05, 1);
         scene.skipPointerMovePicking = true;
         scene.autoClear = true;
         setModelScene(scene);
@@ -48,12 +51,10 @@ export class View3D {
         this.cam.maxZ = 300;
         this.dist = (GAME_HEIGHT * U) / 2 / Math.tan(VIEW3D.fov / 2);
 
-        const hemi = new HemisphericLight('hemi', new Vector3(0.25, 1, -0.7), scene);
-        hemi.intensity = 0.78;
-        hemi.groundColor = new Color3(0.25, 0.22, 0.3);
-        const sun = new DirectionalLight('sun', new Vector3(-0.45, -0.8, 0.55), scene);
-        sun.intensity = 0.62;
-
+        studio(scene);
+        this.shadow = shadows(scene);
+        scene.clearColor = new Color4(0,0,0,0);
+        this.scenery = document.getElementById('scenery');
         this.templates = {};
         this.objects = new Map();
         this.cardTex = new Map();
@@ -72,11 +73,6 @@ export class View3D {
 
     // ------------------------------------------------------------ modeller
     buildTemplates() {
-        for (const [key, build] of Object.entries(BUILDERS)) {
-            const node = build();
-            node.setEnabled(false);
-            this.templates[key] = { node, scale: 1, yaw: 0 };
-        }
         // kullanıcının kendi .glb modelleri (config/models3d.js)
         for (const [key, cfg] of Object.entries(MODELS3D)) {
             if (!cfg.url) continue;
@@ -90,6 +86,8 @@ export class View3D {
                 for (const ch of node.getChildren()) ch.position.subtractInPlace(c);
                 node.setEnabled(false);
                 const a = ASSETS[key];
+                this.templates[key]?.node.dispose();
+                if (this.showcase?.key === key) this.showcase.key = null;
                 this.templates[key] = { node, scale: cfg.scale ?? 1, yaw: cfg.yaw ?? 0, glb: true, h: a?.h };
                 // eski örnekleri yenile
                 for (const [o, e] of this.objects) if (e.key === key) { e.node.dispose(); this.objects.delete(o); }
@@ -98,6 +96,11 @@ export class View3D {
     }
 
     instantiate(key) {
+        if (!this.templates[key]) {
+            const node = BUILDERS[key]();
+            node.setEnabled(false);
+            this.templates[key] = { node, scale: 1, yaw: 0 };
+        }
         const t = this.templates[key];
         const node = t.node.instantiateHierarchy(null, { doNotInstantiate: true }, (src, clone) => { clone.name = src.name; });
         node.setEnabled(true);
@@ -109,12 +112,13 @@ export class View3D {
             else if (nm === 'legR') parts.legR = n;
             else if (nm === 'armF') parts.armF = n;
             else if (nm === 'armB') parts.armB = n;
+            else if (nm === 'chest' || nm === 'head') parts[nm] = n;
             else if (nm === 'turn') parts.turns.push(n);
             else if (nm === 'spin_y') parts.bounce = n;
             else if (nm === 'spring') parts.spring = n;
-            else if (nm.startsWith('spin')) parts.spins.push({ n, speed: nm === 'spin' ? 9 : 12 });
+            else if (nm === 'spin') parts.spins.push(n);
             else if (nm === 'flap') parts.flaps.push({ n, sgn: n.position.x < 0 ? -1 : 1 });
-            if (nm.startsWith('flame') || nm === 'lights') parts.flicker.push(n);
+            if (nm === 'flame' || nm === 'lights') parts.flicker.push(n);
             if (n.getClassName && (n.getClassName() === 'Mesh')) {
                 n.isPickable = false;
                 parts.meshes.push(n);
@@ -133,11 +137,12 @@ export class View3D {
         const key = o.texture.key;
         let t = this.cardTex.get(key);
         if (!t) {
-            const img = src.image;
-            t = new DynamicTexture('ct_' + key, { width: src.width, height: src.height }, this.scene, false, Texture.NEAREST_SAMPLINGMODE);
+            const hd = GLOW_CARDS.has(key) ? 4 : 1;
+            t = new DynamicTexture('ct_' + key, { width: src.width * hd, height: src.height * hd }, this.scene, false, Texture.BILINEAR_SAMPLINGMODE);
             const ctx = t.getContext();
             ctx.imageSmoothingEnabled = false;
-            ctx.drawImage(img, 0, 0);
+            if (hd > 1) effects(ctx, key, ASSETS[key]);
+            else ctx.drawImage(src.image, 0, 0);
             t.update(true);
             t.hasAlpha = true;
             this.cardTex.set(key, t);
@@ -185,12 +190,13 @@ export class View3D {
         const a = ASSETS[key] || { w: o.width, h: o.height };
         const d = TEXTURED_BOXES[key].d;
         const b = MeshBuilder.CreateBox('box_' + key, { width: a.w * U, height: a.h * U, depth: d * U }, this.scene);
-        let m = this.boxMat.get(key);
+        const id = key + o.scene.stageId;
+        let m = this.boxMat.get(id);
         if (!m) {
             m = new StandardMaterial('bm_' + key, this.scene);
-            m.diffuseTexture = this.cardTexture(o);
-            m.specularColor = new Color3(0.08, 0.08, 0.08);
-            this.boxMat.set(key, m);
+            m.diffuseTexture = VIEW3D.detailTiles ? surface(this.scene, null, key, o.scene.def.theme) : this.cardTexture(o);
+            m.specularColor = new Color3(0.28, 0.28, 0.28);
+            this.boxMat.set(id, m);
         }
         b.material = m;
         b.isPickable = false;
@@ -206,6 +212,7 @@ export class View3D {
         if (!force && key === this.rect) return;
         this.rect = key;
         Object.assign(this.canvas.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+        Object.assign(this.scenery.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
         this.engine.resize();
     }
 
@@ -221,14 +228,18 @@ export class View3D {
         if (inGame) {
             if (this.showcase) this.showcase.root.setEnabled(false);
             if (this.levelLayer !== gs.layer) this.loadLevel(gs);
-            this.level?.update(dt);
+            this.level?.update(st === Phaser.Scenes.PAUSED ? 0 : dt);
             this.syncCamera(gs);
-            this.syncObjects(gs, dt, now / 1000);
+            if (st === Phaser.Scenes.RUNNING) this.syncObjects(gs, dt, now / 1000);
         } else {
             this.clearObjects();
             if (this.level && st !== Phaser.Scenes.RUNNING) { this.level.dispose(); this.level = null; this.levelLayer = null; }
-            const menu = MENU_SCENES.some((k) => this.game.scene.isActive(k));
-            if (menu) this.updateShowcase(dt, now / 1000);
+            if (this.scenery.className !== "harbor") {
+                this.scenery.replaceChildren();
+                this.scenery.className = "harbor";
+            }
+            const menu = MENU_SCENES.find((k) => this.game.scene.isActive(k));
+            if (menu) this.updateShowcase(dt, now / 1000, this.game.scene.getScene(menu));
             else if (this.showcase) this.showcase.root.setEnabled(false);
         }
         this.scene.render();
@@ -241,7 +252,9 @@ export class View3D {
         this.levelLayer = gs.layer;
         gs.layer.cameraFilter |= gs.cameras.main.id;   // 2D karoları gizle
         const bg = hexColor(gs.def.theme.bg);
-        this.scene.clearColor = new Color4(bg.r, bg.g, bg.b, 1);
+        if (VIEW3D.backdrop) atmosphere(this.scenery, gs.stageId);
+        this.scenery.className = VIEW3D.backdrop ? 'panorama ' + gs.stageId : '';
+        this.scenery.style.backgroundColor = '#' + gs.def.theme.bg.toString(16).padStart(6, '0');
         this.scene.fogMode = Scene.FOGMODE_LINEAR;
         this.scene.fogColor = bg;
         this.scene.fogStart = this.dist + 2;
@@ -251,6 +264,7 @@ export class View3D {
     syncCamera(gs) {
         const c = gs.cameras.main;
         let x = c.scrollX + c.width / 2, y = c.scrollY + c.height / 2;
+        if (VIEW3D.backdrop) this.scenery.style.setProperty('--pan', (c.scrollX / Math.max(1, gs.mapW - c.width) * -9) + '%');
         const sh = c.shakeEffect;
         if (sh?.isRunning) { x -= sh._offsetX || 0; y -= sh._offsetY || 0; }
         this.cam.position.set(x * U, -y * U, PLANE_Z - this.dist / (c.zoom || 1));
@@ -265,18 +279,24 @@ export class View3D {
     syncObjects(gs, dt, t) {
         const camId = gs.cameras.main.id;
         const seen = new Set();
+        const v = gs.cameras.main.worldView;
         for (const o of gs.children.list) {
-            if (o.type !== 'Sprite' && o.type !== 'Image') continue;
+            if (!(o instanceof Phaser.GameObjects.Sprite || o instanceof Phaser.GameObjects.Image)) continue;
             if (o.scrollFactorX === 0) continue;      // arayüz
             o.cameraFilter |= camId;                  // 2D halini gizle, 3D çiz
+            if (o.x < v.left - 140 || o.x > v.right + 140 || o.y < v.top - 140 || o.y > v.bottom + 140) continue;
             seen.add(o);
             let e = this.objects.get(o);
-            const key = o.texture.key;
+            let key = o.texture.key;
+            if (o === gs.player && gs.weapons.current.id !== 'buster') key = 'player_' + gs.weapons.current.id;
             if (e && e.key !== key) { e.node.dispose(); e = null; }
             if (!e) {
-                if (this.templates[key]) e = this.instantiate(key);
+                if (BUILDERS[key] || this.templates[key]) e = this.instantiate(key);
                 else if (TEXTURED_BOXES[key]) e = this.makeBox(o);
                 else e = this.makeCard(o);
+                if (e.parts && !e.tpl.glb && (e.parts.chest || key.startsWith('enemy_') && !o.owner)) {
+                    e.shadow = this.shadow(e.node,o.displayWidth * 1.62,24,-o.displayHeight/2+.51);
+                }
                 e.key = key;
                 this.objects.set(o, e);
             }
@@ -314,14 +334,16 @@ export class View3D {
         }
 
         // ---- 3D model
-        const a = ASSETS[e.key];
+        const a = ASSETS[o.texture.key];
         const f = a ? o.displayWidth / a.w : 1;
         const tpl = e.tpl;
         const s = (tpl.glb ? tpl.scale : U) * f;
         n.scaling.set(s * dir, s, s);
-        n.rotation.y = dir * VIEW3D.faceCamera + (tpl.yaw || 0);
+        const angle = e.parts.chest ? VIEW3D.crewAngle : o.owner ? .12 : VIEW3D.faceCamera;
+        n.rotation.y = dir * angle + (tpl.yaw || 0);
         n.rotation.z = -o.rotation * dir;
         for (const m of e.parts.meshes) m.visibility = o.alpha;
+        if (e.shadow) e.shadow.setEnabled(!!(o.body?.blocked.down || o.body?.touching.down));
         this.applyTint(o, e);
         this.animate(o, e, dt, t);
     }
@@ -352,71 +374,87 @@ export class View3D {
         const vx = o.body?.velocity?.x ?? 0;
         const moving = pose === 'run' || pose === 'move' || (pose === 'loop' && Math.abs(vx) > 5);
         const sw = moving ? Math.sin(t * 13) * 0.6 : 0;
-        if (P.legL) P.legL.rotation.z = pose === 'jump' ? 0.5 : sw;
-        if (P.legR) P.legR.rotation.z = pose === 'jump' ? -0.35 : -sw;
+        const hero = o.texture.key === 'player';
+        const climb = pose === 'climb';
+        const stride = climb ? Math.sin(t * 10) * .52 : sw;
+        if (P.legL) P.legL.rotation.z = pose === 'jump' ? .68 : stride;
+        if (P.legR) P.legR.rotation.z = pose === 'jump' ? -0.41 : -stride;
         if (P.armF) {
-            let r = moving ? -sw * 0.5 : 0;
+            let r = moving ? -sw * .7 : P.chest ? -.12 : 0;
             if (pose === 'attack') r = 1.5;
-            else if (pose === 'jump' && e.key !== 'player') r = 2.7;
+            else if (pose === 'jump' && !hero) r = 2.7;
             else if (pose === 'climb') r = 2.6 + Math.sin(t * 10) * 0.3;
             P.armF.rotation.z = r;
         }
         if (P.armB) {
             let r = moving ? sw * 0.5 : 0;
-            if (pose === 'jump' && e.key !== 'player') r = -2.7;
+            if (pose === 'jump' && !hero) r = -2.7;
             else if (pose === 'climb') r = -2.6 - Math.sin(t * 10) * 0.3;
+            if (hero && !climb) {
+                const recoil = Math.max(0, (o.shootPoseUntil - o.scene.time.now) / 260);
+                r = recoil > 0 ? 1.57 + .19 * recoil ** 3 : 1.19 + sw*.23;
+            }
             P.armB.rotation.z = r;
         }
-        for (const sp of P.spins) sp.n.rotation.z -= dt * sp.speed;
-        for (const tn of P.turns) tn.rotation.y += dt * 2.2;
-        for (const fl of P.flaps) fl.n.rotation.z = fl.sgn * Math.sin(t * 22) * 0.7;
-        for (const fl of P.flicker) fl.scaling.setAll(0.8 + Math.random() * 0.4);
+        if (P.chest) {
+            P.chest.position.y = moving ? Math.abs(sw)*1.89 : Math.sin(t*3)*.25;
+            P.chest.rotation.z = moving ? -.17 : 0;
+            if (P.head) P.head.rotation.z = -P.chest.rotation.z*.8;
+        }
+        this.motors(P, dt, t);
         if (P.bounce || P.spring) {
             const up = Number(o.frame?.name) === 1 || (o.body && !o.body.blocked?.down);
             if (P.spring) P.spring.scaling.y = up ? 1.4 : 0.6;
             if (P.bounce) P.bounce.position.y = up ? 3 : -1.5;
         }
-        if (pose === 'climb') e.node.rotation.y = Math.PI / 2 + Math.sin(t * 8) * 0.15;
+        if (climb) e.node.rotation.y = -dir * Math.PI / 2 + Math.sin(t * 8) * 0.15;
     }
 
-    // ------------------------------------------------------------ menü vitrini
-    updateShowcase(dt, t) {
+    motors(P, dt, t) {
+        for (const sp of P.spins) sp.rotation.z -= dt * 9;
+        for (const tn of P.turns) tn.rotation.y += dt * 2.2;
+        for (const fl of P.flaps) fl.n.rotation.z = fl.sgn * Math.sin(t * 22) * 0.7;
+        for (const f of P.flicker) f.scaling.y = 1 + .18*Math.sin(t*18 + f.uniqueId);
+    }
+
+    updateShowcase(dt,t,menu) {
+        const key = menu.form || 'player';
         if (!this.showcase) {
             const root = new TransformNode('showcase', this.scene);
-            const ring = ['boss_kesici', 'boss_tas', 'boss_elektrik', 'boss_buz', 'boss_ates', 'boss_bomba'];
-            const items = [];
-            ring.forEach((k, i) => {
-                const e = this.instantiate(k);
-                const a = (i / ring.length) * Math.PI * 2;
-                e.node.parent = root;
-                e.node.position.set(Math.cos(a) * 4.2, 0, Math.sin(a) * 4.2);
-                e.node.rotation.y = -a + Math.PI;
-                e.node.scaling.scaleInPlace(1.6);
-                items.push(e);
-            });
-            const pl = this.instantiate('player');
-            pl.node.parent = root; pl.node.scaling.scaleInPlace(2); pl.node.position.y = -0.2;
-            const doc = this.instantiate('boss_doktor1');
-            doc.node.parent = root; doc.node.position.set(0, 1.6, 8); doc.node.scaling.scaleInPlace(1.4);
-            const floor = MeshBuilder.CreateCylinder('floor', { height: 0.4, diameter: 13, tessellation: 24 }, this.scene);
-            const fm = new StandardMaterial('floorm', this.scene);
-            fm.diffuseColor = new Color3(0.18, 0.16, 0.26);
-            floor.material = fm; floor.parent = root; floor.position.y = -1.0;
-            this.showcase = { root, items, pl, doc, angle: 0 };
+            const deck = podium();
+            deck.parent = root;
+            this.shadow(root, 5.9, 3.8, .03);
+            this.showcase = { root, deck };
         }
         const sc = this.showcase;
         sc.root.setEnabled(true);
-        sc.angle += dt * 0.25;
-        this.scene.clearColor = new Color4(0.02, 0.025, 0.05, 1);
-        this.scene.fogMode = Scene.FOGMODE_NONE;
-        this.cam.position.set(Math.sin(sc.angle) * 17, 4.5, -Math.cos(sc.angle) * 17);
-        this.cam.setTarget(new Vector3(0, -1.2, 0));
-        for (const it of sc.items) {
-            if (it.parts.armF) it.parts.armF.rotation.z = Math.max(0, Math.sin(t * 2 + it.node.position.x)) * 1.5;
-            for (const sp of it.parts.spins) sp.n.rotation.z -= dt * 8;
-            for (const fl of it.parts.flicker) fl.scaling.setAll(0.8 + Math.random() * 0.4);
+        if (sc.key !== key) {
+            sc.figure?.node.dispose();
+            sc.key = key;
+            sc.figure = this.instantiate(key);
+            sc.figure.node.parent = sc.root;
+            sc.age = 0;
         }
-        sc.pl.node.position.y = -0.2 + Math.abs(Math.sin(t * 3)) * 0.4;
-        sc.pl.node.rotation.y = -sc.angle + Math.PI / 2 + 0.6;
+        sc.age += dt;
+        const { node, parts:P, tpl } = sc.figure;
+        const turn = Math.max(0,1-sc.age*2.8);
+        const k = key === 'player' ? .229 : .202;
+        this.scene.fogMode = Scene.FOGMODE_NONE;
+        this.cam.position.set(0,0,-this.dist);
+        this.cam.rotation.set(0,0,0);
+        sc.root.position.set(4.3,-3.91,0);
+        node.position.y = 13.78*k;
+        node.scaling.set(-1,1,1).scaleInPlace(tpl.glb ? k*32*tpl.scale : k);
+        node.rotation.y = -.8 + tpl.yaw + .15*Math.sin(t*.84) - turn*turn*1.9;
+        if (P.chest && P.armF && P.armB && P.head && P.legL && P.legR) {
+            P.chest.position.y = Math.sin(t*2.55)*.29;
+            P.armF.rotation.z = -.27 + .12*Math.sin(t*2.55);
+            P.armB.rotation.z = 1.15 + .08*Math.cos(t*2.55);
+            P.head.rotation.y = .15 + .14*Math.cos(t*1.3);
+            P.head.rotation.z = .06*Math.cos(t*2.55);
+            P.legL.rotation.z = -.23;
+            P.legR.rotation.z = .23;
+        }
+        this.motors(P,dt,t);
     }
 }

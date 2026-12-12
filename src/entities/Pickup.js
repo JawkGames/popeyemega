@@ -17,7 +17,7 @@ export class Pickup extends Phaser.Physics.Arcade.Sprite {
         const def = PICKUP_DEFS[type];
         super(scene, x, y, def.tex);
         scene.add.existing(this);
-        this.type = type;
+        this.pickupType = type;  // Phaser type alanı Sprite olarak kalmalı.
         this.def = def;
     }
 

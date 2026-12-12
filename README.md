@@ -1,24 +1,23 @@
-# KABASAKAL AVCISI 3D — Babylon.js 3D görünüm + Phaser 4 oyun, mobil uyumlu
+# Kabasakal Avcısı 3D
 
-Tam oynanır 3D sürüm. Oyun aynı: 6 boss bölümü (istediğin sırayla), her boss yenilince onun silahı
-sende kalır, sonra Doktor'un kalesi açılır. Doktor'u (iki aşama) yenince oyun biter.
+Temel Reis'in mavi denizci zırhıyla başla. Açılıştaki oklarla altı özel zırhı da inceleyebilirsin.
+Önizleme kayıt dosyasını değiştirmez. Bir Kabasakal'ı yendiğinde silahı ve ona bağlı zırh açılır.
+Q ve E, duraklatma menüsü veya dokunmatik oklarla zırh değiştirebilirsin.
+Altı bölümü tamamlayınca Doktor'un iki aşamalı kalesi açılır.
 
-Farkı görünüşte: bölümler 3D bloklardan, karakterler low-poly 3D modellerden oluşur ve Babylon.js ile
-çizilir. Oyun kuralları, fizik, bosslar, silahlar, kayıt ve dokunmatik tuşlar 2D sürümle birebir aynı
-(Phaser 4). Bu sayede oyun 2D kadar sağlam oynanır, görüntü 3D olur.
-
-Tüm 3D modeller koddan üretilir (`src/three-d/models.js`), dosya gerekmez. Hazır `.glb` kopyaları
-`models-export/` klasöründe. Kendi modelini tek dosyadan (`src/config/models3d.js`) koyabilirsin.
+Oynanabilir sürüm için `play/` klasörünü bir statik HTTP sunucusunda aç.
+Örneğin proje kökünde `python3 -m http.server 3000 --directory play` çalıştır.
 
 ## Çalıştırma
 
-Gerekli: Node.js 18+ (20 veya üstü önerilir)
+Gerekli: Node.js 20.19+ veya 22.12+
 
 ```bash
-npm install        # ilk seferde
+npm ci        # ilk seferde
 npm run dev        # geliştirme sunucusu (telefonda da açılır, aynı Wi-Fi'de terminaldeki Network adresi)
 npm run build      # yayın için dist/ klasörü üretir
 npm run preview    # build'i yerelde dene
+npm run check-models   # 3D modelleri ve dışa aktarılan dosyaları doğrula
 npm run check-levels   # bölüm haritalarını kontrol et (hatalı karakter, ulaşılamayan yer)
 ```
 
@@ -30,20 +29,24 @@ Uygulama mağazası için Capacitor ya da Cordova ile `dist/` klasörünü sarma
 - Arkada Babylon.js tuvali (`#view3d`), önünde şeffaf Phaser tuvali var.
 - Phaser oyunu her zamanki gibi çalıştırır. Dünyadaki her nesne (oyuncu, boss, düşman, mermi,
   toplanabilir) her karede 3D sahnede karşılığıyla çizilir (`src/three-d/View3D.js`).
-- Can/enerji çubukları, yazılar, menüler ve dokunmatik tuşlar Phaser'da kalır, 3D'nin üstünde görünür.
-- Bölüm haritası küp bloklara dönüşür (`src/three-d/level3d.js`). Blok dokuları o bölümün 2D karo
-  PNG'sinden alınır, yani `public/assets/tiles/` içindeki karoyu değiştirirsen 3D bloklar da değişir.
-- Patlama, kıvılcım, şimşek ve alev efektleri parlayan kartlar olarak çizilir (2D görsellerden).
-- Kapı, hareketli platform ve kırılabilir blok, 2D görselleri giydirilmiş 3D kutulardır.
+- Menüler ve can göstergeleri HTML/CSS ile çizilir. Dokunmatik kontroller Phaser tuvalindedir.
+- `src/three-d/crew.js` karakterleri, `machines.js` araçları, robotları ve nesneleri üretir.
+  `workshop.js` birlikte hareket eden parçaları malzemeye göre birleştirir ve köşe renklerine gölge ekler.
+- `surfaces.js` bölüm temasına göre metal, buz, lav, kapı, platform ve blok dokularını oluşturur.
+  `effects.js` temas gölgelerini ve ışık efektlerini üretir.
+- `public/assets/world/` içindeki liman ve iki adet 2×2 manzara atlası `src/ui/menu.css` üzerinden kullanılır.
+  `public/assets/portraits/` içindeki WebP portreleri GLB aracıyla alınan PNG'lerden türetilir.
 
 Kamera ve sahne ayarları `src/config/models3d.js` > `VIEW3D`:
 
 | Ayar | Ne yapar |
 |---|---|
 | `fov` | Görüş açısı. Küçük = daha düz, büyük = daha derin perspektif |
-| `faceCamera` | Karakterlerin kameraya ne kadar döndüğü (0 = tam yandan) |
+| `crewAngle` | Temel Reis ve Kabasakalların kameraya dönüşü |
+| `faceCamera` | Diğer modellerin kameraya ne kadar döndüğü (0 = tam yandan) |
 | `tileDepth` | Zemin bloklarının derinliği |
-| `backdrop` | Arka plan duvarı ve dekor sütunları açık/kapalı |
+| `backdrop` | Bölüme özel kaydırmalı arka planı açar |
+| `detailTiles` | Ayrıntılı yüzeyler kullanır. Kapatınca eski PNG karolarını ve kutu dokularını kullanır |
 | `maxPixelRatio` | Telefonda performans için çözünürlük sınırı (1 = en hızlı) |
 
 ## 3D modelleri değiştirme
@@ -65,7 +68,8 @@ Her model için GLB ve PNG indirme düğmesi var (koddaki modeli değiştirdiyse
 
 | Grup | Modeller |
 |---|---|
-| Oyuncu | `player.glb` (yuvarlak beyaz kahraman, silah rengine boyanır) |
+| Oyuncu | `player.glb` (Temel Reis) |
+| Özel zırhlar | `player_kesici.glb`, `player_tas.glb`, `player_elektrik.glb`, `player_buz.glb`, `player_ates.glb`, `player_bomba.glb` |
 | Bosslar | `boss_kesici.glb`, `boss_tas.glb`, `boss_elektrik.glb`, `boss_buz.glb`, `boss_ates.glb`, `boss_bomba.glb` |
 | Doktor | `boss_doktor1.glb` (yürüyen makine), `boss_doktor2.glb` (uçan kapsül) |
 | Düşmanlar | `enemy_walker.glb`, `enemy_flyer.glb`, `enemy_turret.glb`, `enemy_jumper.glb`, `enemy_bomber.glb`, `saw.glb` |
@@ -98,7 +102,7 @@ Telefon dikey tutulursa "yan çevir" uyarısı çıkar. Oyun ekrana sığacak ş
 | ELEKTRİK KABASAKAL | dikey bölüm, merdivenler, yanıp sönen elektrik ışınları | ŞİMŞEK (3 delici yıldırım) | BUZ IŞINI |
 | BUZ KABASAKAL | kaygan buz zemin, dikenler; boss mermilerinden kaçar | BUZ IŞINI (düşmanı dondurur) | ATEŞ KALKANI |
 | ATEŞ KABASAKAL | lav, yerden fışkıran ateş sütunları | ATEŞ KALKANI (dönen ateş topları) | TAŞ KALDIR |
-| BOMBA BLUTO | kırılabilir bloklar, bombacılar | BOMBA (kırılabilir blokları da kırar) | KESİCİ BIÇAK |
+| BOMBACI KABASAKAL | kırılabilir bloklar, bombacılar | BOMBA (kırılabilir blokları da kırar) | KESİCİ BIÇAK |
 | DOKTOR (1. aşama makine) | son bölüm, hepsinin karışımı | — | BOMBA |
 | DOKTOR (2. aşama kapsül) | ışınlanır, 8 yöne ateş eder | — | KESİCİ BIÇAK, BUZ IŞINI |
 
@@ -122,7 +126,11 @@ Hasar tablosu: `src/config/weapons.js` > `BOSS_DAMAGE`. Silah adı, renk ve ener
 | Düşmanlar | `src/entities/Enemy.js` |
 | Silah davranışları | `src/weapons/PlayerWeapons.js` |
 
-## 2D görselleri değiştirme (efektler, kutular, bloklar ve 2D yedek)
+## Phaser kareleri ve yedek dokular
+
+Phaser bu görselleri nesne boyutu, animasyon karesi ve poz takibi için kullanır.
+3D karakterleri değiştirmek için yukarıdaki model ayarlarını kullan.
+Kutu ve karo PNG'lerini görmek için `VIEW3D.detailTiles` değerini `false` yap.
 
 1. PNG dosyanı `public/assets/` klasörüne koy (ör. `public/assets/kabasakal.png`).
 2. `src/config/assets.js` içinde ilgili satırda `url` değerini kendi dosyanla değiştir.
@@ -149,7 +157,7 @@ soldan sağa 8 kare (32x32): zemin, buz, sola bant, sağa bant, tek yönlü plat
 
 | Grup | Dosyalar (`public/assets/sprites/`) |
 |---|---|
-| Oyuncu | `player.png` (yuvarlak beyaz kahraman, silah rengine boyanır) |
+| Oyuncu | `player.png` (Phaser pozları) |
 | Bosslar | `boss_kesici.png`, `boss_tas.png`, `boss_elektrik.png`, `boss_buz.png`, `boss_ates.png`, `boss_bomba.png` |
 | Doktor | `boss_doktor1.png` (yürüyen makine), `boss_doktor2.png` (uçan kapsül) |
 | Düşmanlar | `enemy_walker.png`, `enemy_flyer.png`, `enemy_turret.png`, `enemy_jumper.png`, `enemy_bomber.png`, `saw.png` |
@@ -204,8 +212,8 @@ src/
   weapons/           oyuncu silahları
   systems/           kontroller, kayıt, ses, harita okuma, efektler, animasyonlar
   three-d/           3D görünüm (View3D.js), 3D bölüm (level3d.js), modeller (models.js), GLB aracı
-public/assets/       piksel sanat görseller (sprites/) ve zemin karoları (tiles/)
-  ui/                can ve enerji çubukları
+  ui/                menüler, portreler ve can göstergeleri
+public/assets/       manzaralar, portreler, Phaser kareleri ve zemin karoları
 models-export/       hazır 3D modeller (.glb) ve önizlemeleri
 export3d.html        modelleri GLB/PNG olarak indirme sayfası (npm run dev ile)
 tools/check-levels.mjs   bölüm kontrol aracı

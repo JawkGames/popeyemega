@@ -1,105 +1,85 @@
-// Bölüm seçimi: 3x3 ızgara, ortada oyuncu. 6 boss yenilince orta kutu DOKTOR olur.
 import Phaser from 'phaser';
-import { GAME_WIDTH, GAME_HEIGHT } from '../config/game.js';
-import { BOSSES, BOSS_ORDER, DOKTOR } from '../config/bosses.js';
+import { BOSSES, BOSS_ORDER } from '../config/bosses.js';
 import { TEXT } from '../config/texts.js';
 import { Controls } from '../systems/Controls.js';
 import { GameState } from '../systems/GameState.js';
 import { Sfx } from '../systems/Sfx.js';
-import { text, inputGuard } from './ui-helpers.js';
-
-const CELL_W = 160, CELL_H = 100, BOX_W = 146, BOX_H = 88;
+import { inputGuard } from './ui-helpers.js';
+import { icon, photo, screen } from '../ui/menu.js';
 
 export class StageSelectScene extends Phaser.Scene {
     constructor() { super('StageSelect'); }
 
     create() {
-        this.cameras.main.setBackgroundColor(0x0a0a1a);
-        text(this, GAME_WIDTH / 2, 14, TEXT.stageSelect, 14, { color: '#ffe060' });
-        this.slots = new Array(9).fill(null);
-        for (const id of BOSS_ORDER) this.slots[BOSSES[id].selectSlot] = id;
-        this.slots[4] = 'doktor';
-        this.ok = inputGuard(this);
-
-        this.cells = [];
-        for (let i = 0; i < 9; i++) {
-            const cx = GAME_WIDTH / 2 + ((i % 3) - 1) * CELL_W;
-            const cy = 34 + CELL_H / 2 + Math.floor(i / 3) * CELL_H;
-            const id = this.slots[i];
-            const box = this.add.rectangle(cx, cy, BOX_W, BOX_H, 0x14142a).setStrokeStyle(2, 0x3a3a60);
-            this.cells.push({ cx, cy, box });
-            if (!id) continue;
-            box.setInteractive().on('pointerdown', () => { this.cursor = i; this.updateCursor(); this.choose(); });
-            if (id === 'doktor') {
-                if (GameState.allBossesDefeated()) {
-                    this.add.image(cx, cy - 10, 'boss_doktor2').setDisplaySize(44, 44);
-                    text(this, cx, cy + 30, DOKTOR.name, 11);
-                } else {
-                    this.add.image(cx, cy - 8, 'player').setDisplaySize(36, 36);
-                    text(this, cx, cy + 30, TEXT.doktorLocked, 9, { color: '#8080a0' });
-                }
-                continue;
-            }
-            const b = BOSSES[id];
-            const img = this.add.image(cx, cy - 10, b.texture);
-            img.setDisplaySize(44, 44 * img.height / img.width);
-            text(this, cx, cy + 30, b.name, 10, { wordWrap: { width: BOX_W - 8 }, align: 'center' });
-            if (GameState.isDefeated(id)) {
-                img.setAlpha(0.35);
-                text(this, cx + 46, cy - 26, '✓', 18, { color: '#60ff80' });
-            }
-        }
-        this.cursorRect = this.add.rectangle(0, 0, BOX_W + 6, BOX_H + 6).setStrokeStyle(3, 0xffe060);
-        this.cursor = BOSSES[BOSS_ORDER.find((id) => !GameState.isDefeated(id)) || BOSS_ORDER[0]].selectSlot;
-        if (GameState.allBossesDefeated()) this.cursor = 4;
+        this.ok = inputGuard(this, 290);
+        this.resetArmed = false;
+        this.slots = [...BOSS_ORDER,'doktor'];
+        const unlocked = GameState.allBossesDefeated();
+        const panel = screen(this, 'chart', `
+            <button class="home round" aria-label="Ana menü">${icon('home')}</button>
+            <h2>${TEXT.stageSelect}</h2>
+            <div class="targets">
+                ${BOSS_ORDER.map((id,i) => {
+                    const b = BOSSES[id];
+                    return `<button class="mission ${id}">
+                        <img src="${photo(b.texture)}" alt="">
+                        <span class="number">0${i+1}</span>
+                        ${GameState.isDefeated(id)?'<b>'+icon('check')+'</b>':''}
+                        <span class="boss-name">${b.name}</span>
+                    </button>`;
+                }).join('')}
+                <button class="mission doktor" aria-disabled="${!unlocked}">
+                    <img src="${photo('boss_doktor2')}" alt="">
+                    <span class="boss-name">DOKTOR'UN KALESİ</span>
+                    <span class="progress">${unlocked ? 'AÇILDI' : icon('lock') + GameState.defeated.length + ' / 6'}</span>
+                </button>
+            </div>
+            <button class="reset">${TEXT.resetSave}</button>`);
+        this.cells = [...panel.querySelectorAll('.mission')];
+        this.cells.forEach((cell,i) => {
+            cell.onpointermove = () => { this.cursor = i; this.updateCursor(); };
+            cell.onclick = () => { this.cursor = i; this.choose(); };
+        });
+        panel.querySelector('.home').onclick = () => { if (!this.leaving) this.scene.start('Title'); };
+        this.resetText = panel.querySelector('.reset');
+        this.resetText.onclick = () => this.askReset();
+        this.cursor = unlocked ? 6 : BOSS_ORDER.findIndex(id => !GameState.isDefeated(id));
         this.updateCursor();
-
-        // kaydı sil
-        this.resetText = text(this, GAME_WIDTH - 50, GAME_HEIGHT - 10, TEXT.resetSave, 9, { color: '#806070' })
-            .setInteractive().on('pointerdown', () => this.askReset());
     }
 
     askReset() {
+        if (this.leaving) return;
         if (this.resetArmed) {
             GameState.reset();
             this.scene.restart();
             return;
         }
         this.resetArmed = true;
-        this.resetText.setText('EMİN MİSİN? TEKRAR DOKUN').setColor('#ff6060');
-        this.time.delayedCall(2500, () => { this.resetArmed = false; this.resetText.setText(TEXT.resetSave).setColor('#806070'); });
+        this.resetText.textContent = 'EMİN MİSİN? TEKRAR DOKUN';
+        this.time.delayedCall(2500, () => { this.resetArmed = false; this.resetText.textContent = TEXT.resetSave; });
     }
 
     updateCursor() {
-        const c = this.cells[this.cursor];
-        this.cursorRect.setPosition(c.cx, c.cy);
+        this.cells.forEach((cell,i) => cell.classList.toggle('selected', i===this.cursor));
     }
 
     move(dx, dy) {
-        let col = this.cursor % 3, row = Math.floor(this.cursor / 3);
-        for (let tries = 0; tries < 3; tries++) {
-            col = (col + dx + 3) % 3;
-            row = (row + dy + 3) % 3;
-            if (this.slots[row * 3 + col]) break;
-        }
-        if (this.slots[row * 3 + col]) {
-            this.cursor = row * 3 + col;
-            this.updateCursor();
-            Sfx.play('move');
-        }
+        const col = this.cursor === 6 ? 1 : this.cursor % 3;
+        const row = Math.floor(this.cursor / 3);
+        this.cursor = Math.min(6, ((row + dy + 3) % 3) * 3 + (col + dx + 3) % 3);
+        this.updateCursor();
+        Sfx.play('move');
     }
 
     choose() {
         if (!this.ok() || this.leaving) return;
         const id = this.slots[this.cursor];
-        if (!id) return;
         if (id === 'doktor' && !GameState.allBossesDefeated()) { Sfx.play('error'); return; }
         this.leaving = true;
         Sfx.unlock();
         Sfx.play('select');
         GameState.refillEnergy();
-        this.cameras.main.flash(200, 255, 255, 255);
-        this.time.delayedCall(250, () => this.scene.start('Game', { stage: id }));
+        this.scene.start('Game', { stage: id });
     }
 
     update() {

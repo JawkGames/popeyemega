@@ -4,10 +4,6 @@
 //  İsimleri istediğin gibi değiştirebilirsin; oyunun her yerine buradan gider.
 //  id'leri (kesici, tas, ...) DEĞİŞTİRME; kod ve bölüm dosyaları onlara bağlı.
 //
-//  selectSlot: seçim ekranındaki 3x3 ızgarada yeri (orta = 4 = oyuncu / Doktor)
-//      0 1 2
-//      3 4 5
-//      6 7 8
 // =====================================================================
 
 export const BOSSES = {
@@ -19,7 +15,6 @@ export const BOSSES = {
         color: 0xb8c0cc,
         hp: 28,
         contactDamage: 5,          // değince verdiği hasar
-        selectSlot: 0
     },
     tas: {
         id: 'tas',
@@ -29,7 +24,6 @@ export const BOSSES = {
         color: 0x8b5a2b,
         hp: 28,
         contactDamage: 7,
-        selectSlot: 1
     },
     elektrik: {
         id: 'elektrik',
@@ -39,7 +33,6 @@ export const BOSSES = {
         color: 0xffe12e,
         hp: 28,
         contactDamage: 5,
-        selectSlot: 2
     },
     buz: {
         id: 'buz',
@@ -49,7 +42,6 @@ export const BOSSES = {
         color: 0x9fe6ff,
         hp: 28,
         contactDamage: 5,
-        selectSlot: 3
     },
     ates: {
         id: 'ates',
@@ -59,21 +51,18 @@ export const BOSSES = {
         color: 0xff5a1e,
         hp: 28,
         contactDamage: 6,
-        selectSlot: 5
     },
     bomba: {
         id: 'bomba',
-        name: 'BOMBA BLUTO',
+        name: 'BOMBACI KABASAKAL',
         weapon: 'bomba',
         texture: 'boss_bomba',
         color: 0x3c3c48,
         hp: 28,
         contactDamage: 6,
-        selectSlot: 6
     }
 };
 
-/** Seçim ekranında 7 ve 8 numaralı kutular boş kalır; istersen yeni boss ekleyebilirsin. */
 export const BOSS_ORDER = ['kesici', 'tas', 'elektrik', 'buz', 'ates', 'bomba'];
 
 /** Final bossu: iki aşamalı. Önce dev makine, sonra uçan kapsül. */
@@ -88,4 +77,4 @@ export const DOKTOR = {
 };
 
 /** Oyuncunun adı (sadece yazılarda geçer). */
-export const PLAYER_NAME = 'KAHRAMAN';
+export const PLAYER_NAME = 'TEMEL REİS';

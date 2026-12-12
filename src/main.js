@@ -1,3 +1,4 @@
+import './ui/menu.css';
 // =====================================================================
 //  GİRİŞ NOKTASI — Phaser 4 oyun ayarları.
 // =====================================================================
@@ -21,10 +22,11 @@ const game = new Phaser.Game({
     width: GAME_WIDTH,
     height: GAME_HEIGHT,
     transparent: true,          // 3D sahne arkada görünsün
-    pixelArt: true,
+    pixelArt: false,
     roundPixels: true,
     scale: {
         mode: Phaser.Scale.FIT,
+        fullscreenTarget: document.documentElement,
         autoCenter: Phaser.Scale.CENTER_BOTH
     },
     input: { activePointers: 4 },

@@ -261,11 +261,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     heal(n) { this.hp = Math.min(PLAYER.maxHp, this.hp + n); this.scene.hud?.refresh(); }
 
-    /** Silah rengine göre oyuncunun rengi değişir. */
+    // Zırhı View3D seçer. Renk kaplaması geçici donma efekti için ayrıldı.
     updateTint() {
-        const w = this.scene.weapons?.current;
-        if (!w || w.id === 'buster') this.clearTint();
-        else this.setTint(w.color);
+        if (this.scene.time.now >= this.frozenUntil) this.clearTint();
     }
 
     die(fell = false) {

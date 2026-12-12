@@ -37,6 +37,7 @@ class ControlsImpl {
         this.released = blank();   // bu karede mi bırakıldı
         this.keys = blank();
         this.touch = blank();
+        this.pendingTouch = blank();
         this.pad = blank();
         this.zones = [];           // dokunmatik bölgeler (TouchScene kaydeder)
         this.game = null;
@@ -62,12 +63,18 @@ class ControlsImpl {
     }
 
     /** Dokunmatik bölgeleri ayarla. zone: {action, x, y, r} veya {type:'dpad', x, y, r} */
-    setZones(zones) { this.zones = zones; }
+    setZones(zones) {
+        this.zones = zones;
+        this.pendingTouch = blank();
+    }
 
-    _readTouch() {
-        const t = blank();
-        if (!this.game || !this.zones.length) return t;
-        const pointers = this.game.input.pointers || [];
+    // İki kare arasında başlayıp biten kısa dokunuşları da bir kere uygula.
+    pointerDown(pointer) {
+        this._readTouch([pointer], this.pendingTouch);
+    }
+
+    _readTouch(pointers, t) {
+        if (!this.zones.length) return t;
         for (const p of pointers) {
             if (!p || !p.isDown) continue;
             for (const z of this.zones) {
@@ -116,7 +123,8 @@ class ControlsImpl {
 
     /** Her karede oyun döngüsünün başında bir kez çağrılır (main.js). */
     update() {
-        this.touch = this._readTouch();
+        this.touch = this._readTouch(this.game?.input.pointers || [], this.pendingTouch);
+        this.pendingTouch = blank();
         this.pad = this._readPad();
         for (const a of ACTIONS) {
             const now = this.keys[a] || this.touch[a] || this.pad[a];

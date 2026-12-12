@@ -1,0 +1,157 @@
+// Geometry in game pixels. Bake decoration into vertex colours per moving joint,
+// so rivets, seams and face details don't each cost a draw call.
+import { Color3, DirectionalLight, HemisphericLight, Matrix, Mesh, Quaternion,
+    StandardMaterial, TransformNode, Vector3, VertexData, FresnelParameters } from '@babylonjs/core';
+
+export function studio(scene) {
+    const sky = new HemisphericLight('sky', new Vector3(0, 1, -0.25), scene);
+    sky.diffuse = new Color3(.92, .95, 1);
+    sky.groundColor = new Color3(.45, .46, .66);
+    sky.intensity = .64;
+    const sun = new DirectionalLight('sun', new Vector3(-.83, -1, .24), scene);
+    sun.diffuse = new Color3(1, .87, .72);
+    sun.intensity = .74;
+    const rim = new DirectionalLight('rim', new Vector3(.65, -.22, -1), scene);
+    rim.diffuse = new Color3(.47, .78, 1);
+    rim.intensity = 1.17;
+    return [sky, sun, rim];
+}
+
+let scene;
+const materials = new Map();
+const shapes = new Map();
+const batches = new WeakMap();
+export function setModelScene(s) { scene = s; materials.clear(); }
+
+function surface(type) {
+    if (materials.has(type)) return materials.get(type);
+    const m = new StandardMaterial(type, scene);
+    const polished = type === 'alloy';
+    m.specularColor = Color3.White().scale(polished ? .64 : .09);
+    m.specularPower = polished ? 48 : 22;
+    if (polished || type === 'glass') {
+        const f = m.emissiveFresnelParameters = new FresnelParameters();
+        f.leftColor = new Color3(.29, .5, .76);
+        f.rightColor = Color3.Black();
+        f.power = 3.5;
+    }
+    if (type === 'glass') m.alpha = .26;
+    if (type === 'light') {
+        m.disableLighting = true;
+        m.emissiveColor = Color3.White();
+    }
+    materials.set(type, m);
+    return m;
+}
+
+export function joint(parent, name, x = 0, y = 0, z = 0) {
+    const n = new TransformNode(name, scene);
+    n.position.set(x, y, z);
+    n.parent = parent;
+    return n;
+}
+// Local ambient occlusion. Approximate the largest rounded parts by ellipsoids.
+// Bake once at build time, independent of screen resolution and animation.
+function contactShade(data, occluders) {
+    const { positions:p, normals:n, colors:c } = data;
+    for(let j=0,k=0;j<p.length;j+=3,k+=4) {
+        let shadow=0;
+        for(const o of occluders) {
+            const x=o.x-p[j], y=o.y-p[j+1], z=o.z-p[j+2];
+            const facing=x*n[j]+y*n[j+1]+z*n[j+2];
+            if (facing < -1) continue;
+            const r=x*x*o.a+y*y*o.b+z*z*o.c;
+            if (r>3 || r<.4) continue;
+            const shade=(1-Math.abs(Math.sqrt(r)-1)*1.38)*Math.min(1,(1+facing)*.55);
+            shadow=Math.max(shadow,shade);
+        }
+        c[k]*=1-.39*shadow;
+        c[k+1]*=1-.46*shadow;
+        c[k+2]*=1-.46*shadow;
+    }
+}
+
+export function model(name, build) {
+    const root = joint(null, name);
+    root.scaling.setAll(1 / 32);
+    build(root);
+    for (const n of [root, ...root.getDescendants()]) {
+        const batch = batches.get(n);
+        if (!batch) continue;
+        for (const [type, data] of batch) {
+            if (batch.occluders && type !== 'light') contactShade(data, batch.occluders);
+            const mesh = new Mesh(n.name + '-' + type, scene);
+            data.applyToMesh(mesh);
+            mesh.material = surface(type);
+            mesh.parent = n;
+            mesh.isPickable = false;
+        }
+        batches.delete(n);
+    }
+    return root;
+}
+
+function stamp(parent, key, make, x, y, z, w, h, d, color, type = 'paint', rot = 0) {
+    if (!shapes.has(key)) shapes.set(key, make());
+    const shape = shapes.get(key);
+    let batch = batches.get(parent);
+    if (!batch) batches.set(parent, batch = new Map());
+    if (key.startsWith('o') && Math.min(w,h,d)>2 && !rot && type !== 'glass') {
+        (batch.occluders ??= []).push({x,y,z,a:4/(w*w),b:4/(h*h),c:4/(d*d)});
+    }
+    if (!batch.has(type)) {
+        const data = new VertexData();
+        Object.assign(data, { positions: [], normals: [], indices: [], colors: [] });
+        batch.set(type, data);
+    }
+    const dst = batch.get(type);
+    const q = typeof rot === 'number' ? Quaternion.RotationYawPitchRoll(0, 0, rot) : rot;
+    const transform = Matrix.Compose(new Vector3(w, h, d), q, new Vector3(x, y, z));
+    const normal = Matrix.Identity();
+    transform.toNormalMatrix(normal);
+    const p = new Vector3(), v = new Vector3();
+    const start = dst.positions.length / 3;
+    for (const i of shape.indices) dst.indices.push(i + start);
+    for (let i = 0; i < shape.positions.length; i += 3) {
+        Vector3.FromArrayToRef(shape.positions, i, p);
+        const shade = type === 'light' ? 1 : Math.max(.64, Math.min(1, .91 + p.y * .29));
+        Vector3.TransformCoordinatesToRef(p, transform, p);
+        Vector3.FromArrayToRef(shape.normals, i, v);
+        Vector3.TransformNormalToRef(v, normal, v);
+        v.normalize();
+        dst.positions.push(p.x, p.y, p.z);
+        dst.normals.push(v.x, v.y, v.z);
+        dst.colors.push((color >> 16) / 255 * shade, (color >> 8 & 255) / 255 * shade, (color & 255) / 255 * shade, 1);
+    }
+}
+export const metal = 'alloy', lit = 'light', PI = Math.PI;
+export const roll = (rx, ry = 0, rz = 0) => Quaternion.RotationYawPitchRoll(ry, rx, rz);
+export function oval(n, x,y,z, w,h,d, color, type, rot, seg = 10) {
+    stamp(n, 'o'+seg, () => VertexData.CreateSphere({segments:seg}), x,y,z,w,h,d,color,type,rot);
+}
+export function block(n, x,y,z, w,h,d, color, type, rot) {
+    stamp(n, 'b', () => VertexData.CreateBox({size:1}), x,y,z,w,h,d,color,type,rot);
+}
+export function drum(n, x,y,z, top,bottom,h, color, type, rot, sides=24) {
+    const ratio = top / bottom;
+    stamp(n, 'd'+ratio+':'+sides, () => VertexData.CreateCylinder({height:1, diameterTop:ratio, diameterBottom:1, tessellation:sides}),
+        x,y,z,bottom,h,bottom,color,type,rot);
+}
+export function ring(n, x,y,z, d,t, color, type, rot) {
+    stamp(n, 'r'+t/d, () => VertexData.CreateTorus({diameter:1, thickness:t/d, tessellation:20}), x,y,z,d,d,d,color,type,rot);
+}
+export function rod(n, a,b, width,color,type,end=width, sides=10) {
+    const [x,y,z] = a, [u,v,w] = b;
+    const axis = new Vector3(u-x,v-y,w-z);
+    const h = axis.length();
+    if (!h) return;
+    const q = Quaternion.Identity();
+    Quaternion.FromUnitVectorsToRef(Vector3.Up(), axis.normalize(), q);
+    drum(n,(x+u)/2,(y+v)/2,(z+w)/2,end,width,h,color,type,q,sides);
+}
+export function arc(n, points, width, color, type) {
+    points.forEach((p,i) => {
+        if (i) rod(n,points[i-1],p,width,color,type);
+        oval(n,...p,width,width,width,color,type,0,3);
+    });
+}

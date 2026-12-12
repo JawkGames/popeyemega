@@ -1,28 +1,43 @@
 import Phaser from 'phaser';
-import { GAME_TITLE, GAME_WIDTH, GAME_HEIGHT } from '../config/game.js';
-import { TEXT } from '../config/texts.js';
+import { GAME_TITLE } from '../config/game.js';
+import { WEAPON_ORDER } from '../config/weapons.js';
 import { Controls } from '../systems/Controls.js';
 import { Sfx } from '../systems/Sfx.js';
-import { text, inputGuard } from './ui-helpers.js';
+import { inputGuard } from './ui-helpers.js';
+import { screen, icon, soundButton, suit, forms } from '../ui/menu.js';
 
 export class TitleScene extends Phaser.Scene {
     constructor() { super('Title'); }
 
     create() {
-        // 3D sürüm: arkada dönen 3D Kabasakal vitrini görünsün diye şeffaf
-        // arka plan: basit renkli kareler (bosslar)
-        const colors = [0xb8c0cc, 0x8b5a2b, 0xffe12e, 0x9fe6ff, 0xff5a1e, 0x3c3c48];
-        colors.forEach((c, i) => {
-            const r = this.add.rectangle(80 + i * 96, 250, 44, 44, c).setStrokeStyle(2, 0x000000);
-            this.tweens.add({ targets: r, y: 240, yoyo: true, repeat: -1, duration: 600 + i * 90, ease: 'Sine.easeInOut' });
-        });
-        this.add.circle(GAME_WIDTH / 2, 190, 16, 0xffffff);
-        text(this, GAME_WIDTH / 2, 90, GAME_TITLE, 34, { strokeThickness: 6, color: '#ffe060' });
-        text(this, GAME_WIDTH / 2, 128, '8-BIT AKSİYON PLATFORM', 12, { color: '#a0a0c0' });
-        const hint = text(this, GAME_WIDTH / 2, GAME_HEIGHT - 40, TEXT.pressStart, 14);
-        this.time.addEvent({ delay: 500, loop: true, callback: () => hint.setVisible(!hint.visible) });
-        this.ok = inputGuard(this, 300);
-        this.input.on('pointerdown', (p) => this.go(p.wasTouch));
+        this.panel = screen(this, 'title', `
+            <button class="round sound"></button>
+            <div class="title-left">
+                <div class="mark">${icon('anchor')}</div>
+                <h1 class="logo">${GAME_TITLE.split(' ').map(word=>'<span>'+word+'</span>').join('')}</h1>
+                <button class="cta">${icon('play')} OYNA</button>
+                <div class="hint">BAŞLAMAK İÇİN DOKUN / ENTER</div>
+            </div>
+            <div class="form-picker">
+                <button class="round prev" aria-label="Önceki zırh">${icon('prev')}</button>
+                <div><div class="form-name" aria-live="polite"></div><div class="dots"></div></div>
+                <button class="round next" aria-label="Sonraki zırh">${icon('next')}</button>
+            </div>`);
+        this.ok = inputGuard(this, 240);
+        this.index = 0;
+        this.preview(0);
+        soundButton(this.panel);
+        this.panel.querySelector('.prev').onclick = () => this.preview(-1);
+        this.panel.querySelector('.next').onclick = () => this.preview(1);
+        this.panel.querySelector('.cta').onclick = e => this.go(e.pointerType === 'touch');
+    }
+
+    preview(step) {
+        this.index = (this.index+step+forms.length)%forms.length;
+        this.form = suit(WEAPON_ORDER[this.index]);
+        this.panel.querySelector('.form-name').textContent = forms[this.index].toLocaleUpperCase('tr');
+        this.panel.querySelector('.dots').innerHTML = forms.map((_,i)=>'<i class="'+(i===this.index?'on':'')+'"></i>').join('');
+        if (step) Sfx.play('move');
     }
 
     go(touch) {
@@ -31,12 +46,15 @@ export class TitleScene extends Phaser.Scene {
         Sfx.unlock();
         Sfx.play('select');
         if (touch && !this.scale.isFullscreen) {
-            try { this.scale.startFullscreen(); } catch (e) { /* desteklenmiyor */ }
+            try { this.scale.startFullscreen(); } catch { /* unsupported */ }
         }
         this.scene.start('StageSelect');
     }
 
     update() {
+        const p = Controls.pressed;
+        if (p.left || p.prev) this.preview(-1);
+        if (p.right || p.next) this.preview(1);
         if (Controls.confirmPressed()) this.go(false);
     }
 }

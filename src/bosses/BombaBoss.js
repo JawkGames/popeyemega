@@ -1,4 +1,4 @@
-// BOMBA BLUTO — oyuncunun olduğu yere kavisli bombalar atar (blokları da kırar), etrafa sıçrar.
+// BOMBACI KABASAKAL — oyuncunun olduğu yere kavisli bombalar atar (blokları da kırar), etrafa sıçrar.
 import { Boss } from './Boss.js';
 
 export class BombaBoss extends Boss {

@@ -29,8 +29,12 @@ export class ElectricBeam {
             const x = c.x * TILE, y = c.y * TILE;
             g.fillStyle(0x606070, 1).fillRect(x + 12, y, 8, 3); // uç noktalar
             if (this.on) {
-                g.fillStyle(0xfff35c, Math.floor(time / 50) % 2 ? 1 : 0.6).fillRect(x + 10, y, TILE - 20, TILE);
-                g.fillStyle(0xffffff, 1).fillRect(x + 14, y, 4, TILE);
+                for (const w of [22,16,10]) g.fillStyle(0xffdc32,.24).fillRect(x+16-w/2,y,w,TILE);
+                for (const w of [5,2]) {
+                    g.lineStyle(w,w===5 ? 0xffdd22 : 0xffffff).beginPath().moveTo(x+16,y);
+                    for (let j=1;j<6;j++) g.lineTo(x+16+Math.sin(j*3+time/48)*4,y+j*5);
+                    g.lineTo(x+16,y+TILE).strokePath();
+                }
             } else if (warn) {
                 g.fillStyle(0xfff35c, 0.35).fillRect(x + 14, y, 4, TILE);
             }
@@ -72,8 +76,22 @@ export class FirePillar {
         }
         const k = Math.min(1, (t - PILLAR.idle - PILLAR.warn) / 120);
         const h = this.rect.height * k;
-        g.fillStyle(0xff4a10, 1).fillRect(this.rect.x, bottom - h, this.rect.width, h);
-        g.fillStyle(0xffd040, 1).fillRect(this.rect.x + 6, bottom - h + 6, this.rect.width - 12, Math.max(0, h - 6));
+        g.fillStyle(0xff5315,.25).fillRect(x,bottom-h,32,h);
+        for (let j=0;j<4;j++) {
+            const w = 12-j*3;
+            g.fillStyle([0xff3612,0xff7612,0xffce32,0xffface][j],.94).beginPath();
+            for (const dir of [-1,1]) {
+                for (let step=0;step<=14;step++) {
+                    const f = dir<0 ? step/14 : 1-step/14;
+                    const wave = Math.sin(time/67+f*15+j)*f*4;
+                    const xx = x+16+dir*w*(1-f**3)+wave;
+                    const yy = bottom-f*h*(1-j*.12);
+                    if (dir<0 && !step) g.moveTo(xx,yy);
+                    else g.lineTo(xx,yy);
+                }
+            }
+            g.closePath().fillPath();
+        }
         const pb = this.scene.player.body;
         const pr = new Phaser.Geom.Rectangle(pb.x, pb.y, pb.width, pb.height);
         const active = new Phaser.Geom.Rectangle(this.rect.x, bottom - h, this.rect.width, h);

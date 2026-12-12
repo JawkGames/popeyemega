@@ -1,0 +1,305 @@
+import { joint, model, oval, block, drum, ring, arc, rod, metal, lit, roll, PI } from './workshop.js';
+
+const navy = 0x101b35, gold = 0xffb333, snow = 0xf2f9ff, black = 0x110f1c;
+const skin = 0xffaf72, nose = 0xf8895d, ink = 0x351923, lip = 0xba533b;
+const side = roll(PI/2), face = -PI/2;
+// Enamel, trim, power core
+export const SUITS = {
+    buster: [0x1268e8, 0x44ceff, 0x79fdff],
+    kesici: [0xb0c8dc, 0xff3448, 0xffee99],
+    tas: [0xac5330, 0xffac43, 0xffda6f],
+    elektrik: [0xffb700, 0x6133ab, 0xffff63],
+    buz: [0x31c4f8, 0xe5fdff, 0x7effff],
+    ates: [0xe92c10, 0xff870f, 0xffec41],
+    bomba: [0x374561, 0xff6b21, 0xff4024]
+};
+
+function anchor(n,x,y,z,s,c,front=false) {
+    const a = joint(n,'anchor',x,y,z);
+    a.scaling.setAll(s);
+    a.rotation.y = front ? -PI/2 : -.63;
+    ring(a,0,1.24,0,.76,.27,c,metal,side);
+    arc(a,[[0,.9,0],[0,-1.2,0]],.33,c);
+    arc(a,[[-.64,.36,0],[.64,.36,0]],.24,c);
+    arc(a,[[-1.25,-.48,0],[-.94,-.93,0],[0,-1.26,0],[.94,-.93,0],[1.25,-.48,0]],.31,c);
+    for (const i of [-1,1]) drum(a,i*1.18,-.55,0,0,.72,.9,c,undefined,i*.37,4);
+}
+export function blade(n,x,y,z,d) {
+    const a = joint(n,'spin',x,y,z);
+    a.scaling.setAll(d/10);
+    drum(a,0,0,0,8.2,8.2,1,0x9eaeca,metal,side);
+    for (let i=0;i<12;i++) {
+        const t=i*PI/6;
+        drum(a,-4.22*Math.sin(t),4.22*Math.cos(t),0,0,2.25,2.36,snow,metal,t-.55,4);
+    }
+    for (const i of [-1,1]) {
+        drum(a,0,0,i*.52,5.8,5.8,.25,navy,metal,side);
+        ring(a,0,0,i*.74,4.4,.5,0xff4432,lit,side);
+        drum(a,0,0,i*.8,2.6,2.6,.7,gold,metal,side,6);
+    }
+}
+
+function flame(n,x,y,z,h) {
+    const f=joint(n,'flame',x,y,z);
+    for (let i=0;i<3;i++) {
+        const c=[0xff3916,0xff921b,0xfff174][i], r=h*(1-i*.21);
+        const path=[[0,0,0],[.04*r,.34*r,0],[-.15*r,.65*r,0],[-.07*r,r,0]];
+        const widths=[.28,.54,.25,0];
+        for(let j=0;j<3;j++) {
+            const a=path[j].slice(), b=path[j+1].slice();
+            a[2]=b[2]=-i*.15*h;
+            a[0]+=i*.12*h; b[0]+=i*.12*h;
+            rod(f,a,b,widths[j]*r,c,lit,widths[j+1]*r);
+        }
+    }
+}
+
+function fuse(n,x,y,z) {
+    drum(n,x,y,z,2.35,2.9,1.3,gold,metal);
+    arc(n,[[x,y,z],[x-.4,y+1.6,z],[x-1.5,y+2.15,z],[x-2.9,y+2.3,z]],.62,0xe6ba74);
+    const a=joint(n,'flame',x-3,y+2.3,z);
+    oval(a,0,0,0,1.75,1.75,1.75,0xffef79,lit);
+    for (let i=0;i<8;i++) rod(a,[0,0,0],[2.4*Math.cos(i*.785),2.4*Math.sin(i*.785),0],.58,0xffac18,lit,0);
+}
+
+function crest(n,id,x,y,z,k=1) {
+    const p=joint(n,'crest',x,y,z);
+    p.scaling.setAll(k);
+    if(id==='buz') {
+        for(let i=-2;i<=2;i++) {
+            const h=6-Math.abs(i)*.9;
+            rod(p,[0,-.4,i*1.25],[-1,h,i*2.35],2.9,i%2?snow:0x59ddff,metal,0,5);
+            rod(p,[.84,0,i*1.25],[-1,h,i*2.35],.87,0xc1ffff,lit,0,4);
+        }
+    } else if(id==='ates') {
+        for(let i=-2;i<=2;i++) flame(p,i%2,0,i*1.55,6.6-Math.abs(i)*1.45);
+    } else if(id==='bomba') fuse(p,0,0,0);
+    else if(id==='kesici') blade(p,0,1,0,7.4);
+    else if(id==='tas') {
+        for(let i=-1;i<=1;i++) {
+            drum(p,-.65,1,i*2.5,2.8,3.6,3.9-Math.abs(i),0xbb6532,metal,.36,5);
+            drum(p,-.65,1.6,i*2.5,2.93,3,.32,gold,lit,.36,5);
+        }
+    } else if(id==='elektrik') {
+        for(const i of [-1,1]) {
+            const coil=joint(p,'coil',0,-.7,i*3);
+            coil.rotation.x=i*.46;
+            drum(coil,0,2,0,1.3,2,4.8,navy,metal);
+            for(let j=0;j<4;j++) ring(coil,0,j*.9+.7,0,2.15,.49,gold,metal);
+            oval(coil,0,4.8,0,2.35,2.35,2.35,0xfffd8c,lit);
+        }
+        arc(p,[[0,4,-4.9],[0,3,-2],[0,5,0],[0,3,1],[0,5,3],[0,4,4.9]],.5,0xfffb6a,lit);
+    }
+}
+
+function sailorFace(h,id) {
+    const [c,trim]=SUITS[id];
+    const cloth=id==='buster'||id==='buz'?snow:c;
+    oval(h,-.6,0,0,10.3,11.5,10.3,skin);
+    oval(h,2.9,-3.1,0,8.4,7.2,10.6,skin);
+    oval(h,4.55,-3.85,0,6.25,5.95,8.6,skin);
+    for (const i of [-1,1]) {
+        oval(h,-.8,-.43,i*5,2.9,3.7,1.45,skin);
+        oval(h,-.52,-.48,i*5.61,1.38,2,.43,nose);
+        oval(h,1.1,-.76,i*3.9,4.7,3.5,2.5,skin);
+        arc(h,[[3.2,-.3,i*4.1],[3.54,-.51,i*3.86],[3.93,-.74,i*3.54]],.18,lip);
+        for (let j=0;j<6;j++) {
+            const x=1.2+j*.77;
+            rod(h,[x,-4.25+j*.12,i*(j<4?4.95:4.52)],[x-.34,-4.4+j*.12,i*(j<4?5.48:5.05)],.18,ink,undefined,.08);
+        }
+        // Raise one brow, squash the other eye into a crooked wink.
+        const e=joint(h,'eye',3.78,1.09,i*2.3);
+        e.rotation.y=-i*.52;
+        if(i<0) {
+            oval(e,.03,.14,0,1.37,3.19,2.29,snow);
+            oval(e,.64,.05,.21,.56,2,1.04,black);
+            oval(e,.89,.59,.11,.22,.42,.38,snow,lit);
+        } else {
+            oval(e,.18,-.09,0,1.25,1.42,2.65,skin);
+            arc(e,[[.76,-.12,-1.1],[.83,.21,.2],[.64,-.21,1.2]],.32,ink);
+            rod(e,[.85,.13,.4],[.56,.57,1.4],.27,ink,undefined,.06);
+        }
+        arc(e,[[.31,1.08,-i*.88],[.44,1.62,0],[.24,1.81,i*.82],[-.16,1.29,i*1.55]],.64,ink);
+    }
+    oval(h,4.55,-1.11,0,3.28,2.38,7.4,skin);
+    oval(h,6.1,-.29,0,5.25,3.84,4.12,nose,undefined,-.26);
+    oval(h,7.16,-.57,0,3.73,3.43,3.92,0xff9765);
+    // Grin, lower lip and a bent briar pipe.
+    arc(h,[[3.89,-1.26,-4.16],[4.88,-1.74,-3.95],[5.99,-2,-3.05],[6.76,-2.11,-1.71],[7,-2.07,0],[6.4,-1.9,2.46]],.46,ink);
+    arc(h,[[4.66,-1.77,-3.98],[5.6,-2.07,-3.39],[6.23,-2.23,-2.75]],.23,0xfff5d8);
+    arc(h,[[6.76,-2,-.39],[10.4,-2.48,1.3],[12.56,-1.6,2.12]],.57,0x4a2417);
+    const pipe=joint(h,'pipe',13,-1.39,2.24);
+    pipe.rotation.z=-.28;
+    oval(pipe,0,-.35,0,2.42,2.29,2.45,0x7a321d);
+    drum(pipe,0,.6,0,3,2.1,2.1,0x99522e);
+    ring(pipe,0,1.6,0,2.75,.42,gold,metal);
+    drum(pipe,0,1.62,0,2.5,2.5,.14,ink);
+    ring(pipe,0,.29,0,2.35,.19,gold,metal);
+    // White sailor's cap, enamel band, brass badge.
+    const hat=joint(h,'cap',-.66,3.36,0);
+    hat.rotation.z=.16;
+    oval(hat,-.64,2.6,0,13.4,6.7,13.5,cloth,metal,0,18);
+    drum(hat,0,1.11,0,11.85,10.35,2.45,cloth);
+    drum(hat,0,.52,0,11.7,11,1.48,navy,metal);
+    ring(hat,0,1.27,0,11.6,.32,trim,metal);
+    oval(hat,4.9,-.12,0,5.82,.81,10.25,c,metal,-.09);
+    drum(hat,6.38,1.52,0,3.88,3.88,.55,navy,metal,face);
+    ring(hat,6.66,1.52,0,3.63,.34,gold,metal,face);
+    anchor(hat,6.81,1.51,0,1,gold,true);
+    if(id!=='buster') {
+        ring(hat,0,2.14,0,12.7,.47,trim,metal);
+        for (const i of [-1,1]) {
+            drum(hat,-1.1,-.8,i*5.29,4.73,4.73,1.6,c,metal,side);
+            drum(hat,-1.1,-.8,i*6.1,3.52,3.52,.49,navy,metal,side);
+            ring(hat,-1.1,-.8,i*6.47,2.42,.49,trim,lit,side);
+        }
+        crest(hat,id,-1.2,5.27,0,1.24);
+    }
+}
+
+function bruteFace(h,id) {
+    const [c,trim,glow]=SUITS[id];
+    const hair = id==='buz' ? 0xbbecff : id==='ates' ? 0x72190f : 0x201723;
+    oval(h,0,.2,0,13.5,13.9,14,0xd8774f);
+    oval(h,1.1,-3.2,0,15,11,16,hair);
+    for (const i of [-1,1]) {
+        oval(h,-.4,-.1,i*6.9,3.9,4,1.76,skin);
+        oval(h,1.45,0,i*5.71,7,6.1,3.85,hair);
+        for(let j=0;j<5;j++) {
+            const a=j*.38;
+            const x=1+6*Math.sin(a), z=i*6*Math.cos(a);
+            oval(h,x,-4.5,z,4.2,7.8,4.3,hair,undefined,.34,7);
+            rod(h,[x,-5,z],[x+1,-8-j*.53,z+i*1.12],4,hair,undefined,0);
+        }
+        const e=joint(h,'eye',5.9,1.5,i*2.54);
+        e.rotation.y=-i*.45;
+        oval(e,-.79,-.25,0,3.4,4.78,5.2,skin);
+        oval(e,.42,.06,0,1.3,2.24,3.39,0xffefcd);
+        oval(e,1.02,.03,-i*.41,.47,1.73,1.17,ink);
+        oval(e,1.27,.38,-i*.38,.29,.39,.46,glow,lit);
+        rod(e,[1,.65,-i*1.52],[.34,2.36,i*2.48],1.74,black,undefined,1.04);
+        oval(h,6.94,-1.3,i*2.91,3.9,2.4,6.9,hair,undefined,roll(i*.23));
+    }
+    oval(h,7.87,.09,0,4.72,3.56,5.14,nose);
+    oval(h,8.31,-3.13,0,2.59,3.46,9.51,ink);
+    oval(h,8.86,-3,0,1.63,2.11,8.49,0xffefcd);
+    arc(h,[[9.08,-3.16,-3.26],[9.69,-3.09,0],[9.08,-3.03,3.26]],.2,ink);
+    for(const i of [-2,-1,0,1,2]) block(h,9.65-i*i*.11,-3,i*1.34,.12,1.91-Math.abs(i)*.25,.11,0x9d604c);
+    oval(h,6.82,-5.75,0,4.42,3.5,8.56,hair);
+    oval(h,-.5,4,0,15.27,9.28,15.68,c,metal);
+    ring(h,0,3.66,0,14.8,1.18,navy,metal);
+    ring(h,0,4.41,0,15,.46,trim,lit);
+    if (id==='bomba') {
+        oval(h,-.6,5,0,14,11,14,navy,metal);
+        for(let i=-2;i<=2;i++) block(h,7.25-i*i*.35,5.28,i*2,1.2,2.47,1.08,trim,metal,roll(.37));
+    }
+    crest(h,id,0,id==='bomba'?10:7,0,1.4);
+}
+
+function boots(n,i,c,trim) {
+    const leg=joint(n,i<0?'legL':'legR',i*1.58,-4.7,i*2.89);
+    oval(leg,0,-2,0,4.78,6.2,4.91,navy);
+    drum(leg,0,-5.25,0,6.1,5.32,4.6,c,metal);
+    ring(leg,0,-3.26,0,5.88,.87,trim,metal);
+    oval(leg,2.22,-3.77,0,2.25,3.69,4.28,c,metal);
+    oval(leg,1.11,-7.37,0,9.37,5,6.52,c,metal);
+    oval(leg,1.12,-8.41,0,9.86,2.19,6.74,navy);
+    oval(leg,1.12,-8,0,9.61,1.39,6.71,trim,metal);
+    drum(leg,0,-5.38,i*2.85,2.16,2.16,.5,navy,metal,side);
+    drum(leg,0,-5.38,i*3.15,1.4,1.4,.28,gold,metal,side,6);
+}
+
+function gauntlet(n,id,i,boss) {
+    const [c,trim,glow]=SUITS[id];
+    const a=joint(n,i<0?'armF':'armB',0,3.18,i*(boss?9:6.45));
+    const k=boss?1.25:1;
+    a.scaling.setAll(k);
+    oval(a,0,-2.24,0,4.4,6.69,4.51,skin);
+    oval(a,0,0,0,7.26,6.94,7.44,c,metal);
+    ring(a,0,-1.17,0,6.78,.79,trim,metal);
+    drum(a,0,.36,i*3.43,3.85,3.85,.73,navy,metal,side);
+    ring(a,0,.36,i*3.88,3.23,.39,trim,metal,side);
+    drum(a,0,.36,i*3.93,2.03,2.03,.31,glow,lit,side,6);
+    if(id==='kesici') blade(a,0,.38,i*4.2,7.6);
+    if(id==='buz'||id==='ates'||id==='tas') crest(a,id,-.49,2.58,0,.62);
+    if(id==='bomba') {
+        oval(a,-.7,2.2,0,5.52,5.52,5.52,navy,metal);
+        fuse(a,-.7,4.51,0);
+    }
+    if(id==='elektrik') crest(a,id,0,2.68,0,.59);
+    if (i>0 && !boss) {
+        drum(a,0,-8.75,0,5.85,7.61,9.3,c,metal);
+        for(const [y,w,t,col] of [[-5.2,6,.85,trim],[-6,6.12,.37,navy],[-11.25,7.51,.61,glow],[-12.66,7.62,1.14,navy]]) ring(a,0,y,0,w,t,col,metal);
+        for(let j=0;j<8;j++) {
+            const t=j*PI/4;
+            block(a,3.38*Math.cos(t),-8.63,3.38*Math.sin(t),.52,3.06,.69,trim,metal,roll(0,-t));
+        }
+        drum(a,0,-13.5,0,7.36,6.42,1.3,navy,metal);
+        ring(a,0,-14.21,0,5.56,.64,trim,metal);
+        drum(a,0,-14.24,0,4,4,.41,glow,lit);
+        oval(a,0,-14.55,0,2.75,.7,2.75,snow,lit);
+        if (id==='buz') {
+            for (const j of [-1,1]) rod(a,[0,-7,j*3.45],[0,-15.7,j*4.51],2.8,0x9dfcff,metal,0,5);
+        } else if (id==='ates') {
+            for (const j of [-1,1]) flame(a,0,-11,j*3.58,5.8);
+        } else if (id==='elektrik') {
+            for (let j=0;j<4;j++) ring(a,0,-7.3-j,0,7.3,.52,glow,lit);
+        } else if (id==='kesici') blade(a,0,-8,-3.6,8);
+        else if (id==='tas') drum(a,0,-9.2,0,8.8,9.76,4.6,0xd48b46,metal,0,6);
+        else if (id==='bomba') {
+            oval(a,0,-9.1,0,9.37,9.37,9.37,navy,metal);
+            ring(a,0,-9.1,0,9.49,.81,trim,metal);
+        }
+        a.rotation.z=1.24;
+    } else {
+        const fore=joint(a,'fore',0,-4.12,0);
+        fore.rotation.z=.48;
+        oval(fore,0,-2.72,0,7.83,8.4,7.42,skin);
+        anchor(fore,2.29,-2.81,-3.16,1.09,navy);
+        drum(fore,0,-5.93,0,6.7,6.42,1.91,c,metal);
+        ring(fore,0,-5.43,0,6.6,.41,gold,metal);
+        ring(fore,0,-6.79,0,6.29,.48,trim,metal);
+        oval(fore,0,-8.21,0,5.91,5.25,5.53,skin);
+        for(let j=-1;j<=2;j++) oval(fore,(j-.5)*1.23,-8.87,1.66,1.8,3.14,2,skin);
+        oval(fore,1.87,-7.88,1.38,2.9,2.38,2.88,skin);
+        a.rotation.z=boss?.06:-.18;
+    }
+}
+
+export function crew(id,boss=false) {
+    const key=boss?'boss_'+id:id==='buster'?'player':'player_'+id;
+    return model(key,(root)=>{
+        const [c,trim,glow]=SUITS[id];
+        const body=joint(root,'body');
+        if(boss) {
+            const k=id==='tas'?1.28:1.1;
+            body.scaling.setAll(k);
+            body.position.y=-6.3*k;
+        }
+        for(const i of [-1,1]) boots(body,i,c,trim);
+        const chest=joint(body,'chest');
+        const torso=joint(chest,'armor');
+        if(boss) torso.scaling.set(1.52,1.27,1.62);
+        oval(torso,0,-2.49,0,10.11,9.82,11.36,navy);
+        oval(torso,0,1.52,0,10.79,10.81,14.54,c,metal);
+        drum(torso,0,-3.24,0,10.93,10.44,2.19,navy,metal);
+        ring(torso,0,-4.13,0,10.49,.35,trim,metal);
+        block(torso,5.37,-3.23,0,.85,2.01,3.23,gold,metal);
+        for(const i of [-1,1]) {
+            rod(torso,[5.39,1.2,0],[3.22,4,i*4.5],1.52,trim,metal);
+            rod(torso,[5.39,.25,0],[3.66,2.52,i*4.6],.39,snow,lit);
+        }
+        drum(torso,5.51,1.23,0,3.89,3.89,.92,navy,metal,face);
+        ring(torso,6.02,1.23,0,3.38,.51,gold,metal,face);
+        drum(torso,6.05,1.23,0,2.39,2.39,.49,glow,lit,face,6);
+        ring(torso,0,5.26,0,8.61,2.24,boss?navy:0xe52b2d);
+        if(!boss) {
+            oval(torso,-4.8,5.7,0,3.61,2.9,3.87,0xc92336);
+            for(const i of [-1,1]) rod(torso,[-5,5.64,0],[-12,5+i*2.59,i*1.6],2.41,0xf62b32,undefined,.14,5);
+        }
+        for(const i of [-1,1]) gauntlet(chest,id,i,boss);
+        const head=joint(chest,'head',boss?1:0,boss?14:10.56,0);
+        if(boss) bruteFace(head,id);
+        else sailorFace(head,id);
+    });
+}

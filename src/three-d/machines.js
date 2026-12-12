@@ -1,0 +1,189 @@
+import { joint, oval, block, drum, ring, arc, rod, metal, lit, roll, PI } from './workshop.js';
+import { blade } from './crew.js';
+
+const hull=0x23334e, steel=0xa9c6dd, black=0x080d21, gold=0xffb024, mint=0x66ffeb;
+const front=-PI/2, side=roll(PI/2);
+function lens(n,x,y,z,d,c) {
+    drum(n,x,y,z,d,d,d*.31,black,metal,front);
+    ring(n,x+d*.16,y,z,d*.9,d*.115,steel,metal,front);
+    oval(n,x+d*.17,y,z,d*.39,d*.66,d*.66,c,lit);
+    oval(n,x+d*.35,y+d*.11,z-d*.09,d*.14,d*.25,d*.21,0xffffff,lit);
+}
+function rivets(n,r,y,count=10) {
+    for(let j=0;j<count;j++) oval(n,r*Math.sin(j*2*PI/count),y,r*Math.cos(j*2*PI/count),1,1,1,steel,metal,0,3);
+}
+function bomb(n,x=0,y=-1,z=0,k=1) {
+    const b=joint(n,'shell',x,y,z);
+    b.scaling.setAll(k);
+    oval(b,0,0,0,13,13,13,hull,metal);
+    ring(b,0,0,0,13,.9,gold,metal);
+    ring(b,0,-1,0,12.87,.39,0xff4214,lit);
+    drum(b,0,6,0,4,6,2,gold,metal);
+    arc(b,[[0,7,0],[.8,8.3,0],[2.8,8.4,0]],.91,steel);
+    oval(joint(b,'flame',3,8.5,0),0,0,0,3,3,3,0xfff185,lit);
+}
+function bot(n,kind,c) {
+    const jump=kind==='jumper', fly=kind==='flyer', gun=kind==='turret', bomber=kind==='bomber';
+    const top=jump?joint(n,'spin_y'):n;
+    const shell=joint(top,'shell',0,jump?5:bomber?-1:0,0);
+    const d=fly?12:bomber?16:20;
+    oval(shell,0,0,0,d,d*.86,d,c,metal,0,7);
+    drum(shell,0,-.85,0,d*1.03,d*.94,5,black,metal);
+    for(const i of [-1,1]) {
+        ring(shell,0,-.85+i*2.51,0,d*(i>0?1.03:.94),.87,steel,metal);
+        drum(shell,0,-.8,i*d*.49,5,5,1.31,hull,metal,side,8);
+        drum(shell,0,-.8,i*d*.54,2.94,2.94,.77,gold,metal,side,6);
+        if (fly) {
+            const w=joint(shell,'flap',i*4,1,0);
+            oval(w,i*5,1,0,13,1.75,7,0xff94df,metal,i*.25,5);
+            oval(w,i*4,0,3,12,1.2,4,0xc688ff,metal,i*.16,5);
+        } else if (!jump&&!gun) {
+            const foot=joint(n,i>0?'legL':'legR',i*3,-4,i*3);
+            drum(foot,0,-3,0,4,4,5,steel,metal);
+            oval(foot,1,-5.26,0,8.95,5.41,6,hull,metal,0,6);
+            ring(foot,0,-3.63,0,4.64,.71,gold,metal);
+        }
+    }
+    lens(shell,d*.48,-.4,-2,5.8,bomber?mint:0xff4a2b);
+    if(gun) {
+        drum(n,0,-8,0,20,26,6,hull,metal,0,8);
+        ring(n,0,-7.1,0,22,.89,mint,lit);
+        const a=joint(n,'armF',6,0,3.5);
+        drum(a,4,0,0,5,7,10,hull,metal,front);
+        ring(a,8,0,0,6,.84,gold,metal,front);
+        lens(a,9,0,0,5,0xff481c);
+    } else if(jump) {
+        const spring=joint(n,'spring',0,-9,0);
+        const points=Array.from({length:37},(_,i)=>[3.4*Math.cos(i*.6),i*.3,3.4*Math.sin(i*.6)]);
+        arc(spring,points,1.33,steel,metal);
+        drum(n,0,-10,0,12,16,4,hull,metal);
+        ring(n,0,-9.77,0,14,1,gold,metal);
+    } else if(bomber) {
+        const a=joint(n,'armF',5,0,3);
+        rod(a,[0,0,0],[1,9,0],3,steel,metal);
+        bomb(a,1,10,0,.7);
+    } else {
+        rod(shell,[0,d*.33,0],[-2,d*.57,0],.9,hull,metal);
+        oval(shell,-2,d*.57,0,2,2,2,mint,lit);
+    }
+}
+
+function doctor(n,walk) {
+    const purple=0x963fe8, neon=0xfb55ff;
+    const y=walk?25:4;
+    const doc=joint(n,'pilot',0,y,0);
+    oval(doc,0,2,0,15,11,16,0xffffff);
+    oval(doc,0,10,0,13,13,13,0xffaa77);
+    for(let i=-4;i<=4;i++) {
+        const t=i*.45;
+        rod(doc,[-3,10,0],[-6,12+8*Math.cos(t),10*Math.sin(t)],6,0xe7f5ff,undefined,0);
+    }
+    for(const i of [-1,1]) {
+        lens(doc,5,11,i*3,6.24,mint);
+        rod(doc,[7,7,0],[6,5,i*8],3.5,0xffffff,undefined,0);
+        oval(doc,5,4,i*5,4,4,4,hull,metal);
+    }
+    oval(doc,7,8,0,4,3,4,0xff674b);
+    oval(doc,0,6,0,32,31,32,0x86ffff,'glass',0,15);
+    ring(doc,0,0,0,31,2.8,steel,metal);
+    const cabin=joint(n,'hull',0,walk?3:-5,0);
+    const d=walk?56:42;
+    oval(cabin,0,0,0,d,walk?43:27,d,purple,metal);
+    drum(cabin,0,-2,0,d,d*.93,9,hull,metal);
+    rivets(cabin,d*.491,-1,20);
+    ring(cabin,0,-5,0,d*.96,1.44,neon,lit);
+    lens(cabin,d*.49,1,0,d*.43,neon);
+    for (const i of [-1,1]) {
+        if(walk) {
+            const leg=joint(n,i===1?'legL':'legR',i*25,-9,0);
+            drum(leg,0,-9,0,17,11,22,steel,metal);
+            for(let j=0;j<3;j++) ring(leg,0,-5-j*4,0,16-j*1.4,2,hull,metal);
+            oval(leg,2,-21,0,32,16,26,purple,metal);
+            drum(leg,2,-25,0,29,32,5,black,metal,0,10);
+            const arm=joint(n,i>0?'armF':'armB',i*30,6,0);
+            oval(arm,0,0,0,33,31,33,purple,metal);
+            for(const j of [-1,1]) ring(arm,0,j*4,0,32,1.84,steel,metal);
+            if(i>0) {
+                drum(arm,14,0,0,13,18,25,hull,metal,front);
+                lens(arm,25,0,0,16,neon);
+            }
+        } else {
+            drum(cabin,0,-4,i*18,12,9,15,hull,metal);
+            ring(cabin,0,-11,i*18,9,1.5,mint,lit);
+            drum(joint(cabin,'flame',0,-11,i*18),0,-4,0,1,8,10,mint,lit,PI);
+        }
+    }
+}
+
+function supply(n,d,hp) {
+    const a=joint(n,'turn');
+    const c=hp?0xff2658:0x23dfff;
+    drum(a,0,0,0,d*.67,d*.67,d*.69,c,metal);
+    for(const i of [-1,1]) {
+        drum(a,0,d*i*.36,0,d*.76,d*.76,d*.17,steel,metal);
+        ring(a,0,d*i*.29,0,d*.7,d*.07,c,lit);
+        if(hp) {
+            for(const rot of [0,PI/2]) block(a,0,0,i*d*.34,d*.13,d*.44,.5,0xffffff,lit,rot);
+        } else {
+            rod(a,[0,0,i*d*.34],[-d*.13,d*.22,i*d*.34],d*.17,0xffffff,lit,0);
+            rod(a,[0,0,i*d*.34],[d*.13,-d*.22,i*d*.34],d*.17,0xffffff,lit,0);
+        }
+    }
+}
+function stone(n,d) {
+    drum(n,0,0,0,d*.89,d, d*.89,0x8c5335,undefined,.09,7);
+    for(let i=0;i<8;i++) {
+        const t=i*PI/4;
+        drum(n,d*.34*Math.sin(t),i%2?d*.04:-d*.03,d*.34*Math.cos(t),d*.32,d*.52,d*.78,
+            [0xdd9445,0xb8743e,0x975430][i%3],undefined,roll(.17,t,.2),5);
+    }
+}
+function pulse(n,c) {
+    oval(n,0,0,0,8,8,8,c,lit,0,5);
+    oval(n,1,0,-1.67,5.76,5.76,5.76,0xffffff,lit,0,5);
+}
+export const machines = {
+    boss_doktor1:n=>doctor(n,true), boss_doktor2:n=>doctor(n,false),
+    enemy_walker:n=>bot(n,'walker',0xfe3534), enemy_flyer:n=>bot(n,'flyer',0xc1419e),
+    enemy_turret:n=>bot(n,'turret',0x11c684), enemy_jumper:n=>bot(n,'jumper',gold),
+    enemy_bomber:n=>bot(n,'bomber',0x50648c),
+    saw:n=>blade(n,0,0,0,28), cutter:n=>blade(n,0,0,0,18),
+    bomb, bullet:n=>pulse(n,0x37edff), enemy_bullet:n=>pulse(n,0xff2643),
+    rock:n=>stone(n,29), rock_frag:n=>stone(n,11),
+    ice_shard(n) {
+        for(let j=-1;j<=1;j++) rod(n,[-8,j*3,0],[10-Math.abs(j)*5,0,0],6,j?0x2deaff:0xf6ffff,j?metal:lit,0,4);
+    },
+    fireball(n) {
+        oval(n,0,0,0,15,15,15,0xff4111,lit);
+        oval(n,2,0,-3,11,11,11,0xffc61b,lit);
+        oval(n,3,0,-5,7,7,7,0xfffcc0,lit);
+        for(let j=-1;j<=1;j++) rod(n,[0,j*3,0],[-13+Math.abs(j)*4,j*6,0],7,0xff6914,lit,0);
+    },
+    missile(n) {
+        drum(n,0,0,0,6,6,13,0xff2954,metal,front);
+        drum(n,8.5,0,0,0,6,5,steel,metal,front);
+        for(const i of [-1,1]) block(n,-5,3*i,0,5,4,1,hull,metal,i*.35);
+        ring(n,-6,0,0,6,1,gold,metal,front);
+        drum(joint(n,'flame',-6,0,0),-3,0,0,0,5,7,0xff9f27,lit,PI/2);
+    },
+    checkpoint(n) {
+        drum(n,0,-2,0,2.45,4.6,26,steel,metal);
+        drum(n,0,-14,0,8,12,4,hull,metal);
+        for(let j=0;j<4;j++) ring(n,0,-10+j*5,0,4,.84,mint,lit);
+        oval(n,0,11,0,8,8,8,mint,lit);
+        ring(joint(n,'turn',0,11,0),0,0,0,11,1.31,gold,metal,side);
+    },
+    pickup_hp_s:n=>supply(n,12,true), pickup_hp_l:n=>supply(n,20,true),
+    pickup_en_s:n=>supply(n,12,false), pickup_en_l:n=>supply(n,20,false),
+    pickup_1up(n) {
+        const a=joint(n,'turn');
+        drum(a,0,0,0,21,21,5,gold,metal,side);
+        for(const i of [-1,1]) {
+            drum(a,0,0,3*i,17,17,1,0x009c72,metal,side);
+            ring(a,0,0,3*i,18,1.14,mint,lit,side);
+            block(a,0,0,4*i,3.2,11,1,0xffffff,lit);
+            block(a,0,-5,4*i,7,2,1,0xffffff,lit);
+            block(a,i*1.6,3.8,4*i,4.5,2.5,1,0xffffff,lit,-i*.57);
+        }
+    }
+};

@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import { NullEngine, Scene } from '@babylonjs/core';
+import { BUILDERS, setModelScene, GLOW_CARDS, TEXTURED_BOXES } from '../src/three-d/models.js';
+import { ASSETS } from '../src/config/assets.js';
+import { WEAPON_ORDER } from '../src/config/weapons.js';
+import { BOSSES } from '../src/config/bosses.js';
+import { suit, suitName, photo } from '../src/ui/menu.js';
+
+const engine = new NullEngine();
+const scene = new Scene(engine);
+setModelScene(scene);
+
+for (const key of Object.keys(ASSETS)) {
+    assert(BUILDERS[key] || TEXTURED_BOXES[key] || GLOW_CARDS.has(key), '3D görünüm eksik: ' + key);
+}
+for (const id of WEAPON_ORDER) {
+    assert(suitName(id) && BUILDERS[suit(id)], id);
+    if (id !== 'buster') assert(Object.values(BOSSES).some(b => b.weapon === id), id);
+}
+
+for (const [key, build] of Object.entries(BUILDERS)) {
+    const root = build();
+    const { min, max } = root.getHierarchyBoundingVectors(true);
+    assert([max.x-min.x, max.y-min.y, max.z-min.z].every(x => Number.isFinite(x) && x>0), key);
+    if (key.startsWith('player') || key.startsWith('boss_')) {
+        assert(existsSync('public/' + photo(key)), key);
+        if (!key.startsWith('boss_doktor')) {
+            const joints = root.getDescendants().map(p => p.name);
+            for (const part of ['legL','legR','armF','armB','head','chest']) assert(joints.includes(part), key+' '+part);
+        }
+    }
+    const file = readFileSync('models-export/'+key+'.glb');
+    assert.equal(file.toString('ascii',0,4),'glTF');
+    assert.equal(file.readUInt32LE(8),file.length,key);
+    const json = JSON.parse(file.toString('utf8',20,20+file.readUInt32LE(12)));
+    assert.equal(json.meshes.length,root.getChildMeshes().length,key);
+    assert(existsSync('models-export/onizleme/'+key+'.png'),key);
+    root.dispose();
+}
+engine.dispose();
+console.log('✓ ' + Object.keys(BUILDERS).length + ' model, ' + WEAPON_ORDER.length + ' zırh');

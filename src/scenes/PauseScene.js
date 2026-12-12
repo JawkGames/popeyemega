@@ -1,12 +1,13 @@
 // Duraklatma + silah seçme menüsü. Oyun sahnesinin üstünde açılır.
 import Phaser from 'phaser';
-import { GAME_WIDTH, GAME_HEIGHT, ENERGY_MAX } from '../config/game.js';
+import { ENERGY_MAX } from '../config/game.js';
 import { WEAPONS } from '../config/weapons.js';
 import { TEXT } from '../config/texts.js';
 import { Controls } from '../systems/Controls.js';
 import { GameState } from '../systems/GameState.js';
 import { Sfx } from '../systems/Sfx.js';
-import { text, inputGuard } from './ui-helpers.js';
+import { screen, photo, suit, suitName } from '../ui/menu.js';
+import { inputGuard } from './ui-helpers.js';
 
 export class PauseScene extends Phaser.Scene {
     constructor() { super('Pause'); }
@@ -16,39 +17,35 @@ export class PauseScene extends Phaser.Scene {
     create() {
         this.game_ = this.scene.get(this.from);
         this.weapons = this.game_.weapons;
-        this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0x000000, 0.72);
-        text(this, GAME_WIDTH / 2, 24, TEXT.paused, 14, { color: '#ffe060' });
-
-        this.items = [...this.weapons.list.map((id) => ({ kind: 'weapon', id })), { kind: 'resume' }, { kind: 'quit' }];
-        this.rows = [];
-        const top = 52, h = Math.min(30, 260 / this.items.length);
-        this.items.forEach((it, i) => {
-            const y = top + i * h + h / 2;
-            const row = this.add.rectangle(GAME_WIDTH / 2, y, 340, h - 4, 0x1a1a30).setStrokeStyle(1, 0x404070);
-            row.setInteractive().on('pointerdown', () => { this.index = i; this.refresh(); this.choose(); });
-            if (it.kind === 'weapon') {
-                const w = WEAPONS[it.id];
-                this.add.rectangle(GAME_WIDTH / 2 - 150, y, 12, 12, w.color);
-                text(this, GAME_WIDTH / 2 - 136, y, w.name, 12).setOrigin(0, 0.5);
-                if (it.id !== 'buster') {
-                    const e = GameState.energy[it.id];
-                    this.add.rectangle(GAME_WIDTH / 2 + 30, y, 112, 8, 0x000000).setOrigin(0, 0.5);
-                    this.add.rectangle(GAME_WIDTH / 2 + 30, y, 112 * e / ENERGY_MAX, 8, w.color).setOrigin(0, 0.5);
-                }
-            } else {
-                text(this, GAME_WIDTH / 2, y, it.kind === 'resume' ? TEXT.resume : TEXT.quit, 12,
-                    { color: it.kind === 'quit' ? '#ff8080' : '#ffffff' });
-            }
-            this.rows.push(row);
+        this.items = [...this.weapons.list.map(id => ({ kind:'weapon',id })), { kind:'resume' }, { kind:'quit' }];
+        this.panel = screen(this,'pause',`
+            <h2>DURAKLATILDI</h2>
+            <div class="locker">
+                <div class="portrait"><img alt=""><div></div></div>
+                <div class="loadout">
+                    ${this.items.map(it => {
+                        if (it.kind !== 'weapon') return '<button>'+TEXT[it.kind]+'</button>';
+                        const w = WEAPONS[it.id];
+                        const energy = it.id==='buster' ? '∞' : GameState.energy[it.id] + ' / ' + ENERGY_MAX;
+                        return `<button><img src="${photo(suit(it.id))}" alt="">${w.name}<small>${energy}</small></button>`;
+                    }).join('')}
+                </div>
+            </div>`);
+        this.rows = [...this.panel.querySelectorAll('button')];
+        this.rows.forEach((row,i) => {
+            row.onclick = () => { this.index = i; this.choose(); };
+            row.onpointermove = () => { this.index = i; this.refresh(); };
         });
-        text(this, GAME_WIDTH / 2, GAME_HEIGHT - 14, `${TEXT.lives} x${GameState.lives}`, 11, { color: '#a0a0c0' });
         this.index = Math.max(0, this.weapons.list.indexOf(this.weapons.current.id));
         this.refresh();
-        this.ok = inputGuard(this, 250);
+        this.ok = inputGuard(this, 240);
     }
 
     refresh() {
-        this.rows.forEach((r, i) => r.setStrokeStyle(i === this.index ? 2 : 1, i === this.index ? 0xffe060 : 0x404070));
+        this.rows.forEach((r,i) => r.classList.toggle('selected',i===this.index));
+        const id = this.items[this.index].id || this.weapons.current.id;
+        this.panel.querySelector('.portrait img').src = photo(suit(id));
+        this.panel.querySelector('.portrait div').textContent = suitName(id).toLocaleUpperCase('tr');
     }
 
     choose() {

@@ -8,12 +8,16 @@
     "dev": "vite --host",
     "build": "vite build",
     "preview": "vite preview --host",
-    "check-levels": "node tools/check-levels.mjs"
+    "check-levels": "node tools/check-levels.mjs",
+    "check-models": "node tools/check-models.mjs"
   },
   "dependencies": {
     "@babylonjs/core": "^9.39.0",
     "@babylonjs/loaders": "^9.39.0",
     "@babylonjs/serializers": "^9.39.0",
+    "@fontsource/anton": "^5.3.1",
+    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
     "phaser": "4.3.0"
   },
   "devDependencies": {

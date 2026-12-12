@@ -25,6 +25,9 @@ export class PlayerWeapons {
     select(id) {
         const i = this.list.indexOf(id);
         if (i < 0) return;
+        if (i !== this.index) {
+            this.scene.fx.pop(this.player.x, this.player.y, WEAPONS[id].color);
+        }
         this.dropHeld();
         this.index = i;
         this.player.updateTint();

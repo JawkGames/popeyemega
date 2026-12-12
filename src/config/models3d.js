@@ -15,6 +15,12 @@
 
 export const MODELS3D = {
     player:        { url: null, scale: 1, yaw: 0 },
+    player_kesici: { url: null, scale: 1, yaw: 0 },
+    player_tas: { url: null, scale: 1, yaw: 0 },
+    player_elektrik: { url: null, scale: 1, yaw: 0 },
+    player_buz: { url: null, scale: 1, yaw: 0 },
+    player_ates: { url: null, scale: 1, yaw: 0 },
+    player_bomba: { url: null, scale: 1, yaw: 0 },
     boss_kesici:   { url: null, scale: 1, yaw: 0 },
     boss_tas:      { url: null, scale: 1, yaw: 0 },
     boss_elektrik: { url: null, scale: 1, yaw: 0 },
@@ -34,8 +40,10 @@ export const MODELS3D = {
 /** Kamera ve sahne ayarları. */
 export const VIEW3D = {
     fov: 0.62,             // dikey görüş açısı (radyan). Küçük = daha düz, büyük = daha derin perspektif
+    crewAngle: 0.79,      // Temel Reis ve Kabasakalların kameraya dönüşü
     faceCamera: 0.45,      // karakterlerin kameraya ne kadar döndüğü (0 = tam yandan)
     tileDepth: 1,          // zemin bloklarının derinliği (karo)
-    backdrop: true,        // arka planda dekor blokları
+    detailTiles: true,    // metal, buz ve lav yüzeyleri (false = PNG karo seti)
+    backdrop: true,        // bölüme özel manzara
     maxPixelRatio: 2       // telefonda performans için çözünürlük sınırı
 };

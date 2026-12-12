@@ -5,8 +5,9 @@
 //  1 Babylon birimi = 1 karo (32 px). Modeller +x yönüne (sağa) bakar.
 // =====================================================================
 import {
-    Engine, Scene, ArcRotateCamera, HemisphericLight, DirectionalLight, Vector3, Color3, Color4
+    Engine, Scene, ArcRotateCamera, Vector3, Color3, Color4
 } from '@babylonjs/core';
+import { studio } from './workshop.js';
 import { GLTF2Export } from '@babylonjs/serializers/glTF';
 import { BUILDERS, setModelScene } from './models.js';
 
@@ -39,21 +40,18 @@ async function exportModelNow(name) {
     root.getChildMeshes().forEach((m) => m.computeWorldMatrix(true));
     const { min, max } = root.getHierarchyBoundingVectors(true);
     const center = min.add(max).scale(0.5);
-    const size = Math.max(max.subtract(min).length(), 0.2);
-
-    const cam = new ArcRotateCamera('cam', -Math.PI / 2 + 0.55, 1.2, size * 1.55, center, scene);
+    const size = max.subtract(min);
+    const radius = Math.max(size.y, size.x * .72 + size.z * .72) * 1.62;
+    const cam = new ArcRotateCamera('cam', -Math.PI / 2 + 1.02, 1.47, radius, center, scene);
     cam.minZ = 0.01; cam.fov = 0.7;
-    const hemi = new HemisphericLight('hemi', new Vector3(0.2, 1, -0.4), scene);
-    hemi.intensity = 0.8; hemi.groundColor = new Color3(0.35, 0.35, 0.45);
-    const sun = new DirectionalLight('sun', new Vector3(-0.5, -0.8, 0.6), scene);
-    sun.intensity = 0.7;
+    const lights = studio(scene);
 
     await scene.whenReadyAsync();
     scene.render(); scene.render();
     const png = canvas.toDataURL('image/png');
 
     const glbData = await GLTF2Export.GLBAsync(scene, name, {
-        shouldExportNode: (n) => n !== cam && n !== hemi && n !== sun,
+        shouldExportNode: (n) => n !== cam && !lights.includes(n),
     });
     const glb = glbData.glTFFiles[name + '.glb'];
     engine.dispose();
@@ -78,7 +76,7 @@ for (const name of MODEL_NAMES) {
     d.innerHTML = `<img alt=""><div>${name}</div><button data-k="glb">GLB</button><button data-k="png">PNG</button>`;
     list.appendChild(d);
     const img = d.querySelector('img');
-    exportModel(name).then(({ png }) => { img.src = png; });
+    if (!location.search.includes('batch')) exportModel(name).then(({ png }) => { img.src = png; });
     d.querySelector('[data-k=glb]').onclick = async () => {
         const { glb } = await exportModel(name); download(URL.createObjectURL(glb), name + '.glb');
     };

@@ -117,7 +117,7 @@ export class GameScene extends Phaser.Scene {
         this.player.locked = true;
         this.player.setVisible(false);
         const ready = this.add.text(GAME_WIDTH / 2, 150, TEXT.ready, {
-            fontFamily: 'monospace', fontSize: '24px', color: '#ffffff', stroke: '#000', strokeThickness: 4
+            fontFamily: 'Anton', fontSize: '24px', color: '#ffffff', stroke: '#04192c', strokeThickness: 5, resolution: 2
         }).setOrigin(0.5).setScrollFactor(0).setDepth(200);
         this.time.addEvent({ delay: 180, repeat: 7, callback: () => ready.setVisible(!ready.visible) });
         this.time.delayedCall(1500, () => {
@@ -376,7 +376,7 @@ export class GameScene extends Phaser.Scene {
         ];
         // isim yazısı
         const name = this.add.text(GAME_WIDTH / 2, 120, cfg.name, {
-            fontFamily: 'monospace', fontSize: '20px', color: '#ffffff', stroke: '#000', strokeThickness: 4
+            fontFamily: 'Anton', fontSize: '20px', color: '#ffffff', stroke: '#04192c', strokeThickness: 5, resolution: 2
         }).setOrigin(0.5).setScrollFactor(0).setDepth(200);
         this.player.locked = true;
         const begin = () => {

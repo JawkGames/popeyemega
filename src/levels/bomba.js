@@ -1,4 +1,4 @@
-// BOMBA BLUTO BÖLÜMÜ — kırılabilir bloklar (B), bombacılar.
+// BOMBACI KABASAKAL BÖLÜMÜ — kırılabilir bloklar (B), bombacılar.
 // B blokların içinde gizli ödüller var: BOMBA silahını alınca geri gel!
 export default {
     id: 'bomba',

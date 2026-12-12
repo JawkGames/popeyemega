@@ -36,6 +36,7 @@ class ControlsImpl {
         this.pressed = blank();    // bu karede yeni mi basıldı
         this.released = blank();   // bu karede mi bırakıldı
         this.keys = blank();
+        this.keyPresses = blank();
         this.touch = blank();
         this.pendingTouch = blank();
         this.pad = blank();
@@ -50,6 +51,8 @@ class ControlsImpl {
         window.addEventListener('keydown', (e) => {
             const a = KEYMAP[e.code];
             if (a) {
+                // Tuş bırakılıp tekrar basıldığında arada bir kare çizilmemiş olabilir.
+                if (!e.repeat && !this.keys[a]) this.keyPresses[a] = true;
                 this.keys[a] = true;
                 this.lastInputWasTouch = false;
                 e.preventDefault();
@@ -59,7 +62,7 @@ class ControlsImpl {
             const a = KEYMAP[e.code];
             if (a) { this.keys[a] = false; e.preventDefault(); }
         });
-        window.addEventListener('blur', () => { this.keys = blank(); });
+        window.addEventListener('blur', () => { this.keys = blank(); this.keyPresses = blank(); });
     }
 
     /** Dokunmatik bölgeleri ayarla. zone: {action, x, y, r} veya {type:'dpad', x, y, r} */
@@ -127,9 +130,10 @@ class ControlsImpl {
         this.pendingTouch = blank();
         this.pad = this._readPad();
         for (const a of ACTIONS) {
-            const now = this.keys[a] || this.touch[a] || this.pad[a];
+            const now = this.keyPresses[a] || this.keys[a] || this.touch[a] || this.pad[a];
             const was = this.down[a];
-            this.pressed[a] = now && !was;
+            this.pressed[a] = this.keyPresses[a] || (now && !was);
+            this.keyPresses[a] = false;
             this.released[a] = !now && was;
             this.down[a] = now;
         }

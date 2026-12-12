@@ -11,16 +11,16 @@
         linear-gradient(0deg,#03132dd9,transparent 33%),
         url('/assets/world/harbor.webp') center/cover !important;
 }
-.kesici,.tas,.elektrik,.buz { --atlas:url('/assets/world/north.webp') }
-.ates,.bomba,.doktor,.chart { --atlas:url('/assets/world/south.webp') }
-.kesici,.ates { --pos:0% 0% }
-.tas,.bomba { --pos:100% 0% }
-.elektrik,.doktor { --pos:0% 100% }
-.buz,.chart { --pos:100% 100% }
-.panorama:before,.chart:before,.mission:before {
+.mission.kesici,.mission.tas,.mission.elektrik,.mission.buz { --atlas:url('/assets/world/north.webp') }
+.mission.ates,.mission.bomba,.mission.doktor,.chart { --atlas:url('/assets/world/south.webp') }
+.mission.kesici,.mission.ates { --pos:0% 0% }
+.mission.tas,.mission.bomba { --pos:100% 0% }
+.mission.elektrik,.mission.doktor { --pos:0% 100% }
+.mission.buz,.chart { --pos:100% 100% }
+.chart:before,.mission:before {
     content:'';position:absolute;inset:0;background:var(--atlas) var(--pos)/201% 201% no-repeat;
 }
-.panorama:before {right:-10%;bottom:-10%;transform:translateX(var(--pan,0%));opacity:.74}
+.panorama:before {content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 38%,var(--sky),transparent 76%);opacity:.36}
 .panorama:after {content:'';position:absolute;inset:0;background:linear-gradient(#030d20a8,transparent 36%,#04112575)}
 #screens {
     container-type:inline-size;position:fixed;inset:0;margin:auto;pointer-events:none;

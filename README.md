@@ -34,7 +34,7 @@ Uygulama mağazası için Capacitor ya da Cordova ile `dist/` klasörünü sarma
   `workshop.js` birlikte hareket eden parçaları malzemeye göre birleştirir ve köşe renklerine gölge ekler.
 - `surfaces.js` bölüm temasına göre metal, buz, lav, kapı, platform ve blok dokularını oluşturur.
   `effects.js` temas gölgelerini ve ışık efektlerini üretir.
-- `public/assets/world/` içindeki liman ve iki adet 2×2 manzara atlası `src/ui/menu.css` üzerinden kullanılır.
+- `public/assets/world/` içindeki liman ve iki adet 2×2 manzara atlası yalnızca menü ve geçiş ekranlarında `src/ui/menu.css` üzerinden kullanılır.
   `public/assets/portraits/` içindeki WebP portreleri GLB aracıyla alınan PNG'lerden türetilir.
 
 Kamera ve sahne ayarları `src/config/models3d.js` > `VIEW3D`:
@@ -45,7 +45,7 @@ Kamera ve sahne ayarları `src/config/models3d.js` > `VIEW3D`:
 | `crewAngle` | Temel Reis ve Kabasakalların kameraya dönüşü |
 | `faceCamera` | Diğer modellerin kameraya ne kadar döndüğü (0 = tam yandan) |
 | `tileDepth` | Zemin bloklarının derinliği |
-| `backdrop` | Bölüme özel kaydırmalı arka planı açar |
+| `backdrop` | Bölüme özgü renk geçişini ve parçacıkları açar |
 | `detailTiles` | Ayrıntılı yüzeyler kullanır. Kapatınca eski PNG karolarını ve kutu dokularını kullanır |
 | `maxPixelRatio` | Telefonda performans için çözünürlük sınırı (1 = en hızlı) |
 

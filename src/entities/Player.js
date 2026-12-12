@@ -54,10 +54,6 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         else if (Math.abs(this.locked ? this.body.velocity.x : this.moveVx) > 10) pose = 'run';
         else pose = time < this.shootPoseUntil ? 'shoot' : 'idle';
         playPose(this, 'player', pose);
-        if (this.climbing && this.anims) {
-            // tırmanırken sadece hareket edince sağa sola dön
-            if (Math.abs(this.body.velocity.y) > 1) this.setFlipX(Math.floor(time / 160) % 2 === 1);
-        }
     }
 
     get onGround() {
@@ -121,13 +117,12 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
         // ---------------- MERDİVEN ----------------
         if (!this.climbing) {
-            const center = this.tileAt(this.x, this.y);
-            const below = this.tileAt(this.x, body.bottom + 4);
+            const center = this.tileAt(body.center.x, body.center.y);
+            const below = this.tileAt(body.center.x, body.bottom + 4);
             if (c.down.up && center === T.LADDER) {
                 this.startClimb();
             } else if (c.down.down && ground && below === T.LADDER && center !== T.LADDER) {
-                this.startClimb();
-                this.y += 10; // merdiven tepesinden içeri gir
+                this.startClimb(true);
             }
         }
 
@@ -174,12 +169,12 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         this.setFlipX(dir < 0);
     }
 
-    startClimb() {
-        const col = Math.floor(this.x / TILE);
+    startClimb(fromTop = false) {
+        const col = Math.floor(this.body.center.x / TILE);
+        // Önceki zemin temasını temizle ve inişte ayakları ilk basamağın içine al.
+        this.body.reset(col * TILE + TILE / 2, this.body.center.y + (fromTop ? 2 : 0));
         this.climbing = true;
-        this.x = col * TILE + TILE / 2;
         this.body.setAllowGravity(false);
-        this.body.setVelocity(0, 0);
         this.moveVx = 0;
     }
 

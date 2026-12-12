@@ -44,6 +44,6 @@ export const VIEW3D = {
     faceCamera: 0.45,      // karakterlerin kameraya ne kadar döndüğü (0 = tam yandan)
     tileDepth: 1,          // zemin bloklarının derinliği (karo)
     detailTiles: true,    // metal, buz ve lav yüzeyleri (false = PNG karo seti)
-    backdrop: true,        // bölüme özel manzara
+    backdrop: true,        // renk geçişi ve parçacıklar
     maxPixelRatio: 2       // telefonda performans için çözünürlük sınırı
 };

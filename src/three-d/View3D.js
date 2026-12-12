@@ -254,6 +254,7 @@ export class View3D {
         const bg = hexColor(gs.def.theme.bg);
         if (VIEW3D.backdrop) atmosphere(this.scenery, gs.stageId);
         this.scenery.className = VIEW3D.backdrop ? 'panorama ' + gs.stageId : '';
+        this.scenery.style.setProperty('--sky', '#' + gs.def.theme.solid.toString(16).padStart(6, '0'));
         this.scenery.style.backgroundColor = '#' + gs.def.theme.bg.toString(16).padStart(6, '0');
         this.scene.fogMode = Scene.FOGMODE_LINEAR;
         this.scene.fogColor = bg;
@@ -264,7 +265,6 @@ export class View3D {
     syncCamera(gs) {
         const c = gs.cameras.main;
         let x = c.scrollX + c.width / 2, y = c.scrollY + c.height / 2;
-        if (VIEW3D.backdrop) this.scenery.style.setProperty('--pan', (c.scrollX / Math.max(1, gs.mapW - c.width) * -9) + '%');
         const sh = c.shakeEffect;
         if (sh?.isRunning) { x -= sh._offsetX || 0; y -= sh._offsetY || 0; }
         this.cam.position.set(x * U, -y * U, PLANE_Z - this.dist / (c.zoom || 1));
@@ -314,7 +314,8 @@ export class View3D {
         if (!vis) return;
         const cx = o.x + (0.5 - o.originX) * o.displayWidth;
         const cy = o.y + (0.5 - o.originY) * o.displayHeight;
-        const dir = o.flipX ? -1 : 1;
+        const climb = o.climbing && o.scene.time.now >= o.shootPoseUntil;
+        const dir = o.flipX && !climb ? -1 : 1;
         n.position.set(cx * U, -cy * U, PLANE_Z);
 
         if (e.card) {
@@ -340,12 +341,12 @@ export class View3D {
         const s = (tpl.glb ? tpl.scale : U) * f;
         n.scaling.set(s * dir, s, s);
         const angle = e.parts.chest ? VIEW3D.crewAngle : o.owner ? .12 : VIEW3D.faceCamera;
-        n.rotation.y = dir * angle + (tpl.yaw || 0);
+        n.rotation.y = (climb ? -Math.PI / 2 : dir * angle) + (tpl.yaw || 0);
         n.rotation.z = -o.rotation * dir;
         for (const m of e.parts.meshes) m.visibility = o.alpha;
         if (e.shadow) e.shadow.setEnabled(!!(o.body?.blocked.down || o.body?.touching.down));
         this.applyTint(o, e);
-        this.animate(o, e, dt, t);
+        this.animate(o, e, dt, t, climb);
     }
 
     applyTint(o, e) {
@@ -367,7 +368,7 @@ export class View3D {
         }
     }
 
-    animate(o, e, dt, t) {
+    animate(o, e, dt, t, climb) {
         const P = e.parts;
         const anim = o.anims?.currentAnim?.key || '';
         const pose = anim.slice(anim.lastIndexOf('_') + 1);
@@ -375,21 +376,21 @@ export class View3D {
         const moving = pose === 'run' || pose === 'move' || (pose === 'loop' && Math.abs(vx) > 5);
         const sw = moving ? Math.sin(t * 13) * 0.6 : 0;
         const hero = o.texture.key === 'player';
-        const climb = pose === 'climb';
-        const stride = climb ? Math.sin(t * 10) * .52 : sw;
-        if (P.legL) P.legL.rotation.z = pose === 'jump' ? .68 : stride;
-        if (P.legR) P.legR.rotation.z = pose === 'jump' ? -0.41 : -stride;
+        // Basamak aralığı 8 piksel. Konuma bağlı adım durunca sabit kalır, inerken tersine döner.
+        const step = climb ? Math.sin(o.y * Math.PI / 8) : 0;
+        if (P.legL) P.legL.rotation.z = climb ? .33 - step * .58 : pose === 'jump' ? .68 : sw;
+        if (P.legR) P.legR.rotation.z = climb ? .33 + step * .58 : pose === 'jump' ? -0.41 : -sw;
         if (P.armF) {
             let r = moving ? -sw * .7 : P.chest ? -.12 : 0;
             if (pose === 'attack') r = 1.5;
             else if (pose === 'jump' && !hero) r = 2.7;
-            else if (pose === 'climb') r = 2.6 + Math.sin(t * 10) * 0.3;
+            else if (climb) r = 2.12 + step * .47;
             P.armF.rotation.z = r;
         }
         if (P.armB) {
             let r = moving ? sw * 0.5 : 0;
             if (pose === 'jump' && !hero) r = -2.7;
-            else if (pose === 'climb') r = -2.6 - Math.sin(t * 10) * 0.3;
+            else if (climb) r = 2.12 - step * .47;
             if (hero && !climb) {
                 const recoil = Math.max(0, (o.shootPoseUntil - o.scene.time.now) / 260);
                 r = recoil > 0 ? 1.57 + .19 * recoil ** 3 : 1.19 + sw*.23;
@@ -407,7 +408,7 @@ export class View3D {
             if (P.spring) P.spring.scaling.y = up ? 1.4 : 0.6;
             if (P.bounce) P.bounce.position.y = up ? 3 : -1.5;
         }
-        if (climb) e.node.rotation.y = -dir * Math.PI / 2 + Math.sin(t * 8) * 0.15;
+        if (climb) e.node.rotation.y += step * .11;
     }
 
     motors(P, dt, t) {

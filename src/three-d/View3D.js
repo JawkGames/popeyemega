@@ -118,6 +118,7 @@ export class View3D {
             else if (nm === 'turn') parts.turns.push(n);
             else if (nm === 'spin_y') parts.bounce = n;
             else if (nm === 'spring') parts.spring = n;
+            else if (nm === 'pop' || nm === 'lidL' || nm === 'lidR') parts[nm] = n;
             else if (nm === 'spin') parts.spins.push(n);
             else if (nm === 'flap') parts.flaps.push({ n, sgn: n.position.x < 0 ? -1 : 1 });
             if (nm === 'flame' || nm === 'lights') parts.flicker.push(n);
@@ -433,6 +434,16 @@ export class View3D {
             if (P.head) P.head.rotation.z = -P.chest.rotation.z*.8;
         }
         this.motors(P, dt, t);
+        if (P.pop) {
+            // Taret: önce kapak açılır, sonra yerden yükselir; namlu oyuncuya eğilir.
+            const rise = o.rise ?? 1;
+            const k = Math.min(1, rise / .3), up = Math.max(0, (rise - .3) / .7);
+            P.pop.position.y = (up - 1) * 26;
+            if (P.lidL) P.lidL.rotation.z = 1.85 * k;
+            if (P.lidR) P.lidR.rotation.z = -1.85 * k;
+            const pl = o.scene?.player;
+            if (P.armF && pl) P.armF.rotation.z = Math.max(-.6, Math.min(.6, Math.atan2(o.y - pl.y, Math.abs(pl.x - o.x) + 1)));
+        }
         if (P.bounce || P.spring) {
             const up = o.guardRaised ?? (Number(o.frame?.name) === 1 || (o.body && !o.body.blocked?.down));
             if (P.spring) P.spring.scaling.y = up ? 1.4 : 0.6;

@@ -139,18 +139,54 @@ class Flyer extends Enemy {
 }
 
 class Turret extends Enemy {
+    // Kubbeli taret: yerdeki kapağın altında saklanır (vurulamaz, üstünden geçilir),
+    // kapak açılınca yükselir, namlusunu oyuncuya çevirip ateş eder, sonra geri iner.
     constructor(s, x, y) { super(s, x, y, 'enemy_turret', { hp: 4, contact: 2 }); }
-    onSetup() { this.body.setImmovable(true); this.nextFire = 0; this.open = false; }
-    isShielded() { return !this.open; }
+    onSetup() {
+        this.body.setImmovable(true);
+        this.rise = 0;              // 0 = kapak kapalı, yerin altında; 1 = tamamen dışarıda
+        this.fired = false;
+        this.full = { w: this.body.width, h: this.body.height };
+        this.setRise(0);
+    }
+    isShielded() { return this.rise < 1; }
+    get harmful() { return this.rise > 0.3 && !this.frozen && this.active; }
+
+    /** Gövde kutusu görünen kısım kadar: saklıyken mermiler üstünden geçer. */
+    setRise(k) {
+        this.rise = k;
+        const sx = Math.abs(this.scaleX) || 1, sy = Math.abs(this.scaleY) || 1;
+        const h = 4 + (this.full.h - 4) * k;
+        this.body.setSize(this.full.w / sx, h / sy, false);
+        const top = this.y + this.full.h / 2 - h;   // alt kenar yerde sabit
+        this.body.setOffset((this.frame.realWidth - this.full.w / sx) / 2,
+            (top - (this.y - this.displayOriginY * sy)) / sy);
+    }
+
     think(time) {
-        this.body.setVelocityX(0);
-        const cycle = 2600;
-        const t = (time + this.x) % cycle;
-        const wasOpen = this.open;
-        this.open = t > 1500;
-        this.setAlpha(this.open ? 1 : 0.55);
-        if (this.open && !wasOpen && Math.abs(this.player.x - this.x) < 300) {
-            for (const off of [-0.25, 0, 0.25]) this.shootAt('enemy_bullet', 170, { angleOffset: off, damage: 2 });
+        this.body.setVelocity(0, 0);
+        const T = { hidden: 1400, up: 300, open: 900, down: 300 };
+        const cycle = T.hidden + T.up + T.open + T.down;
+        const t = (time + this.x * 3) % cycle;
+        let k;
+        if (t < T.hidden) k = 0;
+        else if (t < T.hidden + T.up) k = (t - T.hidden) / T.up;
+        else if (t < T.hidden + T.up + T.open) k = 1;
+        else k = 1 - (t - T.hidden - T.up - T.open) / T.down;
+        if (k > 0) this.facePlayer();          // namlu her zaman ateş ettiği yöne bakar
+        this.setRise(k);
+        if (k < 1) { this.fired = false; return; }
+        if (!this.fired && t > T.hidden + T.up + 120) {
+            this.fired = true;
+            if (Math.abs(this.player.x - this.x) < 300) {
+                const mx = this.x + this.facing * 15, my = this.y - 1;   // namlunun ucu
+                const a = Math.atan2(this.player.y - my, this.player.x - mx);
+                for (const off of [-0.25, 0, 0.25]) {
+                    spawnShot(this.scene, this.scene.enemyShots, mx, my, 'enemy_bullet', {
+                        owner: 'enemy', damage: 2, vx: Math.cos(a + off) * 170, vy: Math.sin(a + off) * 170
+                    });
+                }
+            }
         }
     }
 }

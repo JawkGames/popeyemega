@@ -24,7 +24,7 @@ function bomb(n,x=0,y=-1,z=0,k=1) {
 }
 function bot(n,kind,c) {
     const jump=kind==='jumper', fly=kind==='flyer', gun=kind==='turret', bomber=kind==='bomber';
-    const top=jump?joint(n,'spin_y'):n;
+    const top=jump?joint(n,'spin_y'):gun?joint(n,'pop'):n;
     const shell=joint(top,'shell',0,jump?5:bomber?-1:0,0);
     const d=fly?12:bomber?16:20;
     oval(shell,0,0,0,d,d*.86,d,c,metal,0,7);
@@ -46,12 +46,24 @@ function bot(n,kind,c) {
     }
     lens(shell,d*.48,-.4,-2,5.8,bomber?mint:0xff4a2b);
     if(gun) {
-        drum(n,0,-8,0,20,26,6,hull,metal,0,8);
-        ring(n,0,-7.1,0,22,.89,mint,lit);
-        const a=joint(n,'armF',6,0,3.5);
+        drum(top,0,-8,0,20,26,6,hull,metal,0,8);
+        ring(top,0,-7.1,0,22,.89,mint,lit);
+        const a=joint(top,'armF',6,0,3.5);
         drum(a,4,0,0,5,7,10,hull,metal,front);
         ring(a,8,0,0,6,.84,gold,metal,front);
         lens(a,9,0,0,5,0xff481c);
+        // Yerdeki kapak: iki yarım, dış kenarlarından menteşeli. Taret saklanınca kapanır.
+        // Altındaki silo: dolu zeminin içinde görünmez, ince platformun altında asılı durur.
+        drum(n,0,-24.6,0,31,27,26,hull,metal,0,16);
+        ring(n,0,-34,0,28,.9,gold,metal);
+        drum(n,0,-11.2,0,30,30,.9,black,metal,0,16);
+        ring(n,0,-10.8,0,30,.9,steel,metal);
+        for (const i of [-1,1]) {
+            const lid=joint(n,i<0?'lidL':'lidR',i*14,-10.4,0);
+            block(lid,-i*7,0,0,14,1.4,24,hull,metal);
+            block(lid,-i*7,.75,0,2,.3,22,gold,metal);
+            block(lid,-i*11,.75,0,1.2,.3,18,mint,lit);
+        }
     } else if(jump) {
         const spring=joint(n,'spring',0,-9,0);
         const points=Array.from({length:37},(_,i)=>[3.4*Math.cos(i*.6),i*.3,3.4*Math.sin(i*.6)]);

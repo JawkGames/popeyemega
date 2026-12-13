@@ -141,9 +141,12 @@ function nose(h) {
 // Start inside the far cheek (+Z). The nose hides the end of the straight
 // stem even when the idle pose turns the face towards the camera.
 function tobaccoPipe(h) {
-    const bowl=joint(h,'pipe',11.54,-.09,6.78);
+    const start=[5.05,-2.18,1.12], end=[11.32,-.47,6.58];
+    // Translate the bowl with the stem tip without scaling the bowl or rim.
+    const shift=end.map((v,i)=>(start[i]-v)*.1);
+    const bowl=joint(h,'pipe',11.54+shift[0],-.09+shift[1],6.78+shift[2]);
     bowl.rotation.z=-.31;
-    rod(h,[5.05,-2.18,1.12],[11.32,-.47,6.58],.345,0x985b32,'paint',.46,16);
+    rod(h,start,end.map((v,i)=>v+shift[i]),.345,0x985b32,'paint',.46,16);
     patch(bowl,'briar',56,16,(u,v)=>{
         const a=2*PI*u, r=.995+.17*v-.18*(1-v)**10-.05*v**15;
         return [r*cos(a),2.57*(v-.5),r*sin(a)];
@@ -154,17 +157,6 @@ function tobaccoPipe(h) {
     ring(bowl,0,1.23,0,2.04,.24,0xbd8552);
     drum(bowl,0,1.216,0,1.85,1.85,.06,0x311812);
     oval(bowl,0,-1.2,0,1.9,.35,1.9,0x632f18);
-}
-
-// Şapka renkleri. Mavi (Temel Reis) eski haliyle; diğer formlarda şapka
-// ayakkabı/zırh renginin biraz açığıdır (crew.js sailorFace).
-function bluePalette(blue) {
-    return { dark:0x06275d, base:blue, hi:0x449cfb, pipe:0x448ee4, billA:0x101830, billB:0x1e3862, rim:0x234073 };
-}
-export function suitCap(c) {
-    const base = mix(c,0xffffff,.2);
-    return { dark:mix(c,0x000000,.62), base, hi:mix(base,0xffffff,.3), pipe:mix(base,0xffffff,.24),
-        billA:mix(c,0x000000,.82), billB:mix(c,0x000000,.62), rim:mix(c,0x000000,.45) };
 }
 
 function cap(h,P) {
@@ -183,7 +175,7 @@ function cap(h,P) {
     // ilk kurulan şapkanın rengi bütün şapkalara geçer.
     const tag=':'+P.base.toString(16)+P.dark.toString(16);
     patch(hat,'blueCap'+tag,112,28,crown,(u,v)=>
-        mix(mix(P.dark,P.base,clamp(v*3.14)),P.hi,.19*bell((v-.55)*4)),'paint');
+        mix(mix(P.dark,P.base,clamp(v*3.14)),P.hi,.19*bell((v-.55)*4)),metal);
     stroke(hat,'capPiping',t=>crown(t,.565),.075,P.pipe,94);
     drum(hat,0,.42,0,11.39,10.84,1.29,0x131a2b,undefined,0,48);
     // The bill wraps around the temples then dips towards its leading edge.
@@ -205,11 +197,11 @@ function cap(h,P) {
     return hat;
 }
 
-/** blue: şapka mavisi; palette verilirse (suitCap) şapka o renklerde boyanır. */
-export function sailorHead(h,blue,palette) {
+export function sailorHead(h,blue=0x2185fb) {
     face(h);
     smile(h);
     nose(h);
     tobaccoPipe(h);
-    return cap(h,palette || bluePalette(blue));
+    if (!blue) return joint(h,'helmet',-.78,4.12,0);
+    return cap(h,{ dark:0x0a438f,base:blue,hi:0x61c2ff,pipe:0x58baff,billA:0x101830,billB:0x1e3862,rim:0x234073 });
 }

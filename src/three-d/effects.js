@@ -1,4 +1,4 @@
-import { DynamicTexture, MeshBuilder, StandardMaterial } from '@babylonjs/core';
+import { Color3, Constants, DynamicTexture, MeshBuilder, StandardMaterial } from '@babylonjs/core';
 
 // Shared transparent contact shadow for moving figures and the title podium.
 export function shadows(scene) {
@@ -60,6 +60,14 @@ export function effects(ctx,key,asset) {
                 blob(ctx,Math.cos(a)*d,Math.sin(a)*d,r*(.22+.22*p),(1-p)*.8);
             }
             if(p<.4) blob(ctx,0,0,r*.28,1);
+            ctx.lineCap='round';
+            for(let j=0;j<15;j++){
+                const a=j*2.4, d=r*(.27+.62*p)*(.83+.15*Math.sin(j*17));
+                ctx.strokeStyle='rgba(255,255,255,'+(.92*(1-p))+')';
+                ctx.lineWidth=.65+(1-p)*.84;ctx.beginPath();
+                ctx.moveTo(Math.cos(a)*d*.64,Math.sin(a)*d*.64);
+                ctx.lineTo(Math.cos(a)*d,Math.sin(a)*d);ctx.stroke();
+            }
         } else if(key==='flame') {
             // alev dili: alttan yukarı küçülen, titreyen parıltılar
             for(let j=0;j<7;j++) {
@@ -96,4 +104,30 @@ export function atmosphere(element, stage) {
         dot.style.setProperty('--delay', -(i*1.737%14) + 's');
         element.append(dot);
     }
+}
+
+// Mermi ve patlama ışığı. Aynı renk için aynı malzemeyi kullan.
+export function lightHalos(scene) {
+    const keys={bullet:0x53deff,enemy_bullet:0xff5924,explosion:0xffa839,
+        charge_shot:0x6deeff,fireball:0xff6117,bolt:0xffef42};
+    const materials=new Map();
+    const tex=new DynamicTexture('aura',64,scene,false);
+    const ctx=tex.getContext();
+    glow(ctx,32,32,32,.93);
+    tex.hasAlpha=true;tex.update();
+    return (node,key)=>{
+        const color=keys[key];
+        if(!color)return null;
+        if(!materials.has(color)){
+            const mat=new StandardMaterial('halo'+key,scene);
+            mat.disableLighting=true;mat.emissiveColor=Color3.FromInts(color>>16,(color>>8)&255,color&255);
+            mat.opacityTexture=tex;mat.alphaMode=Constants.ALPHA_ADD;
+            mat.disableDepthWrite=true;mat.backFaceCulling=false;
+            materials.set(color,mat);
+        }
+        const halo=MeshBuilder.CreatePlane('halo',{size:key==='explosion'?1.7:key==='bolt'?2:38},scene);
+        halo.material=materials.get(color);halo.parent=node;
+        halo.isPickable=false;halo.billboardMode=7;
+        return halo;
+    };
 }

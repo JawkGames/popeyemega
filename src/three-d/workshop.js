@@ -27,8 +27,8 @@ function surface(type) {
     if (materials.has(type)) return materials.get(type);
     const m = new StandardMaterial(type, scene);
     const polished = type === 'alloy';
-    m.specularColor = Color3.White().scale(polished ? .64 : type === 'skin' ? 0 : .09);
-    m.specularPower = polished ? 48 : 22;
+    m.specularColor = Color3.White().scale(polished ? .48 : type === 'skin' ? 0 : .09);
+    m.specularPower = polished ? 36 : 22;
     // A low, warm fill keeps the sculpt readable when it turns away from the key.
     if (type === 'complexion') {
         m.diffuseColor = new Color3(.92, .925, .95);
@@ -137,12 +137,18 @@ function stamp(parent, key, make, x, y, z, w, h, d, color, type = 'paint', rot =
         dst.positions.push(p.x, p.y, p.z);
         dst.normals.push(v.x, v.y, v.z);
         const rgb = shape.tints ? shape.tints[i/3] : color;
-        dst.colors.push((rgb >> 16) / 255 * shade, (rgb >> 8 & 255) / 255 * shade, (rgb & 255) / 255 * shade, 1);
+        // Fırçalanmış alaşımın ufuk yansıması ve soğuk üst ışığı.
+        const alloy=type==='alloy';
+        const stripe=alloy ? .16*Math.exp(-((v.y-.32)**2)*63)+.055*Math.max(0,-v.y) : 0;
+        const light=shade*(alloy ? .88+.12*Math.abs(v.y) : 1)/255;
+        dst.colors.push(Math.min(1,(rgb>>16)*light+stripe*.65),
+            Math.min(1,(rgb>>8&255)*light+stripe*.88),Math.min(1,(rgb&255)*light+stripe),1);
     }
 }
 export const metal = 'alloy', lit = 'light', PI = Math.PI;
 export const roll = (rx, ry = 0, rz = 0) => Quaternion.RotationYawPitchRoll(ry, rx, rz);
 export function oval(n, x,y,z, w,h,d, color, type, rot, seg = 10) {
+    if (type===metal && Math.max(w,h,d)>=5) seg=Math.max(seg,14);
     stamp(n, 'o'+seg, () => VertexData.CreateSphere({segments:seg}), x,y,z,w,h,d,color,type,rot);
 }
 export function block(n, x,y,z, w,h,d, color, type, rot) {
@@ -150,6 +156,27 @@ export function block(n, x,y,z, w,h,d, color, type, rot) {
 }
 export function drum(n, x,y,z, top,bottom,h, color, type, rot, sides=24) {
     const ratio = top / bottom;
+    // Çevreye iki ince pah ekle. Modelin dış ölçüsü ve bağlantıları sabit kalır.
+    if(type===metal && sides>=12 && top>=2 && bottom>=2 && h>=.65) {
+        const bevel=Math.min(.16,h*.19,top*.06,bottom*.06);
+        const e=bevel/h, cut=2*bevel/bottom;
+        const profile=[[0,-.5],[1-cut,-.5],[1,-.5+e],[ratio,.5-e],[ratio-cut,.5],[0,.5]];
+        stamp(n,'bevel:'+sides+':'+ratio+':'+e+':'+cut,()=>{
+            const positions=[], indices=[], normals=[];
+            for(let j=0;j<5;j++) {
+                const [r,y0]=profile[j], [s,y1]=profile[j+1];
+                const slope=(r-s)*.5, dy=y1-y0;
+                for(let i=0;i<=sides;i++) {
+                    const t=2*PI*i/sides, a=Math.cos(t), b=Math.sin(t), k=positions.length/3;
+                    positions.push(a*r/2,y0,b*r/2,a*s/2,y1,b*s/2);
+                    normals.push(a*dy,slope,b*dy,a*dy,slope,b*dy);
+                    if(i<sides) indices.push(k,k+2,k+1,k+1,k+2,k+3);
+                }
+            }
+            return {positions,indices,normals};
+        },x,y,z,bottom,h,bottom,color,type,rot);
+        return;
+    }
     stamp(n, 'd'+ratio+':'+sides, () => VertexData.CreateCylinder({height:1, diameterTop:ratio, diameterBottom:1, tessellation:sides}),
         x,y,z,bottom,h,bottom,color,type,rot);
 }

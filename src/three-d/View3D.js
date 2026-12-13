@@ -1,8 +1,9 @@
+import { serviceDeck } from './serviceDeck.js';
 import { brickWall } from './backdrop.js';
 import { vista, horizon } from './vista.js';
 import { surface, iceSurface } from './surfaces.js';
 import { hazardEffects } from './hazards3d.js';
-import { shadows, effects, atmosphere } from './effects.js';
+import { shadows, effects, atmosphere, lightHalos } from './effects.js';
 // =====================================================================
 //  3D GÖRÜNÜM (Babylon.js)
 //
@@ -56,6 +57,7 @@ export class View3D {
 
         this.lights = studio(scene);
         this.shadow = shadows(scene);
+        this.addHalo = lightHalos(scene);
         scene.clearColor = new Color4(0,0,0,0);
         this.scenery = document.getElementById('scenery');
         this.templates = {};
@@ -293,7 +295,8 @@ export class View3D {
             this.scenery.prepend(near);
             const wall = brickWall(near, gs.def.theme);
             const view = vista(this.scenery, gs.stageId);
-            this.scrollWall = (x, y, px) => { view(x, y); wall(x, y, px); };
+            const deck = serviceDeck(this.scenery, gs.stageId);
+            this.scrollWall = (x, y, px) => { view(x, y); wall(x, y, px); deck(x); };
         }
         // Kenar ışığı bölümün vurgu rengini alır (her bölüm kendi ışığıyla parlar).
         const rim = this.lights?.[2];
@@ -351,6 +354,7 @@ export class View3D {
                 if (e.parts && !e.tpl.glb && (e.parts.chest || key.startsWith('enemy_') && !o.owner)) {
                     e.shadow = this.shadow(e.node,o.displayWidth * 1.62,24,-o.displayHeight/2+.51);
                 }
+                e.halo = this.addHalo(e.node, key);
                 e.key = key;
                 this.objects.set(o, e);
             }
@@ -366,6 +370,10 @@ export class View3D {
         const vis = o.visible && o.alpha > 0.02;
         n.setEnabled(vis);
         if (!vis) return;
+        if (e.halo) {
+            const k = e.key==='explosion' ? 1.6 : .82+.12*Math.sin(t*18);
+            e.halo.visibility = k*o.alpha*.56;
+        }
         const cx = o.x + (0.5 - o.originX) * o.displayWidth;
         const cy = o.y + (0.5 - o.originY) * o.displayHeight;
         const climb = o.climbing && o.scene.time.now >= o.shootPoseUntil;

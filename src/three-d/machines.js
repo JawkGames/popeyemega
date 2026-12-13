@@ -7,6 +7,11 @@ const front=-PI/2, side=roll(PI/2);
 function lens(n,x,y,z,d,c) {
     drum(n,x,y,z,d,d,d*.31,black,metal,front);
     ring(n,x+d*.16,y,z,d*.9,d*.115,steel,metal,front);
+    ring(n,x+d*.2,y,z,d*.705,d*.065,0x233048,metal,front);
+    for(let j=0;j<4;j++) {
+        const t=PI*(j+.5)/2;
+        oval(n,x+d*.22,y+d*.45*Math.cos(t),z+d*.45*Math.sin(t),d*.083,d*.083,d*.083,gold,metal,0,3);
+    }
     oval(n,x+d*.17,y,z,d*.39,d*.66,d*.66,c,lit);
     oval(n,x+d*.35,y+d*.11,z-d*.09,d*.14,d*.25,d*.21,0xffffff,lit);
 }
@@ -29,6 +34,11 @@ function bot(n,kind,c) {
     const shell=joint(top,'shell',0,jump?5:bomber?-1:0,0);
     const d=fly?12:bomber?16:20;
     oval(shell,0,0,0,d,d*.86,d,c,metal,0,7);
+    ring(shell,0,d*.265,0,d*.791,.35,steel,metal);
+    for(let i=-2;i<=2;i++) {
+        const t=i*.19;
+        block(shell,-d*.477*Math.cos(t),-.7,d*.477*Math.sin(t),.77,2.4,.43,steel,metal,roll(0,t));
+    }
     drum(shell,0,-.85,0,d*1.03,d*.94,5,black,metal);
     for(const i of [-1,1]) {
         ring(shell,0,-.85+i*2.51,0,d*(i>0?1.03:.94),.87,steel,metal);

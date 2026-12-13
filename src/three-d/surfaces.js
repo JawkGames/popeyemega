@@ -134,12 +134,26 @@ export function surface(scene, img, type, theme) {
             rect(27,28,74,72,paint,ink);
             rect(30,31,68,65,ink);
             for(let i=0;i<5;i++) rect(32,33+i*12,64,8,paint,'#1b2230');
-            rect(45,106,38,6,trim);
+            for(let j=0;j<5;j++){
+                rect(33,33+j*12,62,1,'#ecf8ff9c');
+                rect(32,41+j*12,64,3,'#040a16');
+            }
+            rect(41,103,46,12,ink);
+            for(let x=45;x<85;x+=8)rect(x,106,6,5,'#fffbd7',trim,paint);
+            for(const x of [19,101]) {
+                rect(x,35,6,57,'#071020',paint,'#050b15');
+                rect(x+1,35,1,54,'#c0d6e55a');
+            }
+            rect(0,0,128,3,'#cfedff','#586982');
         }
         if(type===T.ONEWAY || type==='platform') {
             rect(0,0,128,128,ink,paint,ink);
             for(let j=-3;j<7;j++) line(j*32,110,j*32+38,18,16,'#ffd140');
             for(const y of [0,106]) rect(0,y,128,22,'#dae8ff',paint,ink);
+        }
+        for(let i=0;i<31;i++){
+            const x=random()*128, y=random()*128, d=random()*12;
+            line(x,y,x+d,y-d*.45,.7,i%2?'#04102562':'#e6f8ff40');
         }
         for(let i=0;i<1400;i++) {
             rect(random()*128,random()*128,random()*4,1,i%2?'#00081b33':'#ffffff19');

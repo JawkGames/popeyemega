@@ -317,9 +317,47 @@ function paint(stage, layer, scale) {
     if (layer === 'far') {
         ctx.fillStyle = grad(ctx, 0, H * .85, def.sky);
         ctx.fillRect(0, 0, P, H);
+        // Ayrı tohum kullan: manzaranın mevcut yerleşimi değişmesin.
+        const noise=rng(184);
+        const night=['elektrik','bomba','doktor','buz'].includes(stage);
+        const hot=stage==='ates';
+        const x=stage==='kesici'?464:142;
+        const y=stage==='kesici'?153:117;
+        const tint=night?'#adf3ff':'#ffdf91';
+        glow(ctx,x,y,110,tint+'66');
+        if(!hot){
+            const radius=night?15:22;
+            glow(ctx,x,y,46,tint+'bf');
+            ctx.beginPath();ctx.arc(x,y,radius,0,TAU);
+            ctx.fillStyle=grad(ctx,y-radius,y+radius,['#fffdeb',tint+'ae']);ctx.fill();
+        }
+        if(night) for(let i=0;i<125;i++){
+            const sx=noise()*P, sy=noise()*190, size=noise();
+            ctx.fillStyle='#cfeaffaa';ctx.fillRect(sx,sy,size,size);
+            if(size>.87) glow(ctx,sx,sy,3,'#a7eeff69');
+        }
+        for(let i=0;i<35;i++){
+            const sx=noise()*P,sy=60+noise()*150,rx=12+noise()*67,ry=1+noise()*5;
+            wrap(sx,rx,u=>{
+                ctx.save();ctx.translate(u,sy);ctx.scale(1,ry/rx);
+                glow(ctx,0,0,rx,hot?'#ff943c55':night?'#92ccff25':'#ffedd84d');ctx.restore();
+            });
+        }
         def.far(ctx, r);
     } else {
         def.mid(ctx, r);
+        // Uzak vinçlerde ve kulelerde seyrek ikaz fenerleri.
+        if(stage!=='buz') {
+            const image=ctx.getImageData(0,0,tile.width,tile.height).data;
+            for(let x=26;x<P-16;x+=47) {
+                for(let y=44;y<232;y++) {
+                    if(image[4*scale*(y*tile.width+x)+3]<190) continue;
+                    glow(ctx,x,y,9,'#ffad5eb5');
+                    ctx.fillStyle='#ffedb3';ctx.fillRect(x-1,y-1,2,1.5);
+                    break;
+                }
+            }
+        }
         // Ufuk sisi: orta katmanın altı ufuk rengine karışır, derinlik verir.
         ctx.globalCompositeOperation = 'source-atop';
         ctx.fillStyle = grad(ctx, 0, H, [def.fog + '00', def.fog + '55', def.fog + 'aa']);

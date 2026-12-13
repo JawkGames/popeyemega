@@ -111,12 +111,21 @@ export function piers(cols, rows, stage, theme) {
             block(root, x, center, z, w, h, 1.45, 0x25334a);
             block(root, x, center, z - .73, w * .77, h, .1, theme.solid);
             block(root, x, center, z - .8, w * .5, h, .09, 0x182237);
+            // Kiriş üzerindeki kablo kanalları ve servis lambası yuvaları.
+            for(const sign of [-1,1]){
+                const px=x+sign*w*.28;
+                drum(root,px,center,z-.89,.105,.105,h,0x112033,undefined,0,8);
+                drum(root,px,center,z-.935,.05,.05,h,0x8da1a9,undefined,0,6);
+            }
             const pipe = w * .17;
             drum(root, x, center, z - .85, pipe, pipe, h, 0x516479, undefined, 0, 10);
             for (const side of [-1, 1]) {
                 block(root, x + side * w * .42, center, z - .78, .08, h, .18, 0x8897a4);
             }
             for (let y = top - .6; y > -rows - 4; y -= 3.45) {
+                block(root,x,y-.71,z-.96,.54,.31,.12,0x0c1424);
+                block(root,x,y-.68,z-1.04,.39,.069,.03,theme.accent,lit);
+                for(const s of [-1,1]) block(root,x+s*w*.31,y-.37,z-.92,.19,.62,.23,0x445878,undefined,s*.57);
                 block(root, x, y - .17, z, w + .12, .45, 1.86, 0x0a1528);
                 block(root, x, y, z, w + .2, .32, 2.13, 0x4f6071);
                 block(root, x, y + .16, z, w + .22, .05, 2.16, 0x92a6be);

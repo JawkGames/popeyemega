@@ -111,7 +111,8 @@ function sailorFace(h,id) {
         const mix=k=>lo[k]+(hi[k]-lo[k])*t;
         const z=Math.sin(a)*mix(3);
         const cleft=Math.exp(-z*z*.92-((y+5.9)**2)*.27)*Math.max(0,Math.cos(a));
-        return [mix(1)+Math.cos(a)*(mix(2)+offset)-1.46*cleft,y+1.01*cleft,z+offset*Math.sin(a)];
+        const chin=.83*Math.exp(-((y+5.1)**2)*.22)*Math.max(0,Math.cos(a));
+        return [mix(1)+Math.cos(a)*(mix(2)+offset)+chin-.76*cleft,y+.52*cleft,z+offset*Math.sin(a)];
     }
     patch(h,'jaw',80,16,(u,v)=>cheek((u-.5)*2*PI,profile[16*v][0]),tan);
     // Rounded, tapered strokes along the face.
@@ -121,19 +122,18 @@ function sailorFace(h,id) {
         oval(h,-1.16,-.91,i*5.84,.77,1.01,.32,blush,'skin');
     }
     stroke(h,'nearBrow',t=>cheek(-1.12+.99*t,2.86+1.06*Math.sin(PI*t*1.53)-1.51*t,.13),.29,brow,24);
-    stroke(h,'farBrow',t=>cheek(.045+.72*t,1.91+1.36*Math.sin(PI*t)+.49*t,.13),.25,brow);
+    stroke(h,'farBrow',t=>cheek(.09+.72*t,2.04+1.36*Math.sin(PI*t)+.49*t,.13),.25,brow);
     stroke(h,'wink',t=>cheek(-.86+.6*t,.71+.35*Math.sin(PI*t)-.63*t,.14),.26,brow);
-    for(let i=0;i<2;i++) stroke(h,'fold'+i,t=>cheek(-1.17+.38*t,1.51-i*.47-.79*t+.18*t*t,.05),.063,0xc98260);
-    const eye=joint(h,'eye',4.09,.64,1.18);
-    eye.rotation.y=-.22;
-    oval(eye,0,0,0,1.22,2.84,1.79,0xfff6ea,'skin',-.04,16);
-    oval(eye,.54,-.21,-.24,.49,1.55,1.02,0x191318,'skin',0,14);
+    const eye=joint(h,'eye',3.96,1.31,1.58);
+    eye.rotation.y=-.3;
+    oval(eye,0,0,0,1.22,2.48,1.79,0xfff6ea,'skin',-.04,16);
+    oval(eye,.54,-.16,-.24,.49,1.37,1.02,0x191318,'skin',0,14);
     oval(eye,.77,.22,-.41,.11,.27,.21,snow);
     // Swept grin with an ivory upper edge and a rounded tongue.
     function grin(u,v,depth) {
-        const top=.18-1.75*Math.sin(u*PI*.76);
-        const gap=3.83*Math.sin(PI*u)**.39*(1.17-.89*u);
-        return cheek(-1.08+1.24*u,top-(1-v)*gap,depth);
+        const top=.18-1.54*Math.sin(u*PI*.84);
+        const gap=3.76*Math.sin(PI*u)**.47*(1.17-.97*u);
+        return cheek(-1.14+.92*u,top-(1-v)*gap,depth);
     }
     patch(h,'grin',36,10,(u,v)=>grin(u,v,.19),0x300f14);
     patch(h,'teeth',30,3,(u,v)=>grin(u,.755+.245*v,.26),0xffe9cf);
@@ -141,10 +141,17 @@ function sailorFace(h,id) {
     stroke(h,'upperLip',t=>grin(t,1,.32),.62,blush,36);
     stroke(h,'lowerLip',t=>grin(t,0,.32),.49,blush,36);
     oval(h,5.14,-1.13,0,3.67,2.63,3.75,blush,'skin',-.22,18);
-    oval(h,6.57,-1.56,0,4.06,3.32,4.54,0xf1a17b,'skin',-.14,22);
-    rod(h,[5.53,-1.45,1.22],[12.63,.98,3.43],.41,0x884826,'skin',.5);
-    const pipe=joint(h,'pipe',13.13,1.23,3.6);
-    pipe.rotation.z=.14;
+    oval(h,6.43,-1.63,0,3.94,3.15,4.27,0xf1a17b,'skin',-.14,22);
+    // Carry the smile around the far side of the nose to the mouthpiece.
+    const lip=t=>cheek(-.22+.65*t,-.56-2.52*Math.sin(t*PI*.54),.36);
+    stroke(h,'pipeLip',lip,.47,blush);
+    const bite=lip(1);
+    const bend=[9.62,-3.08,3.76];
+    oval(h,...bite,.93,.69,1.02,0x692e21,'skin');
+    rod(h,bite,bend,.52,0x502619,'skin',.39);
+    rod(h,bend,[13.37,-1.45,4.83],.39,0x884826,'skin',.48);
+    const pipe=joint(h,'pipe',13.92,-.97,4.98);
+    pipe.rotation.z=-.24;
     drum(pipe,0,0,0,2.31,1.94,2.42,0x91552e);
     ring(pipe,0,1.21,0,2.08,.25,0xb77b47);
     drum(pipe,0,1.22,0,1.91,1.91,.07,0x321914);

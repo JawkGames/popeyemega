@@ -134,11 +134,12 @@ function nose(h) {
     oval(h,4.84,-1.21,0,3.61,2.28,4.26,0xf2a57a,skin,-.21,18);
 }
 
-// One straight tapered stem, with its inboard end tucked beneath the nose.
+// Start inside the far cheek (+Z). The nose hides the end of the straight
+// stem even when the idle pose turns the face towards the camera.
 function tobaccoPipe(h) {
-    const bowl=joint(h,'pipe',14.09,-.36,5.43);
+    const bowl=joint(h,'pipe',11.54,-.09,6.78);
     bowl.rotation.z=-.31;
-    rod(h,[7.04,-2.8,.66],[13.86,-.74,5.31],.345,0x985b32,'paint',.46,16);
+    rod(h,[5.05,-2.18,1.12],[11.32,-.47,6.58],.345,0x985b32,'paint',.46,16);
     patch(bowl,'briar',56,16,(u,v)=>{
         const a=2*PI*u, r=.995+.17*v-.18*(1-v)**10-.05*v**15;
         return [r*cos(a),2.57*(v-.5),r*sin(a)];

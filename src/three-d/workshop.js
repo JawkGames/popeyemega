@@ -29,6 +29,13 @@ function surface(type) {
     const polished = type === 'alloy';
     m.specularColor = Color3.White().scale(polished ? .64 : type === 'skin' ? 0 : .09);
     m.specularPower = polished ? 48 : 22;
+    // A low, warm fill keeps the sculpt readable when it turns away from the key.
+    if (type === 'complexion') {
+        m.diffuseColor = new Color3(.92, .925, .95);
+        m.emissiveColor = new Color3(.144, .085, .047);
+        m.specularColor = new Color3(.044, .032, .026);
+        m.specularPower = 26;
+    }
     if (polished || type === 'glass') {
         const f = m.emissiveFresnelParameters = new FresnelParameters();
         f.leftColor = new Color3(.29, .5, .76);
@@ -121,7 +128,8 @@ function stamp(parent, key, make, x, y, z, w, h, d, color, type = 'paint', rot =
         v.normalize();
         dst.positions.push(p.x, p.y, p.z);
         dst.normals.push(v.x, v.y, v.z);
-        dst.colors.push((color >> 16) / 255 * shade, (color >> 8 & 255) / 255 * shade, (color & 255) / 255 * shade, 1);
+        const rgb = shape.tints ? shape.tints[i/3] : color;
+        dst.colors.push((rgb >> 16) / 255 * shade, (rgb >> 8 & 255) / 255 * shade, (rgb & 255) / 255 * shade, 1);
     }
 }
 export const metal = 'alloy', lit = 'light', PI = Math.PI;
@@ -160,8 +168,12 @@ export function arc(n, points, width, color, type) {
 export function patch(n,key,cols,rows,point,color,type='skin') {
     stamp(n,'patch:'+key,()=>{
         const data=new VertexData(), positions=[], indices=[], normals=[];
+        // A colour field, like the geometry, is evaluated once per unique patch.
+        if (typeof color === 'function') data.tints = [];
         for(let j=0;j<=rows;j++) for(let i=0;i<=cols;i++) {
-            positions.push(...point(i/cols,j/rows));
+            const u=i/cols, v=j/rows, p=point(u,v);
+            positions.push(...p);
+            if (data.tints) data.tints.push(color(u,v,p));
             if(i<cols && j<rows) {
                 const a=j*(cols+1)+i, b=a+cols+1;
                 indices.push(a,a+1,b,b,a+1,b+1);

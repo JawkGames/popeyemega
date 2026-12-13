@@ -1,7 +1,8 @@
-import { stroke, patch, joint, model, oval, block, drum, ring, arc, rod, metal, lit, roll, PI } from './workshop.js';
+import { sailorHead } from './sailor.js';
+import { joint, model, oval, block, drum, ring, arc, rod, metal, lit, roll, PI } from './workshop.js';
 
 const navy = 0x101b35, gold = 0xffb333, snow = 0xf2f9ff, black = 0x110f1c;
-const skin = 0xffaf72, nose = 0xf8895d, ink = 0x351923, lip = 0xba533b;
+const skin = 0xffaf72, nose = 0xf8895d, ink = 0x351923;
 const side = roll(PI/2), face = -PI/2;
 // Enamel, trim, power core
 export const SUITS = {
@@ -94,76 +95,9 @@ function crest(n,id,x,y,z,k=1) {
 
 function sailorFace(h,id) {
     const [c,trim]=SUITS[id];
-    const tan=0xedaf88, blush=0xe99c78, brow=0x29191a;
-    // A loft from the chin to the crown. Each row describes height, centre,
-    // forward radius and half-width. Keep the smile on this same surface.
-    const profile=[
-        [-7.3,3.6,.05,.05],[-7,3.6,2.1,2.8],[-6.4,3.5,3.55,4.25],
-        [-5.5,3.25,4.65,5.35],[-4.4,2.8,5.46,5.7],[-3.4,2.1,5.95,5.64],
-        [-2.6,1.42,5.85,5.42],[-1.9,.7,5.36,5.24],[-1,.05,4.98,5.18],
-        [0,-.46,4.96,5.27],[1,-.65,5,5.31],[2,-.72,5,5.25],
-        [3,-.78,4.97,5.12],[4,-.8,4.8,4.94],[5,-.8,4.4,4.5],[6,-.8,3,3],[7,-.8,.01,.01]
-    ];
-    function cheek(a,y,offset=0) {
-        let j=1;
-        while(j<profile.length-1 && y>profile[j][0]) j++;
-        const lo=profile[j-1], hi=profile[j], t=(y-lo[0])/(hi[0]-lo[0]);
-        const mix=k=>lo[k]+(hi[k]-lo[k])*t;
-        const z=Math.sin(a)*mix(3);
-        const cleft=Math.exp(-z*z*.92-((y+5.9)**2)*.27)*Math.max(0,Math.cos(a));
-        const chin=.83*Math.exp(-((y+5.1)**2)*.22)*Math.max(0,Math.cos(a));
-        return [mix(1)+Math.cos(a)*(mix(2)+offset)+chin-.76*cleft,y+.52*cleft,z+offset*Math.sin(a)];
-    }
-    patch(h,'jaw',80,16,(u,v)=>cheek((u-.5)*2*PI,profile[16*v][0]),tan);
-    // Rounded, tapered strokes along the face.
-    for(const i of [-1,1]) {
-        oval(h,-1.59,-.62,i*5.06,2.47,3.04,1.54,tan,'skin',.4,14);
-        oval(h,-1.54,-.58,i*5.66,1.53,2.05,.43,0xb8654c,'skin',.4);
-        oval(h,-1.16,-.91,i*5.84,.77,1.01,.32,blush,'skin');
-    }
-    stroke(h,'nearBrow',t=>cheek(-1.12+.99*t,2.86+1.06*Math.sin(PI*t*1.53)-1.51*t,.13),.29,brow,24);
-    stroke(h,'farBrow',t=>cheek(.09+.72*t,2.04+1.36*Math.sin(PI*t)+.49*t,.13),.25,brow);
-    stroke(h,'wink',t=>cheek(-.86+.6*t,.71+.35*Math.sin(PI*t)-.63*t,.14),.26,brow);
-    const eye=joint(h,'eye',3.96,1.31,1.58);
-    eye.rotation.y=-.3;
-    oval(eye,0,0,0,1.22,2.48,1.79,0xfff6ea,'skin',-.04,16);
-    oval(eye,.54,-.16,-.24,.49,1.37,1.02,0x191318,'skin',0,14);
-    oval(eye,.77,.22,-.41,.11,.27,.21,snow);
-    // Swept grin with an ivory upper edge and a rounded tongue.
-    function grin(u,v,depth) {
-        const top=.18-1.54*Math.sin(u*PI*.84);
-        const gap=3.76*Math.sin(PI*u)**.47*(1.17-.97*u);
-        return cheek(-1.14+.92*u,top-(1-v)*gap,depth);
-    }
-    patch(h,'grin',36,10,(u,v)=>grin(u,v,.19),0x300f14);
-    patch(h,'teeth',30,3,(u,v)=>grin(u,.755+.245*v,.26),0xffe9cf);
-    patch(h,'tongue',20,4,(u,v)=>grin(.035+.45*u,.38*Math.sin(PI*u)**.66*v,.28),0xd45554);
-    stroke(h,'upperLip',t=>grin(t,1,.32),.62,blush,36);
-    stroke(h,'lowerLip',t=>grin(t,0,.32),.49,blush,36);
-    oval(h,5.14,-1.13,0,3.67,2.63,3.75,blush,'skin',-.22,18);
-    oval(h,6.43,-1.63,0,3.94,3.15,4.27,0xf1a17b,'skin',-.14,22);
-    // Carry the smile around the far side of the nose to the mouthpiece.
-    const lip=t=>cheek(-.22+.65*t,-.56-2.52*Math.sin(t*PI*.54),.36);
-    stroke(h,'pipeLip',lip,.47,blush);
-    const bite=lip(1);
-    const bend=[9.62,-3.08,3.76];
-    oval(h,...bite,.93,.69,1.02,0x692e21,'skin');
-    rod(h,bite,bend,.52,0x502619,'skin',.39);
-    rod(h,bend,[13.37,-1.45,4.83],.39,0x884826,'skin',.48);
-    const pipe=joint(h,'pipe',13.92,-.97,4.98);
-    pipe.rotation.z=-.24;
-    drum(pipe,0,0,0,2.31,1.94,2.42,0x91552e);
-    ring(pipe,0,1.21,0,2.08,.25,0xb77b47);
-    drum(pipe,0,1.22,0,1.91,1.91,.07,0x321914);
-    const hat=joint(h,'cap',-.77,4.31,0);
-    hat.rotation.z=.17;
-    hat.rotation.x=.055;
-    oval(hat,.22,2.25,0,13.38,5.92,13.18,0xfffaf1,'skin',.18,24);
-    drum(hat,0,.42,0,11.28,10.68,1.04,0x19202c);
-    oval(hat,4.63,-.09,0,6.94,.62,10.41,navy,'skin',-.24,20);
-    oval(hat,5.37,.48,-1.48,.58,1.19,1.18,0xe2aa50,metal);
+    const hat=sailorHead(h,SUITS.buster[0]);
     if(id!=='buster') {
-        ring(hat,0,2.14,0,12.7,.47,trim,metal);
+        ring(hat,0,.79,0,11.28,.28,trim,metal);
         for (const i of [-1,1]) {
             drum(hat,-1.1,-.8,i*5.29,4.73,4.73,1.6,c,metal,side);
             drum(hat,-1.1,-.8,i*6.1,3.52,3.52,.49,navy,metal,side);

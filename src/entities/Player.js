@@ -48,6 +48,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         this.airDash = true;          // havada bir atılma hakkı
         this.dashUntil = 0;
         this.dashDir = 1;
+        this.tapDir = 0;              // atılma: son yön basışı ve zamanı (çift basış)
+        this.tapAt = -9999;
         this.trailAt = 0;
         this.holding = false;         // TUT-AT: elde düşman var (kollar yukarıda)
         this.reachUntil = 0;
@@ -149,13 +151,19 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
             return;
         }
 
-        // ---------------- ATILMA (KESİCİ kapısı): AŞAĞI + ZIPLA ----------------
-        if (c.pressed.jump && c.down.down && GameState.has('dash') && time >= this.dashUntil && (ground || this.airDash)) {
-            this.dashUntil = time + DASH.ms;
-            this.dashDir = this.facing;
-            if (!ground) this.airDash = false;
-            this.jumpPressedAt = -9999;
-            Sfx.play('jump');
+        // ---------------- ATILMA (KESİCİ kapısı): aynı yöne iki kez seri bas ----------------
+        const tap = c.pressed.right ? 1 : c.pressed.left ? -1 : 0;
+        if (tap) {
+            const double = tap === this.tapDir && time - this.tapAt <= DASH.doubleTap;
+            this.tapDir = tap;
+            this.tapAt = double ? -9999 : time;          // üçüncü basış yeni bir çift başlatır
+            if (double && GameState.has('dash') && time >= this.dashUntil && (ground || this.airDash)) {
+                this.dashUntil = time + DASH.ms;
+                this.dashDir = tap;
+                this.setFacing(tap);
+                if (!ground) this.airDash = false;
+                Sfx.play('jump');
+            }
         }
         if (time < this.dashUntil) {
             const dir = this.dashDir;

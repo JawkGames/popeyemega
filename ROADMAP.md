@@ -180,7 +180,7 @@ Harf: bölüm haritasında (`src/levels/*.js`) düşmanı yerleştiren karakter 
 - **Nasıl / nerede (v1.2.0):** `src/config/abilities.js` değerleri tutar.
   ELEKTRİK: şarjlı vuruş (ateşi basılı tut, bırak; `PlayerWeapons.updateCharge`, model `charge_shot`).
   BOMBA: çift zıplama, ATEŞ: jetpack/süzülme (zıplamayı havada basılı tut), KESİCİ: atılma
-  (aşağı + zıpla) — üçü `Player.js` içinde. TAŞ: tut ve at (ÖZEL ile en yakın düşmanı tutar, ATEŞ ile
+  (aynı yöne iki kez seri basış, v1.3.2) — üçü `Player.js` içinde. TAŞ: tut ve at (ÖZEL ile en yakın düşmanı tutar, ATEŞ ile
   fırlatır; şarjlı vuruş kadar vurur, attığı ölür, boss tutulmaz, dev düşman 2 kat vurur; tutulan
   düşman boss odasına taşınabilir; `PlayerWeapons.grab/throwHeld`). BUZ: buz yolu (#19).
   Yetenek hangi formdaysan çalışır. ÖZEL tuşu (C / L, dokunmatikte ÖZEL) sadece tut ya da buz yolu

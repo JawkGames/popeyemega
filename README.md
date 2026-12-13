@@ -111,7 +111,7 @@ Her modelin önizleme resmi `models-export/onizleme/` içinde, hepsi bir arada `
 | Duraklat + silah menüsü | Enter / Esc / P | Üstteki II |
 | Özel (tut / buz yolu) | C / L | ÖZEL (açılınca görünür) |
 | Şarjlı vuruş | Ateşi basılı tut, bırak | ATEŞ basılı tut |
-| Atılma | Aşağı + zıpla | Aşağı + ZIPLA |
+| Atılma | Aynı yöne iki kez seri | Yön tuşunda ileriye iki kez seri |
 | Çift zıplama / jetpack | Havada zıpla / basılı tut | ZIPLA |
 | Güç kapısına gir | Kapının önünde yukarı | Yukarı |
 

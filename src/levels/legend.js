@@ -12,6 +12,7 @@
 //  NESNELER
 //   B  kırılabilir blok (sadece BOMBA kırar)
 //   R  taş (sadece TAŞ KALDIR ile alınır, BOMBA ile kırılır, boss da kullanır)
+//   I  buz kütlesi (sadece ŞİMŞEK parçalar)
 //   M  yatay hareketli platform (3 karo genişlik, ±3 karo gider gelir)
 //   V  dikey hareketli platform (4 karo yukarı çıkar iner)
 //   Z  elektrik ışını (yanıp söner, değince hasar)
@@ -22,7 +23,8 @@
 //
 //  DÜŞMANLAR
 //   w  yürüyen     f  uçan      t  taret     j  zıplayan   J  iri kapı muhafızı
-//   b  bombacı     s  testere (yok edilemez, ±3 karo gider)
+//   b  bombacı (ATEŞ tek vuruşta yakar)
+//   s  testere (silahlar işlemez, sadece TAŞ kırar; ±3 karo gider)
 //
 //  TOPLANABİLİR
 //   h  küçük can   +  büyük can   e  küçük enerji   E  büyük enerji   1  ekstra can

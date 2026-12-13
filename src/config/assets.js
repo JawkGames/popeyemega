@@ -59,6 +59,7 @@ export const ASSETS = {
     platform:      { url: 'assets/sprites/platform.png', shape: 'rect', w: 96, h: 16, color: 0xc49a3c },
     door:          { url: 'assets/sprites/door.png', shape: 'rect', w: 32, h: 32, color: 0x5560a0 },
     breakable:     { url: 'assets/sprites/breakable.png', shape: 'rect', w: 32, h: 32, color: 0xa07850 },
+    ice_block:     { url: null, shape: 'rect', w: 32, h: 32, color: 0x9fdcf6 },
     checkpoint:    { url: 'assets/sprites/checkpoint.png', shape: 'rect', w: 8,  h: 32, color: 0x40ff90, frames: 2, fps: 3 },
 
     // --- Toplanabilirler ----------------------------------------------

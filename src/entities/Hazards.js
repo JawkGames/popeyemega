@@ -1,6 +1,10 @@
 // =====================================================================
 //  TEHLİKELER — elektrik ışını (Z) ve ateş sütunu (F).
 //  Bunlar fizik gövdesi kullanmaz; her kare oyuncuyla dikdörtgen kesişimi kontrol edilir.
+//  3D sürümde görüntüyü View3D (three-d/hazards3d.js) parçacıklarla çizer; buradaki
+//  çizim yedektir. Durum alanları (on, warn, cut, phase, flameH, frozen) oradan okunur.
+//  Silah üstünlükleri (systems/WeaponPerks.js):
+//    KESİCİ ışının kablosunu keser (cut), BUZ ateş sütununu dondurur (frozen).
 // =====================================================================
 import Phaser from 'phaser';
 import { TILE } from '../config/game.js';
@@ -16,18 +20,30 @@ export class ElectricBeam {
         this.rects = this.cells.map((c) => new Phaser.Geom.Rectangle(c.x * TILE + 10, c.y * TILE, TILE - 20, TILE));
         this.gfx = scene.add.graphics().setDepth(7);
         this.on = false;
+        this.warn = false;
+        this.cut = false;
+    }
+
+    /** KESİCİ bıçağı kabloyu kesti: ışın kalıcı olarak söner. */
+    cutOff() {
+        if (this.cut) return;
+        this.cut = true;
+        this.on = this.warn = false;
+        for (const c of this.cells) this.scene.fx.pop(c.x * TILE + 16, c.y * TILE + 16, 0xfff35c);
+        this.scene.fx.shake?.(80, 0.004);
     }
 
     update(time) {
         const cycle = BEAM.on + BEAM.off;
         const t = (time + this.offset) % cycle;
-        this.on = t < BEAM.on;
-        const warn = !this.on && t > cycle - BEAM.warn;
+        this.on = !this.cut && t < BEAM.on;
+        const warn = this.warn = !this.cut && !this.on && t > cycle - BEAM.warn;
         const g = this.gfx;
         g.clear();
         for (const c of this.cells) {
             const x = c.x * TILE, y = c.y * TILE;
             g.fillStyle(0x606070, 1).fillRect(x + 12, y, 8, 3); // uç noktalar
+            if (this.cut) continue;
             if (this.on) {
                 for (const w of [22,16,10]) g.fillStyle(0xffdc32,.24).fillRect(x+16-w/2,y,w,TILE);
                 for (const w of [5,2]) {
@@ -60,22 +76,33 @@ export class FirePillar {
         const x = cell.x * TILE, bottom = (cell.y + 1) * TILE;
         this.rect = new Phaser.Geom.Rectangle(x + 4, bottom - PILLAR.height * TILE, TILE - 8, PILLAR.height * TILE);
         this.gfx = scene.add.graphics().setDepth(7);
+        this.phase = 'idle';
+        this.flameH = 0;
+        this.frozen = false;
     }
+
+    /** BUZ IŞINI sütunun ağzını dondurdu: buz eriyene kadar ateş çıkmaz. */
+    freeze() { this.frozen = true; this.phase = 'idle'; this.flameH = 0; this.gfx.clear(); }
+    thaw() { this.frozen = false; }
 
     update(time) {
         const cycle = PILLAR.idle + PILLAR.warn + PILLAR.active;
         const t = (time + this.offset) % cycle;
         const g = this.gfx;
         g.clear();
+        this.flameH = 0;
+        if (this.frozen) { this.phase = 'idle'; return; }
         const x = this.cell.x * TILE, bottom = (this.cell.y + 1) * TILE;
         g.fillStyle(0x502010, 1).fillRect(x + 6, bottom - 6, TILE - 12, 6); // ağız
-        if (t < PILLAR.idle) return;
+        if (t < PILLAR.idle) { this.phase = 'idle'; return; }
         if (t < PILLAR.idle + PILLAR.warn) {
+            this.phase = 'warn';
             g.fillStyle(0xff9020, Math.floor(time / 70) % 2 ? 0.9 : 0.4).fillRect(x + 8, bottom - 14, TILE - 16, 10);
             return;
         }
+        this.phase = 'active';
         const k = Math.min(1, (t - PILLAR.idle - PILLAR.warn) / 120);
-        const h = this.rect.height * k;
+        const h = this.flameH = this.rect.height * k;
         g.fillStyle(0xff5315,.25).fillRect(x,bottom-h,32,h);
         for (let j=0;j<4;j++) {
             const w = 12-j*3;

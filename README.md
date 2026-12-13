@@ -111,17 +111,30 @@ Telefon dikey tutulursa "yan çevir" uyarısı çıkar. Oyun ekrana sığacak ş
 
 | Boss | Bölüm özelliği | Verdiği silah | Zayıf olduğu silah |
 |---|---|---|---|
-| KESİCİ KABASAKAL | testereler, taşıyan bantlar, dikenler | KESİCİ BIÇAK (bumerang) | ŞİMŞEK |
+| KESİCİ KABASAKAL | testereler, taşıyan bantlar, dikenler | KESİCİ BIÇAK (bumerang) | TAŞ KALDIR |
 | KOCA KABASAKAL | yerde taşlar, hareketli platformlar; boss taşları kaldırıp atar, yere vurunca seni sersemletir | TAŞ KALDIR (taşı kaldır, fırlat) | BOMBA |
-| ELEKTRİK KABASAKAL | dikey bölüm, merdivenler, yanıp sönen elektrik ışınları | ŞİMŞEK (3 delici yıldırım) | BUZ IŞINI |
-| BUZ KABASAKAL | kaygan buz zemin, dikenler; boss mermilerinden kaçar | BUZ IŞINI (düşmanı dondurur) | ATEŞ KALKANI |
-| ATEŞ KABASAKAL | lav, yerden fışkıran ateş sütunları | ATEŞ KALKANI (dönen ateş topları) | TAŞ KALDIR |
-| BOMBACI KABASAKAL | kırılabilir bloklar, bombacılar | BOMBA (kırılabilir blokları da kırar) | KESİCİ BIÇAK |
+| ELEKTRİK KABASAKAL | dikey bölüm, merdivenler, yanıp sönen elektrik ışınları | ŞİMŞEK (3 delici yıldırım) | KESİCİ BIÇAK |
+| BUZ KABASAKAL | kaygan buz zemin, dikenler; boss mermilerinden kaçar | BUZ IŞINI (düşmanı dondurur) | ŞİMŞEK |
+| ATEŞ KABASAKAL | lav, yerden fışkıran ateş sütunları | ATEŞ KALKANI (dönen ateş topları) | BUZ IŞINI |
+| BOMBACI KABASAKAL | kırılabilir bloklar, bombacılar | BOMBA (kırılabilir blokları da kırar) | ATEŞ KALKANI |
 | DOKTOR (1. aşama makine) | son bölüm, hepsinin karışımı | — | BOMBA |
 | DOKTOR (2. aşama kapsül) | ışınlanır, 8 yöne ateş eder | — | KESİCİ BIÇAK, BUZ IŞINI |
 
 Etkileşimler: taşları sadece TAŞ KALDIR alabilir, BOMBA taşları ve `B` blokları patlatır, KOCA KABASAKAL
 odadaki taşları kaldırıp sana atar. Kırılabilir blokların içinde gizli ödüller var.
+
+### Bölüm üstünlükleri
+
+Bir bossu iyi yenen silah, o bossun bölümünde de işe yarar (`src/systems/WeaponPerks.js`):
+
+| Silah | Bölüm | Ne yapar |
+|---|---|---|
+| KESİCİ BIÇAK | Elektrik | Elektrik ışınının kablosunu keser, ışın bir daha yanmaz |
+| ŞİMŞEK | Buz | Buz kütlelerini (`I`) çatlatır; içlerinde enerji ve can var |
+| BUZ IŞINI | Ateş | Lavı ve ateş sütunlarını 8 saniye dondurur, üstüne basılır; lav üstünde gizli ödüller var |
+| ATEŞ KALKANI | Bombacı | Barut sandıklarını (`B`) zincirleme patlatır, bombacıları tek vuruşta yakar |
+| BOMBA | Taş | Taşları ve çatlak duvarları (`B`) patlatır |
+| TAŞ KALDIR | Kesici | Fırlatılan taş, başka silahın işlemediği testereleri kırar; testerelerin yanında taş var |
 
 Hasar tablosu: `src/config/weapons.js` > `BOSS_DAMAGE`. Silah adı, renk ve enerji maliyeti de orada.
 
@@ -200,7 +213,7 @@ screens: {
 
 Karakterler (tam liste `src/levels/legend.js`):
 `#` zemin, `=` buz, `-` tek yönlü platform, `<` `>` bant, `H` merdiven, `^` diken, `~` lav,
-`B` kırılabilir blok, `R` taş, `M` `V` hareketli platform, `Z` elektrik ışını, `F` ateş sütunu,
+`B` kırılabilir blok, `R` taş, `I` buz kütlesi, `M` `V` hareketli platform, `Z` elektrik ışını, `F` ateş sütunu,
 `C` kontrol noktası, `D` boss kapısı, `P` oyuncu, `X` boss,
 `J` büyük kapı muhafızı, `w` `f` `t` `j` `b` `s` diğer düşmanlar, `h` `+` `e` `E` `1` toplanabilirler.
 

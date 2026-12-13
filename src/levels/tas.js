@@ -1,6 +1,6 @@
 // KOCA KABASAKAL BÖLÜMÜ — taşlar, hareketli platformlar.
 // R = taş: sadece TAŞ KALDIR silahıyla alınır ya da BOMBA ile kırılır.
-// Boss odasındaki taşları boss kaldırıp fırlatır.
+// Boss odasındaki taşları boss kaldırıp fırlatır. B = çatlak duvar, BOMBA ile açılır.
 export default {
     id: 'tas',
     boss: 'tas',
@@ -150,7 +150,7 @@ export default {
         r21: [
             "....................", "....................", "....................",
             "....................", ".............j......", "............####....",
-            "............####....", ".......###########..", ".....w.###########..",
+            "............####....", ".......###########..", ".....w.B+B########..",
             "...###############..", "####################", "####################",
         ],
         r22: [

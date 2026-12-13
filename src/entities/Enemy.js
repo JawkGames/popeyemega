@@ -75,6 +75,8 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
 
     /** Hasar al. Dönüş: 'hit' | 'deflect' */
     hurt(dmg, shot) {
+        // Bölüm üstünlüğü: cfg.weak silahı bu düşmanı tek vuruşta yok eder.
+        if (shot && this.cfg.weak && shot.weapon === this.cfg.weak) { this.die(); return 'hit'; }
         if (this.invulnerable || this.isShielded?.()) { Sfx.play('deflect'); return 'deflect'; }
         if (shot && shot.weapon === 'buz') this.freeze(2600);
         this.hp -= dmg;
@@ -219,7 +221,7 @@ class GateGuard extends Jumper {
 }
 
 class Bomber extends Enemy {
-    constructor(s, x, y) { super(s, x, y, 'enemy_bomber', { hp: 3, contact: 3 }); }
+    constructor(s, x, y) { super(s, x, y, 'enemy_bomber', { hp: 3, contact: 3, weak: 'ates' }); }
     onSetup() { this.nextThrow = 0; }
     think(time) {
         this.body.setVelocityX(0);
@@ -233,7 +235,7 @@ class Bomber extends Enemy {
 }
 
 class Saw extends Enemy {
-    constructor(s, x, y) { super(s, x, y, 'saw', { hp: 999, contact: 6, gravity: false, invulnerable: true, noDrop: true }); }
+    constructor(s, x, y) { super(s, x, y, 'saw', { hp: 999, contact: 6, gravity: false, invulnerable: true, noDrop: true, weak: 'tas' }); }
     onSetup() { this.minX = this.x - 3 * TILE; this.maxX = this.x + 3 * TILE; this.dir = 1; }
     nearCamera() { return true; }
     think(time, delta) {

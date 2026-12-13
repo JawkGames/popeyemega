@@ -2,12 +2,13 @@
 //  SİLAHLAR VE HASAR TABLOSU (TAŞ-KAĞIT-MAKAS)
 //
 //  Zayıflık döngüsü:
-//    ATEŞ  > BUZ       (ateş buzu eritir)
-//    BUZ   > ELEKTRİK  (buz devreyi dondurur)
-//    ELEKTRİK > KESİCİ (metal elektriği iletir)
-//    KESİCİ > BOMBA    (fitili keser)
+//    KESİCİ > ELEKTRİK (kabloları keser)
+//    ELEKTRİK > BUZ    (şimşek buzu çatlatır)
+//    BUZ   > ATEŞ      (buz ateşi söndürür)
+//    ATEŞ  > BOMBA     (ateş fitili tutuşturur)
 //    BOMBA > TAŞ       (patlama kayayı parçalar)
-//    TAŞ   > ATEŞ      (taş ateşi boğar)
+//    TAŞ   > KESİCİ    (taş bıçağı köreltir)
+//  Bu üstünlükler bölümlerde de geçerli (bkz. README > Bölüm üstünlükleri).
 //  Her boss kendi silahına bağışıktır (0 hasar).
 // =====================================================================
 
@@ -31,11 +32,11 @@ export const WEAPON_ORDER = ['buster', 'kesici', 'tas', 'elektrik', 'buz', 'ates
 export const BOSS_DAMAGE = {
     //         kesici tas elektrik buz ates bomba doktor1 doktor2
     buster:   { kesici: 1, tas: 1, elektrik: 1, buz: 1, ates: 1, bomba: 1, doktor1: 1, doktor2: 1 },
-    kesici:   { kesici: 0, tas: 2, elektrik: 2, buz: 2, ates: 2, bomba: 7, doktor1: 1, doktor2: 5 },
-    tas:      { kesici: 2, tas: 0, elektrik: 2, buz: 2, ates: 7, bomba: 2, doktor1: 2, doktor2: 2 },
-    elektrik: { kesici: 7, tas: 2, elektrik: 0, buz: 2, ates: 2, bomba: 2, doktor1: 2, doktor2: 2 },
-    buz:      { kesici: 2, tas: 2, elektrik: 7, buz: 0, ates: 2, bomba: 2, doktor1: 1, doktor2: 4 },
-    ates:     { kesici: 2, tas: 2, elektrik: 2, buz: 7, ates: 0, bomba: 2, doktor1: 2, doktor2: 2 },
+    kesici:   { kesici: 0, tas: 2, elektrik: 7, buz: 2, ates: 2, bomba: 2, doktor1: 1, doktor2: 5 },
+    tas:      { kesici: 7, tas: 0, elektrik: 2, buz: 2, ates: 2, bomba: 2, doktor1: 2, doktor2: 2 },
+    elektrik: { kesici: 2, tas: 2, elektrik: 0, buz: 7, ates: 2, bomba: 2, doktor1: 2, doktor2: 2 },
+    buz:      { kesici: 2, tas: 2, elektrik: 2, buz: 0, ates: 7, bomba: 2, doktor1: 1, doktor2: 4 },
+    ates:     { kesici: 2, tas: 2, elektrik: 2, buz: 2, ates: 0, bomba: 7, doktor1: 2, doktor2: 2 },
     bomba:    { kesici: 2, tas: 7, elektrik: 2, buz: 2, ates: 2, bomba: 0, doktor1: 6, doktor2: 1 }
 };
 

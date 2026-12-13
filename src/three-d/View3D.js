@@ -1,5 +1,6 @@
 import { brickWall } from './backdrop.js';
-import { surface } from './surfaces.js';
+import { surface, iceSurface } from './surfaces.js';
+import { hazardEffects } from './hazards3d.js';
 import { shadows, effects, atmosphere } from './effects.js';
 // =====================================================================
 //  3D GÖRÜNÜM (Babylon.js)
@@ -195,8 +196,17 @@ export class View3D {
         let m = this.boxMat.get(id);
         if (!m) {
             m = new StandardMaterial('bm_' + key, this.scene);
-            m.diffuseTexture = VIEW3D.detailTiles ? surface(this.scene, null, key, o.scene.def.theme) : this.cardTexture(o);
-            m.specularColor = new Color3(0.28, 0.28, 0.28);
+            if (key === 'ice_block') {
+                // Buz kütlesi / donmuş lav: buz karolarıyla aynı doku, hafif saydam ve parlak.
+                m.diffuseTexture = iceSurface(this.scene, true);
+                m.emissiveColor = new Color3(0.16, 0.26, 0.34);
+                m.specularColor = new Color3(0.6, 0.7, 0.8);
+                m.specularPower = 40;
+                m.alpha = 0.88;
+            } else {
+                m.diffuseTexture = VIEW3D.detailTiles ? surface(this.scene, null, key, o.scene.def.theme) : this.cardTexture(o);
+                m.specularColor = new Color3(0.28, 0.28, 0.28);
+            }
             this.boxMat.set(id, m);
         }
         b.material = m;
@@ -230,11 +240,12 @@ export class View3D {
             if (this.showcase) this.showcase.root.setEnabled(false);
             if (this.levelLayer !== gs.layer) this.loadLevel(gs);
             this.level?.update(st === Phaser.Scenes.PAUSED ? 0 : dt);
+            this.hazardFx?.update(st === Phaser.Scenes.PAUSED ? 0 : dt);
             this.syncCamera(gs, st === Phaser.Scenes.PAUSED ? 0 : dt);
             if (st === Phaser.Scenes.RUNNING) this.syncObjects(gs, dt, now / 1000);
         } else {
             this.clearObjects();
-            if (this.level && st !== Phaser.Scenes.RUNNING) { this.level.dispose(); this.level = null; this.levelLayer = null; }
+            if (this.level && st !== Phaser.Scenes.RUNNING) { this.level.dispose(); this.level = null; this.levelLayer = null; this.hazardFx?.dispose(); this.hazardFx = null; }
             if (this.scenery.className !== "harbor") {
                 this.cam.getProjectionMatrix(true); // Menüde merkezli projeksiyona dön.
                 this.scrollWall = null;
@@ -250,8 +261,10 @@ export class View3D {
 
     loadLevel(gs) {
         if (this.level) this.level.dispose();
+        this.hazardFx?.dispose();
         this.clearObjects();
         this.level = buildLevel(this.scene, gs);
+        this.hazardFx = hazardEffects(this.scene, gs);
         this.levelLayer = gs.layer;
         gs.layer.cameraFilter |= gs.cameras.main.id;   // 2D karoları gizle
         const bg = hexColor(gs.def.theme.bg);
@@ -343,7 +356,8 @@ export class View3D {
             return;
         }
         if (e.box) {
-            n.scaling.set(o.displayWidth / e.a.w, o.displayHeight / e.a.h, 1);
+            const grow = e.key === 'ice_block' ? 1.04 : 1;   // donmuş lavın üstünü örtsün
+            n.scaling.set(o.displayWidth / e.a.w * grow, o.displayHeight / e.a.h * grow, grow);
             if (e.key !== 'platform') n.position.z = TEXTURED_BOXES[e.key].d * U / 2;
             n.visibility = o.alpha;
             return;

@@ -1,4 +1,5 @@
 // ELEKTRİK KABASAKAL BÖLÜMÜ — dikey tırmanış, merdivenler, elektrik ışınları.
+// KESİCİ BIÇAK ışınların kablosunu keser: kesilen ışın bir daha yanmaz.
 // layout 2 boyutlu: null olan yerler tamamen duvardır.
 export default {
     id: 'elektrik',

@@ -22,6 +22,7 @@ import { Pickup } from '../entities/Pickup.js';
 import { MovingPlatform } from '../entities/MovingPlatform.js';
 import { ElectricBeam, FirePillar } from '../entities/Hazards.js';
 import { PlayerWeapons } from '../weapons/PlayerWeapons.js';
+import { WeaponPerks } from '../systems/WeaponPerks.js';
 import { BOSS_CLASSES } from '../bosses/index.js';
 import { Hud } from '../ui/Hud.js';
 
@@ -76,9 +77,11 @@ export class GameScene extends Phaser.Scene {
         // ---------------- NESNELER ----------------
         for (const c of o.breakables) this.addBlock(c.x, c.y, 'breakable');
         for (const c of o.rocks) this.addBlock(c.x, c.y, 'rock');
+        for (const c of o.ices) this.addBlock(c.x, c.y, 'ice');
         for (const c of o.platforms) { const p = new MovingPlatform(this, c); this.platforms.add(p); p.setup(); }
         for (const b of o.beams) this.hazards.push(new ElectricBeam(this, b));
         for (const c of o.pillars) this.hazards.push(new FirePillar(this, c));
+        this.perks = new WeaponPerks(this);
         for (const c of o.checkpoints) this.add.image(c.x * TILE + 16, c.y * TILE + 16, 'checkpoint');
         for (const c of o.enemies) this.spawnEnemy(c);
         for (const c of o.pickups) {
@@ -136,7 +139,8 @@ export class GameScene extends Phaser.Scene {
     //  KURULUM YARDIMCILARI
     // =================================================================
     addBlock(cx, cy, kind) {
-        const b = this.blocks.create(cx * TILE + 16, cy * TILE + 16, kind === 'rock' ? 'rock' : 'breakable');
+        const key = kind === 'rock' ? 'rock' : kind === 'ice' || kind === 'frost' ? 'ice_block' : 'breakable';
+        const b = this.blocks.create(cx * TILE + 16, cy * TILE + 16, key);
         b.setDisplaySize(TILE, TILE).refreshBody();
         b.kind = kind;
         b.setDepth(5);
@@ -158,7 +162,9 @@ export class GameScene extends Phaser.Scene {
 
     breakBlock(b) {
         if (!b.active) return;
-        this.fx.pop(b.x, b.y, b.kind === 'rock' ? 0x9a6b3c : 0xa07850);
+        const icy = b.kind === 'ice' || b.kind === 'frost';
+        this.fx.pop(b.x, b.y, b.kind === 'rock' ? 0x9a6b3c : icy ? 0xc8f4ff : 0xa07850);
+        if (icy) Sfx.play('shatter');
         b.destroy();
     }
 
@@ -285,6 +291,8 @@ export class GameScene extends Phaser.Scene {
 
     shotHitsBlock(s, b) {
         if (!s.active) return;
+        // ŞİMŞEK buzu çatlatır (bölüm üstünlüğü, bkz. systems/WeaponPerks.js)
+        if (s.weapon === 'elektrik' && (b.kind === 'ice' || b.kind === 'frost')) this.breakBlock(b);
         this.shotHitsWall(s);
     }
 
@@ -464,6 +472,7 @@ export class GameScene extends Phaser.Scene {
 
         p.update(time, delta);
         this.weapons.update();
+        this.perks.update(time);
         if (this.boss && !this.boss.dead) this.boss.update(time, delta);
         const view = this.cameras.main.worldView;
         for (const h of this.hazards) {

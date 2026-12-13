@@ -27,40 +27,52 @@ export function shadows(scene) {
     };
 }
 
-// Phaser keeps frame timing and tint. Repaint each effect sheet at 4x resolution.
+// Phaser keeps frame timing and tint. Repaint each effect sheet at 4x resolution
+// as soft, transparent light (drawn additively): no hard outlines, only glow.
+function blob(ctx, x, y, r, a) {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, `rgba(255,255,255,${a})`);
+    g.addColorStop(.35, `rgba(255,255,255,${a * .55})`);
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
+}
+
 export function effects(ctx,key,asset) {
     const {w,h,frames=1}=asset;
     ctx.scale(4,4);
     for(let i=0;i<frames;i++) {
         ctx.save();
+        ctx.beginPath(); ctx.rect(w*i,0,w,h); ctx.clip();
         ctx.translate(w*i+w/2,h/2);
         const r=Math.min(w,h)/2;
-        const grad=ctx.createRadialGradient(0,0,0,0,0,r);
-        grad.addColorStop(0,'white');grad.addColorStop(.35,'#ffffffa3');grad.addColorStop(1,'#ffffff00');
-        ctx.fillStyle=grad;
-        ctx.fillRect(-r,-r,2*r,2*r);
-        ctx.lineCap='round';
-        ctx.strokeStyle='#fff';
-        if(key==='bolt') {
-            ctx.shadowColor='#ffdf20';ctx.shadowBlur=10;
-            ctx.lineWidth=2;
-            ctx.beginPath();
-            for(let j=-3;j<=3;j++) ctx.lineTo(4*j,j%2?3-i*6:-3+i*6);
-            ctx.stroke();
+        const p=frames>1 ? i/(frames-1) : 0;
+        if(key==='explosion') {
+            // ateş topu: büyürken söner, etrafında yumuşak duman/alev bulutları
+            blob(ctx,0,0,r*(.5+.5*p),1-p*.75);
+            for(let j=0;j<9;j++) {
+                const a=j*Math.PI*2/9+i*.35, d=r*(.16+.42*p)*(.8+.2*Math.sin(j*2.3));
+                blob(ctx,Math.cos(a)*d,Math.sin(a)*d,r*(.22+.22*p),(1-p)*.8);
+            }
+            if(p<.4) blob(ctx,0,0,r*.28,1);
         } else if(key==='flame') {
-            ctx.fillStyle='#ff912a';
-            ctx.beginPath();ctx.moveTo(-8,9);ctx.quadraticCurveTo(-9,-2,i*4-4,-14);
-            ctx.quadraticCurveTo(12,8,4,13);ctx.fill();
+            // alev dili: alttan yukarı küçülen, titreyen parıltılar
+            for(let j=0;j<7;j++) {
+                const f=j/6;
+                blob(ctx,Math.sin(f*5+i*2.1)*2.5*f,h/2-9-f*(h-17),(w/2-1)*(1-f*.68),.85-f*.35);
+            }
+            blob(ctx,0,h/2-9,w*.2,1);
+        } else if(key==='bolt') {
+            blob(ctx,0,0,r*1.6,.35);
+            ctx.lineCap='round'; ctx.lineJoin='round';
+            const path=()=>{ ctx.beginPath(); for(let j=-3;j<=3;j++) ctx.lineTo(w/7*j,(j%2?1:-1)*(i?-2.5:2.5)); };
+            for(const [lw,al] of [[5,.15],[3,.35],[1.6,.7],[.7,1]]) { path(); ctx.strokeStyle=`rgba(255,255,255,${al})`; ctx.lineWidth=lw; ctx.stroke(); }
         } else {
-            ctx.lineWidth=key==='spark'?.8:2.2;
-            if(key==='explosion') {
-                ctx.beginPath();ctx.arc(0,0,12+i*3.6,0,Math.PI*2);ctx.stroke();
-            }
-            for(let j=0;j<12;j++) {
-                ctx.rotate(Math.PI/6);
-                ctx.beginPath();ctx.moveTo(0,i*3);
-                ctx.lineTo(0,r*(j%2?.54:.91));ctx.stroke();
-            }
+            // kıvılcım: yumuşak nokta + ince parıltı çarpısı
+            blob(ctx,0,0,r,.9);
+            blob(ctx,0,0,r*.4,1);
+            ctx.strokeStyle='rgba(255,255,255,.5)'; ctx.lineWidth=.35;
+            ctx.beginPath(); ctx.moveTo(-r,0); ctx.lineTo(r,0); ctx.moveTo(0,-r); ctx.lineTo(0,r); ctx.stroke();
         }
         ctx.restore();
     }

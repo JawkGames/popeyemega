@@ -37,7 +37,8 @@ function section(y,k) {
 const wink = t => .47+.338*sin(PI*t)-.73*t;
 // Squinting brow above the closed eye: full, slanting gently down to the nose.
 const browA = t => -1.02+.86*t;
-const arch = t => 1.96-.6*t+.42*sin(PI*t);
+// Hafif italik S: dışta yumuşak kalkış, burna doğru yumuşak iniş.
+const arch = t => 1.98-.66*t+.2*sin(PI*t)+.17*sin(2*PI*t);
 function cheek(a,y,offset=0) {
     const front=Math.max(0,cos(a)), z=sin(a)*section(y,3);
     const split=bell(z*.77)*bell((y+5.93)*.53)*front;

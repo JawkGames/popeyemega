@@ -1,5 +1,6 @@
 // BOMBACI KABASAKAL BÖLÜMÜ — kırılabilir bloklar (B), bombacılar.
-// B blokların içinde gizli ödüller var: BOMBA silahını alınca geri gel!
+// B blokların içinde gizli ödüller var: BOMBA ile kır ya da ATEŞ KALKANI ile tutuştur
+// (barut sandıkları zincirleme patlar, ATEŞ bombacıları tek vuruşta yakar).
 export default {
     id: 'bomba',
     boss: 'bomba',

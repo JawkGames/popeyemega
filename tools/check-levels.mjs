@@ -7,7 +7,7 @@ import { LEVELS } from '../src/levels/index.js';
 import { parseLevel } from '../src/systems/LevelBuilder.js';
 import { SCREEN_COLS, SCREEN_ROWS } from '../src/config/game.js';
 
-const KNOWN = new Set('.#=<>-H^~BRMVZFCDPXwfjJtbshe+E1'.split(''));
+const KNOWN = new Set('.#=<>-H^~BRIMVZFCDPXwfjJtbshe+E1'.split(''));
 let failed = false;
 
 for (const [id, def] of Object.entries(LEVELS)) {
@@ -49,7 +49,7 @@ function reachable(lv, origin) {
     const g = lv.grid;
     const W = lv.cols, Hh = lv.rows;
     const at = (x, y) => (x < 0 || x >= W ? '#' : y < 0 ? '.' : y >= Hh ? 'pit' : g[y][x]);
-    const solid = (c) => '#=<>BR'.includes(c);
+    const solid = (c) => '#=<>BRI'.includes(c);
     const deadly = (c) => c === '^' || c === '~' || c === 'pit';
     const free = (c) => !solid(c) && !deadly(c);
     // hareketli platformların taşıdığı hücreler

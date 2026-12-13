@@ -68,6 +68,8 @@ const SOUNDS = {
     death: () => [600, 450, 300, 150].forEach((f, i) => tone({ from: f, to: f * 0.7, dur: 0.12, delay: i * 0.1 })),
     bossFill: () => tone({ from: 300, to: 320, dur: 0.03, vol: 0.4 }),
     victory: () => [392, 523, 659, 784, 659, 784, 1046].forEach((f, i) => tone({ from: f, dur: 0.14, delay: i * 0.13 })),
+    freeze: () => { tone({ type: 'triangle', from: 1400, to: 2200, dur: 0.09, vol: 0.4 }); tone({ type: 'triangle', from: 1800, to: 2600, dur: 0.08, delay: 0.06, vol: 0.3 }); },
+    shatter: () => { noise(0.18, 0.7); tone({ type: 'triangle', from: 2400, to: 900, dur: 0.12, vol: 0.35 }); },
     stomp: () => { noise(0.25, 1); tone({ type: 'triangle', from: 90, to: 40, dur: 0.3 }); }
 };
 

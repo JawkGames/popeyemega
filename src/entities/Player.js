@@ -307,6 +307,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     hurt(amount, fromX = null, opts = {}) {
         const time = this.scene.time.now;
         if (this.dead || time < this.invulnUntil || amount <= 0) return false;
+        if (time < this.dashUntil + DASH.safe) return false;   // v1.3.6: atılırken vurulmaz
         this.hp = Math.max(0, this.hp - amount);
         this.scene.hud?.refresh();
         if (this.hp <= 0) { this.die(); return true; }

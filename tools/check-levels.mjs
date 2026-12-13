@@ -31,7 +31,13 @@ for (const [id, def] of Object.entries(LEVELS)) {
         if (!reachable(lv, o.player)) errs.push('Başlangıçtan boss kapısına yol bulunamadı (yaklaşık test)');
         // v1.3.5: hareketli güverte (M, N) ve yanıp sönen blok (Y) olmadan, en çok 3 karo
         // ileri sıçramayla da geçilebilmeli (uzun boşluğa sabit basamak konur).
-        else if (!reachable(lv, o.player, true)) errs.push('Sabit basamak olmadan geçilemeyen uzun boşluk var' + (process.env.DEBUG_GAPS ? ` (en uzak x=${lastFar}, ekran ${Math.floor(lastFar / 20)})` : ''));
+        else if (!reachable(lv, o.player, true)) errs.push('Yanıp sönen bloklar olmadan geçilemeyen uzun boşluk var' + (process.env.DEBUG_GAPS ? ` (en uzak x=${lastFar}, ekran ${Math.floor(lastFar / 20)})` : ''));
+        // v1.3.6: diken sırasının içinde zeminle aynı hizadaki tek karo sütun 3D'de dikenlerin arkasında kalır, görünmez.
+        for (let y = 1; y < lv.rows; y++) for (let x = 1; x < lv.cols - 1; x++) {
+            const g = lv.grid;
+            if ('#=<>BRISGL'.includes(g[y][x]) && g[y][x - 1] === '^' && g[y][x + 1] === '^' && !'#=<>BRISGL'.includes(g[y - 1][x]))
+                errs.push(`Diken içinde görünmeyen sütun (${x}, ${y}): üstüne bir karo daha koy`);
+        }
         for (const cp of o.checkpoints) {
             if (!'#=<>'.includes(lv.grid[cp.y + 1]?.[cp.x]) || !reachable(lv, cp)) {
                 errs.push(`Güvensiz veya çıkışsız kontrol noktası (${cp.x}, ${cp.y})`);
@@ -63,7 +69,7 @@ function reachable(lv, origin, strict = false) {
     // duraklar arasında taşır. Düşen platform (K) ve yanıp sönen blok (Y)
     // kısa süre basılabilir: zıplama için zemin sayılır.
     const ferries = new Map();
-    for (const p of lv.objects.platforms.filter(p => p.axis === 'x' && !strict)) {
+    for (const p of lv.objects.platforms.filter(p => p.axis === 'x')) {
         const y = p.y - 1;
         const ends = [p.x - 3, p.x - 2, p.x + 3, p.x + 4];
         const clear = Array.from({ length: 8 }, (_, i) => p.x - 3 + i)

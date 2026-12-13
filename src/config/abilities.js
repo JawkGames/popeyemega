@@ -23,7 +23,8 @@ export const ABILITIES = {
 /** Şarjlı vuruş: ne kadar basılı tutulur, hasarı. Tutup atılan düşman da bu kadar vurur (dev 2 kat). */
 export const CHARGE = { time: 750, show: 260, enemy: 10, boss: 3, speed: 430 };
 /** Atılma: hız, süre; doubleTap = iki yön basışı arasındaki en uzun süre (ms). */
-export const DASH = { speed: 380, ms: 230, doubleTap: 260 };
+// v1.3.6: atılma sırasında ve bittikten sonra `safe` ms boyunca düşman/mermi hasarı işlemez (diken/lav/çukur yine öldürür).
+export const DASH = { speed: 380, ms: 230, doubleTap: 260, safe: 120 };
 export const JET = { fuel: 0.85, lift: -110, accel: 1700, glide: 70 };
 export const ICE_PATH = { max: 10 };
 export const GRAB = { reach: 1.15, throwVx: 340, throwVy: -150, gravity: 700 };

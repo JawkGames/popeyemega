@@ -338,4 +338,15 @@ Harf: bölüm haritasında (`src/levels/*.js`) düşmanı yerleştiren karakter 
   kaydırır, fare tekeri yakınlaştırır, sol tık oraya ışınlar ve normale döner. Android uygulamasında
   (Capacitor) kurulmaz.
 
+### 31. Her boşlukta tek geçiş yolu, atılırken vurulmama (Cemre, 13 Aralık)
+- **Durum:** Yapıldı (v1.3.6)
+- **Çift geçiş kaldırıldı:** hareketli güverte (M, N) olan boşluklara v1.3.5'te eklenen taşlar ve sütunlar geri alındı
+  (güverte tek yol). Yanıp sönen blok (Y) ya da düşen platform (K) ile sabit taşların aynı boşlukta olduğu yerlerde
+  Y / K kaldırıldı (kesici h05, elektrik a04, doktor r18, bomba r14, taş r03, ateş r06); ateş t07'de güvertenin üstündeki taş kalktı.
+- **Görünmeyen sütun:** dikenle aynı hizadaki tek karo sütun 3D'de dikenlerin arkasında kayboluyordu. Buz c06 ve ateş a05'te
+  sütunlar bir karo yükseldi (Y'ler kalktı). `check-levels` artık böyle sütunu hata sayar.
+- **Basamaksız boşluklar:** elektrik ve ateş gizli odalarına tek yönlü taşlar, taş t04'te 4 karoluk boşluk 3'e indi.
+- **Katı kontrol:** hareketli güverteler geçiş sayılır, yanıp sönen bloklar sayılmaz.
+- **Atılma:** atılırken ve bittikten sonra `DASH.safe` (120 ms) boyunca düşman ve mermi hasarı işlemez; diken, lav, çukur yine öldürür.
+
 ---

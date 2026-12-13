@@ -1,11 +1,19 @@
 import Phaser from 'phaser';
 import { BOSSES, BOSS_ORDER } from '../config/bosses.js';
+import { ABILITIES } from '../config/abilities.js';
 import { TEXT } from '../config/texts.js';
 import { Controls } from '../systems/Controls.js';
 import { GameState } from '../systems/GameState.js';
 import { Sfx } from '../systems/Sfx.js';
 import { inputGuard } from './ui-helpers.js';
 import { icon, photo, screen } from '../ui/menu.js';
+
+/** Bölümün güç kapısından alınan yetenek tiki (alınmadıysa boş). */
+function powerTick(stage) {
+    const a = ABILITIES[stage];
+    if (!a || !GameState.has(a.id)) return '';
+    return `<b class="power" role="button" tabindex="-1" aria-label="${a.name}">${icon('check')}<span class="tip">${a.name}</span></b>`;
+}
 
 export class StageSelectScene extends Phaser.Scene {
     constructor() { super('StageSelect'); }
@@ -25,6 +33,7 @@ export class StageSelectScene extends Phaser.Scene {
                         <img src="${photo(b.texture)}" alt="">
                         <span class="number">0${i+1}</span>
                         ${GameState.isDefeated(id)?'<b>'+icon('check')+'</b>':''}
+                        ${powerTick(id)}
                         <span class="boss-name">${b.name}</span>
                     </button>`;
                 }).join('')}
@@ -39,6 +48,15 @@ export class StageSelectScene extends Phaser.Scene {
         this.cells.forEach((cell,i) => {
             cell.onpointermove = () => { this.cursor = i; this.updateCursor(); };
             cell.onclick = () => { this.cursor = i; this.choose(); };
+        });
+        // Güç tiki: üstüne gelince (fare) ya da dokununca (mobil) kazanılan yetenek görünür; dokunuş bölümü başlatmaz.
+        panel.querySelectorAll('.power').forEach((tick) => {
+            tick.onclick = (ev) => {
+                ev.stopPropagation();
+                const open = !tick.classList.contains('show');
+                panel.querySelectorAll('.power.show').forEach((t) => t.classList.remove('show'));
+                tick.classList.toggle('show', open);
+            };
         });
         panel.querySelector('.home').onclick = () => { if (!this.leaving) this.scene.start('Title'); };
         this.resetText = panel.querySelector('.reset');

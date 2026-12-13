@@ -241,7 +241,7 @@ export class PlayerWeapons {
 
     /** Eldekileri bırak (ölüm, form değişimi). Düşman boss kapısından geçerken elde kalır. */
     dropHeld(enemyToo = true) {
-        if (this.heldRock) { this.heldRock.destroy(); this.heldRock = null; }
+        if (this.heldRock) { this.heldRock.destroy(); this.heldRock = null; this.player.liftRock = false; }
         if (enemyToo && this.held) {
             if (this.held.active) this.smash(this.held);
             this.held = null;
@@ -313,6 +313,8 @@ const FIRE = {
         rock.destroy();
         this.heldRock = scene.add.image(p.x, p.y - 28, 'rock').setDepth(11);
         this.heldRock.setDisplaySize(28, 28);
+        this.heldRock.heldBy = p;     // 3D: taş sağ elin üstünde çizilir (View3D liftHand)
+        p.liftRock = true;            // 3D: sağ kol dik yukarı
         Sfx.play('select');
         return false; // kaldırmak "atış" sayılmaz
     },

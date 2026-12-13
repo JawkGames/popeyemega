@@ -222,6 +222,18 @@ Harf: bölüm haritasında (`src/levels/*.js`) düşmanı yerleştiren karakter 
 - **Fikir:** Son bölüm diğerlerinden uzun olsun; her bossun gücüne özel bir engel/bölüm içersin,
   geçmek için hepsini kullanmak gereksin.
 
+### 26. Taşı sağ elde, başın üstünde tutmak
+- **Durum:** Yapıldı
+- **Nasıl / nerede (v1.3.1):** TAŞ KALDIR'da `PlayerWeapons` oyuncuya `liftRock`, taşa `heldBy` verir.
+  `View3D.animate` sağ kolu (`armF`) dik yukarı çevirir, eklemini başın tepesine kaldırır (`liftHeight`, bir kez
+  ölçülür) ve eldivenin ucunu `o.liftHand`'e yazar; `updateObject` taşı elin üstüne oturtur. Fırlatınca kol iner.
+
+### 27. Bölüm seçiminde güç tiki
+- **Durum:** Yapıldı
+- **Nasıl / nerede (v1.3.1):** `StageSelectScene` `powerTick`: bölümün güç kapısından yetenek alındıysa yenilen
+  tikin altında sarı ikinci tik. Fareyle üstüne gelince ya da dokununca (`.show`, bölümü başlatmaz) yeteneğin adı
+  (`ABILITIES[bölüm].name`) çıkar. Stil `menu.css` `.mission b.power`, `.power .tip`.
+
 ---
 
 ## 3. Uygulama notları (sonraki geliştirici için)

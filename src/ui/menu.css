@@ -88,6 +88,12 @@ h2 {font:400 3.65cqw/1.05 Anton,sans-serif;letter-spacing:.08cqw;position:relati
 .boss-name {position:absolute;bottom:5%;font:800 2.03cqw 'Barlow Condensed',sans-serif;letter-spacing:.04cqw;z-index:1;text-shadow:0 .17cqw .22cqw #010c18}
 .number,.mission b {position:absolute;top:6%;left:4%;font:800 1.62cqw 'Barlow Condensed',sans-serif;text-shadow:0 .07cqw .21cqw black}
 .mission b {left:auto;right:3%;background:#008b65;border-radius:50%;display:flex}
+/* Güç tiki: bölümün güç kapısından yetenek alındı. İlk tikin altında, sarı; üstüne gelince yeteneğin adı. */
+.mission b.power {top:calc(6% + 2.6cqw);background:#e2a312;color:#1b1203;cursor:help;z-index:2}
+.power .tip {position:absolute;right:0;top:calc(100% + .45cqw);padding:.35cqw .7cqw;border-radius:.5cqw;background:#03132bf0;
+    box-shadow:0 0 0 .12cqw #ffda6b;color:#ffda6b;font:800 1.35cqw 'Barlow Condensed',sans-serif;white-space:nowrap;
+    opacity:0;transform:translateY(-.3cqw);transition:opacity .14s,transform .14s;pointer-events:none}
+.power:hover .tip,.power.show .tip {opacity:1;transform:none}
 .doktor.mission {grid-column:span 3}
 .doktor.mission:after {background:#06052447}
 .doktor.mission:before {opacity:.52}

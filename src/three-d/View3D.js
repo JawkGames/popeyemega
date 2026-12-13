@@ -28,6 +28,31 @@ import {
 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
 import { ASSETS } from '../config/assets.js';
+
+// Taş kaldırma: kolun dik açısı ve eldivenin ucu (kol ekseninde, crew.js gauntlet: el ovali y -2.24, yarı boy 3.35).
+const LIFT_ARM = Math.PI;
+const HAND_TOP = new Vector3(0, -5.59, 0);
+
+/**
+ * Taş kaldırırken kol ekleminin göğüsteki yüksekliği. Dik duran yumruk eklemin
+ * 1.11 altından 5.59 üstüne uzanır; eklem başın (şapka dahil) en üst noktasına konunca
+ * yumruğun altı başın tepesine biner, üstü başın üstünde kalır. Bir kez ölçülür.
+ */
+function liftHeight(P) {
+    const chest = P.armF.parent;
+    const top = P.head.getHierarchyBoundingVectors(true).max.y;
+    const m = chest.getWorldMatrix();
+    const scaleY = Math.hypot(m.m[4], m.m[5], m.m[6]);       // göğsün dünya ölçeği (y ekseni)
+    return (top - chest.getAbsolutePosition().y) / scaleY;
+}
+
+/** Eldivenin ucunun dünya konumu; kökten ele matrisler bu karenin değerleriyle yeniden hesaplanır. */
+function handTop(arm) {
+    const chain = [];
+    for (let q = arm; q; q = q.parent) chain.push(q);
+    for (let i = chain.length - 1; i >= 0; i--) chain[i].computeWorldMatrix(true);
+    return Vector3.TransformCoordinates(HAND_TOP, arm.getWorldMatrix());
+}
 import { MODELS3D, VIEW3D } from '../config/models3d.js';
 import { GAME_HEIGHT } from '../config/game.js';
 import { BUILDERS, TEXTURED_BOXES, GLOW_CARDS, setModelScene } from './models.js';
@@ -430,6 +455,9 @@ export class View3D {
         n.rotation.y = o.fixedYaw ?? ((climb ? -Math.PI / 2 : dir * angle) + (tpl.yaw || 0));
         if (o.backZ != null) n.position.z = o.backZ;   // zeminin arka tarafında duran nesneler (güç kapısı)
         n.rotation.z = -o.rotation * dir;
+        // TAŞ KALDIR: taş, kaldıran elin üst yüzeyine oturur (el o.liftHand'i her kare yazar).
+        const hand = o.heldBy?.liftHand;
+        if (hand) n.position.set(hand.x, hand.y + o.displayHeight * U * .5, hand.z);
         // The disc lives in the XY plane. Rotating its mirrored root and the
         // hub together used to cancel on return and tilt the whole silhouette.
         if (e.key === 'saw' || e.key === 'cutter') {
@@ -513,12 +541,24 @@ export class View3D {
             if (P.armF) P.armF.rotation.z = r;
             if (P.armB) P.armB.rotation.z = r;
         }
+        // TAŞ KALDIR: sağ el (armF) dik yukarı; taş elin üstüne oturur (konum gövde eğildikten sonra alınır).
+        const lifting = hero && !climb && P.armF && o.liftRock && !o.holding;
+        if (P.armF && hero) {
+            e.armY ??= P.armF.position.y;
+            if (lifting) {
+                e.liftY ??= liftHeight(P);
+                P.armF.rotation.z += (LIFT_ARM - P.armF.rotation.z) * (1 - Math.exp(-dt*24));
+            }
+            const y = lifting ? e.liftY : e.armY;   // yumruk başın üstüne çıkar, bırakınca omuza döner
+            P.armF.position.y += (y - P.armF.position.y) * (1 - Math.exp(-dt*20));
+        }
         if (P.chest) {
             P.chest.position.y = moving ? Math.abs(sw)*1.89 : Math.sin(t*3)*.25;
             const lean = pose==='attack' ? -.23 : moving ? -.14 : .015*Math.sin(t*3);
             P.chest.rotation.z += (lean-P.chest.rotation.z)*(1-Math.exp(-dt*13));
             if (P.head) P.head.rotation.z = -P.chest.rotation.z*.8;
         }
+        o.liftHand = lifting ? handTop(P.armF) : null;
         this.motors(P, dt, t, o);
         if (e.key === 'enemy_flyer') {
             e.beat=(e.beat ?? 0)+dt*(o.state==='dive'?34:22);

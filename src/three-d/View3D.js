@@ -1,8 +1,10 @@
+import { fireSheet } from './combustion.js';
+import { serviceDeck } from './serviceDeck.js';
 import { brickWall } from './backdrop.js';
 import { vista, horizon } from './vista.js';
 import { surface, iceSurface } from './surfaces.js';
 import { hazardEffects } from './hazards3d.js';
-import { shadows, effects, atmosphere } from './effects.js';
+import { shadows, effects, atmosphere, lightHalos } from './effects.js';
 // =====================================================================
 //  3D GÖRÜNÜM (Babylon.js)
 //
@@ -56,6 +58,7 @@ export class View3D {
 
         this.lights = studio(scene);
         this.shadow = shadows(scene);
+        this.addHalo = lightHalos(scene);
         scene.clearColor = new Color4(0,0,0,0);
         this.scenery = document.getElementById('scenery');
         this.templates = {};
@@ -107,7 +110,7 @@ export class View3D {
         const t = this.templates[key];
         const node = t.node.instantiateHierarchy(null, { doNotInstantiate: true }, (src, clone) => { clone.name = src.name; });
         node.setEnabled(true);
-        const parts = { legL: null, legR: null, armF: null, armB: null, spins: [], flaps: [], flicker: [], turns: [], tints: [], meshes: [], bounce: null, spring: null, drives: [], stage: [] };
+        const parts = { legL: null, legR: null, armF: null, armB: null, spins: [], wheels: [], wings: [], flicker: [], turns: [], tints: [], meshes: [], bounce: null, spring: null, drives: [], stage: [] };
         const all = [node, ...node.getDescendants(false)];
         for (const n of all) {
             const nm = n.name;
@@ -121,7 +124,8 @@ export class View3D {
             else if (nm === 'spring') parts.spring = n;
             else if (nm === 'pop' || nm === 'lidL' || nm === 'lidR' || nm === 'visor') parts[nm] = n;
             else if (nm === 'spin') parts.spins.push(n);
-            else if (nm === 'flap') parts.flaps.push({ n, sgn: n.position.x < 0 ? -1 : 1 });
+            else if (nm === 'wheel') parts.wheels.push(n);
+            else if (nm === 'wing') parts.wings.push(n);
             else if (nm.startsWith('drv_')) {
                 // drv_<özellik>_<kanal>_<miktar>: düşmanın 0..1 özelliği bu parçayı sürer (ROADMAP §3).
                 const [, prop, ch, amt] = nm.split('_');
@@ -215,7 +219,7 @@ export class View3D {
             m = new StandardMaterial('bm_' + key, this.scene);
             if (key === 'ice_block') {
                 // Buz kütlesi / donmuş lav: buz karolarıyla aynı doku, hafif saydam ve parlak.
-                m.diffuseTexture = iceSurface(this.scene, true);
+                m.diffuseTexture = iceSurface(this.scene, true, o.scene.textures.get('glacier').getSourceImage());
                 m.emissiveColor = new Color3(0.16, 0.26, 0.34);
                 m.specularColor = new Color3(0.6, 0.7, 0.8);
                 m.specularPower = 40;
@@ -293,7 +297,8 @@ export class View3D {
             this.scenery.prepend(near);
             const wall = brickWall(near, gs.def.theme);
             const view = vista(this.scenery, gs.stageId);
-            this.scrollWall = (x, y, px) => { view(x, y); wall(x, y, px); };
+            const deck = serviceDeck(this.scenery, gs.stageId);
+            this.scrollWall = (x, y, px) => { view(x, y); wall(x, y, px); deck(x); };
         }
         // Kenar ışığı bölümün vurgu rengini alır (her bölüm kendi ışığıyla parlar).
         const rim = this.lights?.[2];
@@ -351,6 +356,21 @@ export class View3D {
                 if (e.parts && !e.tpl.glb && (e.parts.chest || key.startsWith('enemy_') && !o.owner)) {
                     e.shadow = this.shadow(e.node,o.displayWidth * 1.62,24,-o.displayHeight/2+.51);
                 }
+                if (key === 'flame') e.fire = fireSheet(this.scene, e.node);
+                if (key === 'fireball' || key === 'enemy_lava') {
+                    e.fire = fireSheet(this.scene);
+                    const plume = e.fire.plane;
+                    plume.parent = e.node;
+                    if (key === 'fireball') {
+                        plume.scaling.set(17,28,1);
+                        plume.position.set(-10,0,-2);
+                        plume.rotation.z = Math.PI/2;
+                    } else {
+                        plume.scaling.set(22,23,1);
+                        plume.position.set(-2,10,1);
+                    }
+                }
+                e.halo = this.addHalo(e.node, key);
                 e.key = key;
                 this.objects.set(o, e);
             }
@@ -366,15 +386,25 @@ export class View3D {
         const vis = o.visible && o.alpha > 0.02;
         n.setEnabled(vis);
         if (!vis) return;
+        if (e.halo) {
+            const k = e.key==='explosion' ? 1.6 : .82+.12*Math.sin(t*18);
+            e.halo.visibility = k*o.alpha*.56;
+        }
         const cx = o.x + (0.5 - o.originX) * o.displayWidth;
         const cy = o.y + (0.5 - o.originY) * o.displayHeight;
         const climb = o.climbing && o.scene.time.now >= o.shootPoseUntil;
         const dir = o.flipX && !climb ? -1 : 1;
         n.position.set(cx * U, -cy * U, PLANE_Z);
 
+        if (e.fire) {
+            e.fire.update(t);
+            e.fire.plane.visibility = o.alpha;
+        }
         if (e.card) {
-            this.updateCardUV(e, o);
-            n.material = this.cardMaterial(o, e.glow);
+            if (!e.fire) {
+                this.updateCardUV(e, o);
+                n.material = this.cardMaterial(o, e.glow);
+            }
             n.scaling.set(o.displayWidth * U * dir, o.displayHeight * U, 1);
             n.rotation.z = -o.rotation;
             n.position.z = PLANE_Z - 0.6;            // kartlar modellerin önünde
@@ -400,6 +430,22 @@ export class View3D {
         n.rotation.y = o.fixedYaw ?? ((climb ? -Math.PI / 2 : dir * angle) + (tpl.yaw || 0));
         if (o.backZ != null) n.position.z = o.backZ;   // zeminin arka tarafında duran nesneler (güç kapısı)
         n.rotation.z = -o.rotation * dir;
+        // The disc lives in the XY plane. Rotating its mirrored root and the
+        // hub together used to cancel on return and tilt the whole silhouette.
+        if (e.key === 'saw' || e.key === 'cutter') {
+            n.rotation.set(0,0,0);
+            n.scaling.x = s;
+        }
+        if (e.key === 'fireball' && o.body) {
+            // Orbiting shield orbs use body.reset, so infer their tangent from the radius.
+            const { x, y } = o.shield
+                ? { x: o.scene.player.y-o.y, y: o.x-o.scene.player.x }
+                : o.body.velocity;
+            if (x*x + y*y > 1) {
+                n.scaling.x = s;
+                n.rotation.set(0,0,Math.atan2(-y,x));
+            }
+        }
         for (const m of e.parts.meshes) m.visibility = o.alpha;
         if (e.shadow) e.shadow.setEnabled(!!(o.body?.blocked.down || o.body?.touching.down));
         this.applyTint(o, e);
@@ -430,8 +476,11 @@ export class View3D {
         const anim = o.anims?.currentAnim?.key || '';
         const pose = anim.slice(anim.lastIndexOf('_') + 1);
         const vx = o.body?.velocity?.x ?? 0;
-        const moving = pose === 'run' || pose === 'move' || (pose === 'loop' && Math.abs(vx) > 5);
-        const sw = moving ? Math.sin(t * 13) * 0.6 : 0;
+        if (o.frozen) return;
+        const moving = pose === 'run' || pose === 'move' || (!P.chest && Math.abs(vx) > 5);
+        const stride = Math.abs(vx) * dt / Math.max(3, o.displayHeight*.21);
+        e.phase = ((e.phase ?? 0) + stride) % (2*Math.PI);
+        const sw = moving ? Math.sin(e.phase) * .58 : 0;
         const hero = o.texture.key === 'player';
         // Basamak aralığı 8 piksel. Konuma bağlı adım durunca sabit kalır, inerken tersine döner.
         const step = climb ? Math.sin(o.y * Math.PI / 8) : 0;
@@ -442,7 +491,11 @@ export class View3D {
             if (pose === 'attack') r = 1.5;
             else if (pose === 'jump' && !hero) r = 2.7;
             else if (climb) r = 2.12 + step * .47;
-            P.armF.rotation.z = r;
+            if(e.key === 'enemy_bomber') {
+                const until=(o.nextThrow ?? Infinity)-o.scene.time.now;
+                r=until<450 ? -.68*Math.sin(Math.PI*until/450) : .05*Math.sin(t*4);
+            }
+            P.armF.rotation.z += (r-P.armF.rotation.z)*(1-Math.exp(-dt*24));
         }
         if (P.armB) {
             let r = moving ? sw * 0.5 : 0;
@@ -452,7 +505,7 @@ export class View3D {
                 const recoil = Math.max(0, (o.shootPoseUntil - o.scene.time.now) / 260);
                 r = recoil > 0 ? 1.57 + .19 * recoil ** 3 : 1.19 + sw*.23;
             }
-            P.armB.rotation.z = r;
+            P.armB.rotation.z += (r-P.armB.rotation.z)*(1-Math.exp(-dt*29));
         }
         // TUT-AT: uzanırken kollar ileri, düşman elde iken iki kol başın üstünde.
         if (hero && !climb && (o.holding || o.scene.time.now < o.reachUntil)) {
@@ -462,13 +515,23 @@ export class View3D {
         }
         if (P.chest) {
             P.chest.position.y = moving ? Math.abs(sw)*1.89 : Math.sin(t*3)*.25;
-            P.chest.rotation.z = moving ? -.17 : 0;
+            const lean = pose==='attack' ? -.23 : moving ? -.14 : .015*Math.sin(t*3);
+            P.chest.rotation.z += (lean-P.chest.rotation.z)*(1-Math.exp(-dt*13));
             if (P.head) P.head.rotation.z = -P.chest.rotation.z*.8;
         }
-        this.motors(P, dt, t);
+        this.motors(P, dt, t, o);
+        if (e.key === 'enemy_flyer') {
+            e.beat=(e.beat ?? 0)+dt*(o.state==='dive'?34:22);
+            for(const wing of P.wings) {
+                wing.rotation.x=Math.sign(wing.position.z)*(.48*Math.sin(e.beat)+.13);
+                wing.rotation.z=.22*Math.sin(e.beat+.4)+(o.state==='dive'?.42:0);
+            }
+        }
+        for (const wheel of P.wheels) wheel.rotation.z -= Math.abs(vx)*dt/4;
         if (P.stage.length && e.stageTint !== o.stageTint) this.paintStage(P, e, o.stageTint);
         for (const d of P.drives) {
             const v = o[d.prop] ?? 1;
+            if (d.prop === 'open' && e.key === 'enemy_popper') d.n.setEnabled(v > .015);
             if (d.ch === 'rz') d.n.rotation.z = d.rz + v * d.amt;
             else if (d.ch === 'ry') d.n.rotation.y = d.ry + v * d.amt;
             else if (d.ch === 'px') d.n.position.x = d.px + v * d.amt;
@@ -497,8 +560,10 @@ export class View3D {
         }
         if (P.bounce || P.spring) {
             const up = o.guardRaised ?? (Number(o.frame?.name) === 1 || (o.body && !o.body.blocked?.down));
-            if (P.spring) P.spring.scaling.y = up ? 1.4 : 0.6;
-            if (P.bounce) P.bounce.position.y = up ? 3 : -1.5;
+            const target = up ? 1 : 0;
+            e.lift = (e.lift ?? target) + (target-(e.lift ?? target))*(1-Math.exp(-dt*32));
+            if (P.spring) P.spring.scaling.y = .6 + .8*e.lift;
+            if (P.bounce) P.bounce.position.y = -1.5 + 4.5*e.lift;
         }
         if (climb) e.node.rotation.y += step * .11;
     }
@@ -518,11 +583,18 @@ export class View3D {
         }
     }
 
-    motors(P, dt, t) {
-        for (const sp of P.spins) sp.rotation.z -= dt * 9;
+    motors(P, dt, t, o=null) {
+        for (const sp of P.spins) {
+            if (o?.texture.key === 'saw') sp.rotation.z = -o.x/14;
+            else if (o?.texture.key === 'cutter') sp.rotation.z = -o.rotation;
+            else sp.rotation.z -= dt*5;
+        }
         for (const tn of P.turns) tn.rotation.y += dt * 2.2;
-        for (const fl of P.flaps) fl.n.rotation.z = fl.sgn * Math.sin(t * 22) * 0.7;
-        for (const f of P.flicker) f.scaling.y = 1 + .18*Math.sin(t*18 + f.uniqueId);
+        for (const f of P.flicker) {
+            const phase=t*12+f.uniqueId;
+            f.scaling.y = 1 + .11*Math.sin(phase) + .06*Math.sin(phase*1.77);
+            f.rotation.z = .09*Math.sin(phase*.73);
+        }
     }
 
     updateShowcase(dt,t,menu) {

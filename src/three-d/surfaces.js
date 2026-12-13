@@ -82,6 +82,9 @@ export function surface(scene, img, type, theme) {
             line(x,0,x+4,random()*35,4,'#efffff7a');
         }
         rect(0,0,128,6,'white','#b9ffff');
+    } else if(type===T.LAVA && img) {
+        ctx.drawImage(img,0,0,128,128);
+        rect(0,0,128,12,'#fffebb','#ffb62000');
     } else if(type===T.LAVA) {
         rect(0,0,128,128,'#fffbc0','#ffba13','#f6430b','#93102b','#491331');
         for(let i=0;i<130;i++) {
@@ -134,12 +137,26 @@ export function surface(scene, img, type, theme) {
             rect(27,28,74,72,paint,ink);
             rect(30,31,68,65,ink);
             for(let i=0;i<5;i++) rect(32,33+i*12,64,8,paint,'#1b2230');
-            rect(45,106,38,6,trim);
+            for(let j=0;j<5;j++){
+                rect(33,33+j*12,62,1,'#ecf8ff9c');
+                rect(32,41+j*12,64,3,'#040a16');
+            }
+            rect(41,103,46,12,ink);
+            for(let x=45;x<85;x+=8)rect(x,106,6,5,'#fffbd7',trim,paint);
+            for(const x of [19,101]) {
+                rect(x,35,6,57,'#071020',paint,'#050b15');
+                rect(x+1,35,1,54,'#c0d6e55a');
+            }
+            rect(0,0,128,3,'#cfedff','#586982');
         }
         if(type===T.ONEWAY || type==='platform') {
             rect(0,0,128,128,ink,paint,ink);
             for(let j=-3;j<7;j++) line(j*32,110,j*32+38,18,16,'#ffd140');
             for(const y of [0,106]) rect(0,y,128,22,'#dae8ff',paint,ink);
+        }
+        for(let i=0;i<31;i++){
+            const x=random()*128, y=random()*128, d=random()*12;
+            line(x,y,x+d,y-d*.45,.7,i%2?'#04102562':'#e6f8ff40');
         }
         for(let i=0;i<1400;i++) {
             rect(random()*128,random()*128,random()*4,1,i%2?'#00081b33':'#ffffff19');
@@ -244,17 +261,33 @@ function iceTop(ctx, x0, y0) {
     ctx.fillRect(x0, y0 + S - 12, S, 12);
 }
 
-export function iceSurface(scene, inner) {
+export function iceSurface(scene, inner, image, shelf = false) {
+    const width = shelf ? 512 : 128;
+    const body = ctx => {
+        if (!image) return iceBody(ctx,0,0);
+        ctx.drawImage(image,0,0,width,128,0,0,128,128);
+        const scatter=ctx.createLinearGradient(0,0,0,128);
+        scatter.addColorStop(0,'#b8ffff88');
+        scatter.addColorStop(.24,'#77e9ff55');
+        scatter.addColorStop(.78,'#0d41872a');
+        scatter.addColorStop(1,'#092a5e92');
+        ctx.fillStyle=scatter;
+        ctx.fillRect(0,0,128,128);
+    };
     if (inner) {
-        const tex = new DynamicTexture('deck-ice-inner', 128, scene, true, Texture.TRILINEAR_SAMPLINGMODE);
-        iceBody(tex.getContext(), 0, 0);
+        const tex = new DynamicTexture('deck-ice-inner', { width, height:128 }, scene, true, Texture.TRILINEAR_SAMPLINGMODE);
+        tex.wrapU=Texture.WRAP_ADDRESSMODE;
+        tex.getContext().scale(width/128,1);
+        body(tex.getContext());
         tex.update();
         return tex;
     }
-    const tex = new DynamicTexture('deck-ice', { width: 128, height: 256 }, scene, true, Texture.TRILINEAR_SAMPLINGMODE);
+    const tex = new DynamicTexture('deck-ice', { width, height: 256 }, scene, true, Texture.TRILINEAR_SAMPLINGMODE);
     const ctx = tex.getContext();
+    tex.wrapU=Texture.WRAP_ADDRESSMODE;
+    ctx.scale(width/128,1);
     // yan yüz (satır 0-127; satır 0 blokun üst kenarı)
-    iceBody(ctx, 0, 0);
+    body(ctx);
     const lip = ctx.createLinearGradient(0, 0, 0, 30);
     lip.addColorStop(0, ICE.rim);
     lip.addColorStop(.12, ICE.lip);
@@ -271,6 +304,11 @@ export function iceSurface(scene, inner) {
     ctx.fill();
     // üst yüz (satır 128-255; satır 255 ön kenar)
     iceTop(ctx, 0, 128);
+    if(image) {
+        ctx.globalAlpha=.37;
+        ctx.drawImage(image,0,128,128,128);
+        ctx.globalAlpha=1;
+    }
     tex.update();
     return tex;
 }

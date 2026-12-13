@@ -9,6 +9,7 @@ export class BootScene extends Phaser.Scene {
     constructor() { super('Boot'); }
 
     preload() {
+        for (const key of ['basalt','glacier']) this.load.image(key, 'assets/materials/'+key+'.webp');
         for (const [key, a] of Object.entries(ASSETS)) {
             if (!a.url) continue;
             // frames > 1 ise yan yana kareli sprite sheet

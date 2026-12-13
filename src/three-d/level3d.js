@@ -31,7 +31,7 @@ export function buildLevel(scene, gs) {
     const imgKey = gs.layer?.tileset?.[0]?.image?.key;
     const img = gs.textures.get(imgKey).getSourceImage();
     const tex = {};
-    const getTex = (i) => (tex[i] ??= surface(scene, img, i, theme));
+    const getTex = (i) => (tex[i] ??= surface(scene, i === T.LAVA ? gs.textures.get('basalt').getSourceImage() : img, i, theme));
 
     // Uzun rotalarda görüş dışında kalan blokları GPU'ya göndermemek için
     // iki ekranlık parçalara ayır. Tüm parçalar aynı dokuları paylaşır.
@@ -41,6 +41,28 @@ export function buildLevel(scene, gs) {
         if (!chunks.has(key)) chunks.set(key, { type, points: [] });
         chunks.get(key).points.push(c + .5, -(r + .5), zc);
     };
+    // Draw a continuous ice ledge as one box. The collision grid remains per tile.
+    const iceMaterials = new Map();
+    function iceRun(c, r, length, inner) {
+        if (!iceMaterials.has(inner)) {
+            const map = iceSurface(scene, inner, gs.textures.get('glacier').getSourceImage(), true);
+            const mat = material(scene, inner ? 'm_ice_in' : 'm_ice', map);
+            mat.specularColor = new Color3(.45,.5,.55);
+            mat.specularPower = 32;
+            iceMaterials.set(inner,mat);
+        }
+        const u0 = (c % 4) / 4, u1 = u0 + length / 4;
+        const side = new Vector4(u0,inner ? 0 : .508,u1,1);
+        const cap = new Vector4(u0,side.y,u0+.25,1);
+        const top = inner ? side : new Vector4(u0,0,u1,.492);
+        const mesh = MeshBuilder.CreateBox(inner?'iceInner':'ice', {
+            width:length,height:1,depth,wrap:true,faceUV:[side,side,cap,cap,top,side]
+        },scene);
+        mesh.parent=root;
+        mesh.isPickable=false;
+        mesh.material=iceMaterials.get(inner);
+        mesh.position.set(c+length/2,-r-.5,zc);
+    }
     const makeBase = (type) => {
         let m;
         switch (type) {
@@ -88,27 +110,6 @@ export function buildLevel(scene, gs) {
                 m = MeshBuilder.CreateBox('lava', { width: 1, height: 1, depth }, scene);
                 m.material = material(scene, 'm_lava', getTex(type), { glow: true });
                 break;
-            case T.ICE:
-            case 'iceInner': {
-                // Üstü açık buz: yan yüzler dokunun üst yarısını, üst yüz alt yarısını kullanır.
-                if (!VIEW3D.detailTiles) {
-                    m = MeshBuilder.CreateBox('ice', { width: 1, height: 1, depth }, scene);
-                    m.material = material(scene, 'm_ice', getTex(type));
-                    break;
-                }
-                const inner = type === 'iceInner';
-                const pad = 2 / 256;
-                const side = inner ? new Vector4(0, 0, 1, 1) : new Vector4(0, .5 + pad, 1, 1);
-                const top = inner ? side : new Vector4(0, 0, 1, .5 - pad);
-                m = MeshBuilder.CreateBox(inner ? 'iceInner' : 'ice', {
-                    width: 1, height: 1, depth, wrap: true,
-                    faceUV: [side, side, side, side, top, side]
-                }, scene);
-                const im = material(scene, inner ? 'm_ice_in' : 'm_ice', inner ? iceSurface(scene, true) : iceSurface(scene, false));
-                im.specularColor = new Color3(0.45, 0.5, 0.55); im.specularPower = 32;
-                m.material = im;
-                break;
-            }
             default: {
                 // Bantta üst yüzün U eksenini ön yüzle aynı yönde (+X) tut.
                 const belt = type === T.CONV_L || type === T.CONV_R;
@@ -128,7 +129,14 @@ export function buildLevel(scene, gs) {
             if (VIEW3D.detailTiles && t === T.SOLID && (lv.tiles[r-1]?.[c] ?? -1) < 0) {
                 add('edge', c, r);
             }
-            if (VIEW3D.detailTiles && t === T.ICE && SOLID_TILES.includes(lv.tiles[r-1]?.[c])) { add('iceInner', c, r); continue; }
+            if (VIEW3D.detailTiles && t === T.ICE) {
+                const start = c;
+                const covered = x => SOLID_TILES.includes(lv.tiles[r-1]?.[x]);
+                const inner = covered(c);
+                while (lv.tiles[r][c+1] === T.ICE && covered(c+1) === inner) c++;
+                iceRun(start,r,c-start+1,inner);
+                continue;
+            }
             add(t, c, r);
         }
     }

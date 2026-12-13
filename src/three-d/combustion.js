@@ -74,7 +74,22 @@ export function fireVolume(scene, small = false) {
     mesh.setVerticesData(VertexBuffer.PositionKind, positions, true);
     mesh.setVerticesData(VertexBuffer.ColorKind, colors, true);
     mesh.setIndices(indices);
-    return { mesh, update(time) {
+    let frozen = false;
+    return { mesh, update(time, ice = false) {
+        if (ice) {
+            if (frozen) return;
+            frozen = true;
+            // Keep the last positions and opacity exactly as they were at impact.
+            for (let i=0; i<colors.length; i+=4) {
+                const heat = colors[i+1];
+                colors[i] = .04 + .66*heat**3;
+                colors[i+1] = .32 + .66*heat;
+                colors[i+2] = 1;
+            }
+            mesh.updateVerticesData(VertexBuffer.ColorKind, colors);
+            return;
+        }
+        frozen = false;
         shape(time);
         mesh.updateVerticesData(VertexBuffer.PositionKind, positions);
         mesh.updateVerticesData(VertexBuffer.ColorKind, colors);

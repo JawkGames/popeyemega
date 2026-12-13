@@ -151,6 +151,7 @@ function pillarFx(scene, root, h, tx) {
     const x = (h.cell.x * TILE + 16) * U;
     const y = -((h.cell.y + 1) * TILE) * U;
     const fire = fireVolume(scene);
+    let iced = false;
     fire.mesh.parent = root;
     const ps = particles(scene, 'flame', 96, tx.soft, new Vector3(x, y + 0.08, FRONT));
     ps.minEmitBox = new Vector3(-0.26, 0, -0.08);
@@ -192,7 +193,15 @@ function pillarFx(scene, root, h, tx) {
             const on = vis && h.phase === 'active' && !h.frozen;
             const height = Math.max(0.2, h.flameH * U);
             const warn = vis && h.phase === 'warn' && !h.frozen;
-            fire.mesh.isVisible = on || warn;
+            fire.mesh.isVisible = on || warn || (vis && h.frozen);
+            if (iced !== h.frozen) {
+                iced = h.frozen;
+                if (iced) {
+                    ps.reset();
+                    sp.reset();
+                    fire.update(t, true);
+                }
+            }
             if (on || warn) {
                 const length=on ? height*1.04 : .37;
                 fire.mesh.position.set(x,y+length/2,FRONT);

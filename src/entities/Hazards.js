@@ -81,17 +81,23 @@ export class FirePillar {
         this.frozen = false;
     }
 
-    /** BUZ IŞINI sütunun ağzını dondurdu: buz eriyene kadar ateş çıkmaz. */
-    freeze() { this.frozen = true; this.phase = 'idle'; this.flameH = 0; this.gfx.clear(); }
-    thaw() { this.frozen = false; }
+    freeze(time, life) {
+        this.frozen = true;
+        this.thawAt = time + life;
+    }
 
     update(time) {
         const cycle = PILLAR.idle + PILLAR.warn + PILLAR.active;
+        if (this.frozen) {
+            if (time < this.thawAt) return;
+            this.frozen = false;
+            // Çözülürken aniden hasar verme; uyarı evresinden başla.
+            this.offset = PILLAR.idle - time;
+        }
         const t = (time + this.offset) % cycle;
         const g = this.gfx;
         g.clear();
         this.flameH = 0;
-        if (this.frozen) { this.phase = 'idle'; return; }
         const x = this.cell.x * TILE, bottom = (this.cell.y + 1) * TILE;
         g.fillStyle(0x502010, 1).fillRect(x + 6, bottom - 6, TILE - 12, 6); // ağız
         if (t < PILLAR.idle) { this.phase = 'idle'; return; }

@@ -42,6 +42,9 @@ export const ASSETS = {
     enemy_clam:    { url: null, shape: 'diamond', w: 24, h: 20, color: 0x8aa0c8 },
     enemy_shielder:{ url: null, shape: 'rect', w: 24, h: 30, color: 0x3a5a90, face: true },
     enemy_eye:     { url: null, shape: 'circle', w: 24, h: 24, color: 0x2fc0ff, face: true },
+    enemy_lava:    { url: null, shape: 'circle', w: 22, h: 22, color: 0xff5a14 },
+    enemy_popper:  { url: null, shape: 'rect', w: 22, h: 28, color: 0x5a8a3a, face: true },
+    enemy_crawler: { url: null, shape: 'rect', w: 28, h: 16, color: 0x7a5ad0, face: true },
     saw:           { url: 'assets/sprites/saw.png', shape: 'circle', w: 30, h: 30, color: 0xd0d0d8, frames: 4, fps: 16 },
 
     // --- Mermiler / efektler ------------------------------------------

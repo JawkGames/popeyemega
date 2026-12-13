@@ -32,6 +32,9 @@
 //   u  yatay kapaklı uçan (üstünden geçerken açılıp saldırır)
 //   g  kalkanlı adam (önden zırhlı; kalkanı kaldırıp bölüme özgü şey atar)
 //   o  göz robotu (gözü açıkken yürür ve vurulur)
+//   a  lav ateşi (lavın hemen üstüne koy; lavdan fırlar, sadece BUZ söndürür)
+//   p  yerden çıkan (üstü dolu altı boşsa tavandan baş aşağı çıkar)
+//   c  sürünen (oyuncu aynı zemine inince hızlanır)
 //
 //  TOPLANABİLİR
 //   h  küçük can   +  büyük can   e  küçük enerji   E  büyük enerji   1  ekstra can
@@ -64,5 +67,6 @@ export const SOLID_TILES = [T.SOLID, T.ICE, T.CONV_L, T.CONV_R];
 export const DEADLY_TILES = [T.SPIKE, T.LAVA];
 
 export const ENEMY_CHARS = { w: 'walker', f: 'flyer', t: 'turret', j: 'jumper', J: 'guard', b: 'bomber', s: 'saw',
-    k: 'hatch', y: 'clamV', u: 'clamH', g: 'shielder', o: 'eye' };
+    k: 'hatch', y: 'clamV', u: 'clamH', g: 'shielder', o: 'eye',
+    a: 'lava', p: 'popper', c: 'crawler' };
 export const PICKUP_CHARS = { h: 'hp_s', '+': 'hp_l', e: 'en_s', E: 'en_l', '1': '1up' };

@@ -248,6 +248,41 @@ function eyeBot(n) {
         oval(foot,1.5,-3.5,0,9,4,6,hull,metal,0,6);
     }
 }
+function lavaImp(n) {
+    // Lav ateşi (ROADMAP 4): alevden kafa, iki göz, arkasında alev kuyruğu.
+    oval(n,0,0,0,20,19,19,0xff4111,lit,0,10);
+    oval(n,2,1,-2,14,13,14,0xffa21b,lit,0,8);
+    for(const i of [-1,1]) {
+        oval(n,7.6,3,i*4,4.4,5.6,3,0xffffff,lit,0,6);
+        oval(n,9.2,3,i*4,2.2,3,2,0x2a0800,lit,0,5);
+    }
+    const fl=joint(n,'flame',-4,6,0);
+    for(let j=0;j<3;j++) rod(fl,[j*3-3,0,(j-1)*4],[j*2-6,9-j,(j-1)*5],5-j,j===1?0xfff185:0xff6914,lit,0,6);
+}
+function popper(n) {
+    // Yerden çıkan (ROADMAP 5): zemindeki çember yerinde kalır, gövde 'open' ile yükselir.
+    drum(n,0,-12.2,0,22,24,2.4,black,metal,0,14);
+    ring(n,0,-11,0,22,1.2,gold,metal);
+    const up=joint(n,'drv_open_py_18',0,-32,0);
+    drum(up,0,6,0,15,17,12,0x3a6a30,metal,0,12);
+    const st=joint(up,'stage',0,12,0);
+    oval(st,0,0,0,18,10,18,white,'paint',0,10);
+    for(let j=0;j<6;j++) { const a=j*PI/3; oval(st,Math.cos(a)*7,3,Math.sin(a)*7,3,4,3,white,'paint',0,5); }
+    lens(up,7.6,7,-1,6,0xff3d2a);
+}
+function crawler(n) {
+    // Sürünen (ROADMAP 3): alçak kabuklu böcek robot, altında tekerlekler.
+    const st=joint(n,'stage',0,0,0);
+    oval(st,-1,2,0,28,13,20,white,'paint',0,10);
+    for(const x of [-6,2]) ring(n,x,3,0,13,1,hull,metal,roll(0,0,PI/2));
+    oval(n,10,0,0,9,8,12,hull,metal,0,8);
+    lens(n,13,0,-2,4.4,0xffd21f);
+    for(const i of [-1,1]) for(const x of [-8,0,8]) {
+        const w=joint(n,'spin',x,-5,i*9);
+        drum(w,0,0,0,6,6,3,black,metal,side,10);
+        drum(w,0,0,0,2.6,2.6,3.4,steel,metal,side,6);
+    }
+}
 function blinkBlock(n) {
     // Yanıp sönen blok (ROADMAP 17): 32x32 parlak çerçeveli küp.
     block(n,0,0,0,30,30,30,0x1c3a66,metal);
@@ -277,6 +312,7 @@ export const machines = {
     enemy_bomber:n=>bot(n,'bomber',0x50648c),
     enemy_hatch:hatchPod, enemy_clam:clam, enemy_shielder:shieldBot, enemy_eye:eyeBot, pickaxe,
     blink_block:blinkBlock, drop_platform:dropPlatform,
+    enemy_lava:lavaImp, enemy_popper:popper, enemy_crawler:crawler,
     saw:n=>blade(n,0,0,0,28), cutter:n=>blade(n,0,0,0,18),
     bomb, bullet:n=>pulse(n,0x37edff), enemy_bullet:n=>pulse(n,0xff2643),
     rock:n=>stone(n,29), rock_frag:n=>stone(n,11),

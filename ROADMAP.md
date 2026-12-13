@@ -67,19 +67,20 @@ Harf: bölüm haritasında (`src/levels/*.js`) düşmanı yerleştiren karakter 
   altına bomba bırakır. Bölüme göre mermisi değişir.
 
 ### 3. Oyuncu o zemine basınca hızlanan düşman
-- **Durum:** Kısmen
-- **Yapılan:** Testere (`s`) oyuncu aynı hizaya gelince hızlanıyor (`Enemy.js` > `Saw`, `B.saw`).
-- **Kalan:** Silahla öldürülebilen, yerde sürünen ayrı bir düşman.
+- **Durum:** Yapıldı
+- **Nasıl/nerede:** Testere (`s`) hizaya gelince hızlanıyor (`Saw`). Ayrıca `c` harfi, `Enemy.js` > `Crawler` (`B.crawler`), model `enemy_crawler`: yerde yavaş sürünür, oyuncu aynı zemine inip 7 karo yakına gelince hızlanıp üstüne koşar, silahla ölür.
 - **Fikir:** Yerde yavaş sürünen düşman. Oyuncu aynı zemine (aynı satıra, yakına) inince hızlanıp
   üstüne koşar.
 
 ### 4. Alevli yerden fırlayan ateş düşmanı
-- **Durum:** Yapılacak
+- **Durum:** Yapıldı
+- **Nasıl/nerede:** `a` harfi (lavın hemen üstündeki hücreye konur), `Enemy.js` > `LavaJumper` (`B.lava`), model `enemy_lava`. Lavın içinde saklanır, belli aralıkla fırlayıp geri düşer; silahlar seker, BUZ (`cfg.weak: 'buz'`) tek vuruşta söndürür. Ateş ve Doktor bölümlerindeki lav çukurlarında.
 - **Fikir:** Lavdan / ateş çukurundan belli aralıkla yukarı fırlayıp geri düşen ateş topu yaratık.
   Silahla ölmez; BUZ ile donup düşer (zayıflık zinciri: buz > ateş). Ateş bölümünde lav çukurlarında.
 
 ### 5. Yerden çıkan düşman (ve tavandan çıkan hali)
-- **Durum:** Yapılacak
+- **Durum:** Yapıldı
+- **Nasıl/nerede:** `p` harfi, `Enemy.js` > `Popper` (`B.popper`), model `enemy_popper` (gövde `drv_open_py_18` ile yerden yükselir). Oyuncu 5 karo yakına gelince çıkar, iki kez nişanlı atar, geri girer; sadece dışarıdayken vurulur. Hücrenin üstü dolu ve altı boşsa tavandan baş aşağı çıkar (sprite 180° döner). Her bölümün ilk ekranında bir tane var.
 - **Fikir:** Oyuncu yaklaşınca zeminden (ya da tavandan, baş aşağı) çıkar, ateş eder, geri girer.
 
 ### 6. Kapağını açıp dört yöne mermi atan düşman

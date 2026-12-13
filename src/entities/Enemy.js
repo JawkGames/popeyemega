@@ -34,7 +34,13 @@ export const B = {
     // ROADMAP 8/12/13: kalkanlı adam (bölüme göre bıçak, kazma, buz, ateş...)
     shielder:{ hp: 4, see: 8 * TILE, guard: 1500, windup: 260, attack: 1100, throws: 2, gap: 420, shot: 190 },
     // ROADMAP 14: göz açıkken yürür
-    eye:     { hp: 3, closed: 1400, opening: 200, open: 1900, closing: 200, walk: 70 }
+    eye:     { hp: 3, closed: 1400, opening: 200, open: 1900, closing: 200, walk: 70 },
+    // ROADMAP 4: lavdan fırlayan ateş (silahla ölmez, BUZ tek vuruşta söndürür)
+    lava:    { wait: 1700, jump: 520, gravity: 900, sink: 26 },
+    // ROADMAP 5: yerden (ya da tavandan) çıkan
+    popper:  { hp: 2, see: 5 * TILE, closed: 900, opening: 260, open: 1100, closing: 260, shot: 180 },
+    // ROADMAP 3: sürünen, oyuncu aynı zemine inince hızlanan
+    crawler: { hp: 2, slow: 28, fast: 190, see: 7 * TILE, row: 20 }
 };
 
 /**
@@ -544,6 +550,78 @@ class EyeBot extends Enemy {
     }
 }
 
+class LavaJumper extends Enemy {
+    // ROADMAP 4: lavın içinde saklanır, belli aralıkla yukarı fırlayıp geri düşer.
+    // Silahlar işlemez; BUZ tek vuruşta söndürür (zayıflık zinciri: buz > ateş).
+    constructor(s, x, y) { super(s, x, y, 'enemy_lava', { hp: 1, contact: 4, gravity: false, weak: 'buz' }); }
+    onSetup() {
+        // Doğduğu hücrenin altındaki lavın içine gir
+        this.baseY = Math.floor(this.y / TILE) * TILE + TILE + B.lava.sink;
+        this.y = this.baseY; this.vy = 0; this.state = 'hide'; this.until = this.scene.time.now + Math.random() * B.lava.wait;
+    }
+    isShielded() { return true; }
+    get harmful() { return this.state === 'jump' && !this.frozen && this.active; }
+    think(time, delta) {
+        const C = B.lava, dt = delta / 1000;
+        this.body.setVelocity(0, 0);
+        if (this.state === 'hide') {
+            this.setVisible(false);
+            if (time > this.until) { this.state = 'jump'; this.vy = -C.jump; this.setVisible(true); }
+            return;
+        }
+        this.vy += C.gravity * dt;
+        this.y += this.vy * dt;
+        this.setFlipY(this.vy > 0);
+        if (this.y >= this.baseY && this.vy > 0) { this.y = this.baseY; this.state = 'hide'; this.until = time + C.wait; }
+    }
+}
+
+class Popper extends Enemy {
+    // ROADMAP 5: yerin içinde bekler; oyuncu yaklaşınca çıkar, iki kez nişanlı atar, geri girer.
+    // Hücrenin üstü dolu, altı boşsa tavandan baş aşağı çıkar. Sadece dışarıdayken vurulur.
+    constructor(s, x, y) { super(s, x, y, 'enemy_popper', { hp: B.popper.hp, contact: 3, gravity: false }); }
+    onSetup() {
+        const cx = this.x, cy = Math.floor(this.y / TILE) * TILE + 16, h = this.displayHeight;
+        const s = this.scene;
+        this.ceiling = s.isSolidAt(cx, cy - TILE) && !s.isSolidAt(cx, cy + TILE);
+        this.y = this.ceiling ? cy - 16 + h / 2 : cy + 16 - h / 2;
+        if (this.ceiling) this.setRotation(Math.PI);
+        this.open = 0; this.cycle0 = -1;
+    }
+    isShielded() { return this.open < 0.8; }
+    get harmful() { return this.open > 0.3 && !this.frozen && this.active; }
+    onOpen(time) { this.shots = 2; this.nextShot = time + 150; }
+    think(time) {
+        this.body.setVelocity(0, 0);
+        this.facePlayer();
+        if (this.ceiling) this.setFlipX(!this.flipX);
+        const C = B.popper;
+        if (this.opened && this.shots > 0 && time > this.nextShot) {
+            const a = Math.atan2(this.player.y - this.y, this.player.x - this.x);
+            this.straightShot(a, C.shot, this.x, this.y + (this.ceiling ? 6 : -6));
+            this.shots--; this.nextShot = time + 450;
+        }
+        const near = Math.abs(this.player.x - this.x) < C.see;
+        if (this.cycle0 < 0) { if (!near) return; this.cycle0 = time - C.closed; }
+        if (!this.hatchCycle(time, C)) this.cycle0 = near ? time : -1;
+    }
+}
+
+class Crawler extends Enemy {
+    // ROADMAP 3: yerde yavaş sürünür; oyuncu aynı zemine inip yakına gelince hızlanıp üstüne koşar.
+    constructor(s, x, y) { super(s, x, y, 'enemy_crawler', { hp: B.crawler.hp, contact: 3 }); }
+    onSetup() { this.rush = 0; }
+    think(time, delta) {
+        const C = B.crawler, pl = this.player;
+        const sameRow = Math.abs(pl.body.bottom - this.body.bottom) < C.row && pl.body.blocked.down;
+        const near = Math.abs(pl.x - this.x) < C.see;
+        if (sameRow && near && this.onGround) { if (this.rush === 0) this.facePlayer(); this.rush = Math.min(1, this.rush + delta / 300); }
+        else this.rush = Math.max(0, this.rush - delta / 600);
+        if (this.onGround && this.blockedAhead()) { this.face(-this.facing); this.rush = 0; }
+        this.body.setVelocityX(this.facing * (C.slow + (C.fast - C.slow) * this.rush));
+    }
+}
+
 /** Ekrandan çıkınca yeniden doğmayan düşmanlar. */
 export const NO_RESPAWN = new Set(['guard']);
 
@@ -551,5 +629,5 @@ export const ENEMY_TYPES = {
     walker: Walker, flyer: Flyer, turret: Turret, jumper: Jumper, guard: GateGuard, bomber: Bomber, saw: Saw,
     hatch: Hatch, clamV: class extends Clam { constructor(s, x, y) { super(s, x, y, 'v'); } },
     clamH: class extends Clam { constructor(s, x, y) { super(s, x, y, 'h'); } },
-    shielder: Shielder, eye: EyeBot
+    shielder: Shielder, eye: EyeBot, lava: LavaJumper, popper: Popper, crawler: Crawler
 };

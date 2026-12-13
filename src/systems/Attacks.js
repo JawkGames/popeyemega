@@ -43,6 +43,15 @@ export class Attacks {
         if (!shot.active) return;
         const x = shot.x, y = shot.y;
         shot.destroy();
+        // Düşman bombası patlayınca parçalara ayrılır (yukarı doğru yelpaze).
+        if (opts.shards && (opts.owner || 'enemy') === 'enemy') {
+            for (let i = 0; i < opts.shards; i++) {
+                const a = -Math.PI / 2 + (i - (opts.shards - 1) / 2) * 0.62;
+                spawnShot(this.scene, this.scene.enemyShots, x, y - 6, 'enemy_bullet', {
+                    owner: 'enemy', damage: 2, vx: Math.cos(a) * 150, vy: Math.sin(a) * 260, gravity: 700, life: 1600, wall: 'destroy'
+                });
+            }
+        }
         this.explode(x, y, opts.radius ?? 48, {
             owner: opts.owner || 'enemy', damage: opts.damage ?? 4, weapon: opts.weapon || null,
             breakBlocks: opts.breakBlocks ?? false

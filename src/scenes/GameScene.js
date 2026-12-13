@@ -17,7 +17,7 @@ import { Sfx } from '../systems/Sfx.js';
 import { Fx } from '../systems/Fx.js';
 import { Attacks } from '../systems/Attacks.js';
 import { Player } from '../entities/Player.js';
-import { ENEMY_TYPES } from '../entities/Enemy.js';
+import { ENEMY_TYPES, NO_RESPAWN } from '../entities/Enemy.js';
 import { Pickup } from '../entities/Pickup.js';
 import { MovingPlatform } from '../entities/MovingPlatform.js';
 import { ElectricBeam, FirePillar } from '../entities/Hazards.js';
@@ -83,7 +83,9 @@ export class GameScene extends Phaser.Scene {
         for (const c of o.pillars) this.hazards.push(new FirePillar(this, c));
         this.perks = new WeaponPerks(this);
         for (const c of o.checkpoints) this.add.image(c.x * TILE + 16, c.y * TILE + 16, 'checkpoint');
-        for (const c of o.enemies) this.spawnEnemy(c);
+        // Düşmanlar doğma noktası ekrana girince doğar, ekrandan uzaklaşınca silinir,
+        // nokta ekrandan çıkıp yeniden girince tekrar doğar (updateSpawns).
+        this.spawns = o.enemies.map((c) => ({ c, e: null, armed: true, once: NO_RESPAWN.has(c.type) }));
         for (const c of o.pickups) {
             const key = `${this.stageId}:${c.x},${c.y}`;
             if (c.type === '1up' && GameState.collected?.has(key)) continue;
@@ -177,6 +179,24 @@ export class GameScene extends Phaser.Scene {
         // yere otur
         if (e.body.allowGravity) e.y = (c.y + 1) * TILE - e.body.height / 2 - 1;
         return e;
+    }
+
+    updateSpawns() {
+        const v = this.cameras.main.worldView;
+        const IN = 20, OUT = 170;
+        for (const sp of this.spawns) {
+            const x = sp.c.x * TILE + 16, y = sp.c.y * TILE + 16;
+            const inView = x > v.left - IN && x < v.right + IN && y > v.top - IN && y < v.bottom + IN;
+            const alive = sp.e && sp.e.active;
+            if (alive) {
+                if (sp.once) continue;
+                const far = sp.e.x < v.left - OUT || sp.e.x > v.right + OUT || sp.e.y < v.top - OUT || sp.e.y > v.bottom + OUT;
+                if (far && !inView) { sp.e.destroy(); sp.e = null; sp.armed = true; }
+                continue;
+            }
+            if (!inView) { if (!sp.once) sp.armed = true; continue; }
+            if (sp.armed) { sp.e = this.spawnEnemy(sp.c); sp.armed = false; }
+        }
     }
 
     spawnPickup(x, y, type, temporary) {
@@ -470,6 +490,7 @@ export class GameScene extends Phaser.Scene {
             if (c.pressed.next) this.weapons.cycle(1);
         }
 
+        this.updateSpawns();
         p.update(time, delta);
         this.weapons.update();
         this.perks.update(time);

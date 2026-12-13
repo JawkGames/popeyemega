@@ -1,4 +1,5 @@
 import { brickWall } from './backdrop.js';
+import { vista, horizon } from './vista.js';
 import { surface, iceSurface } from './surfaces.js';
 import { hazardEffects } from './hazards3d.js';
 import { shadows, effects, atmosphere } from './effects.js';
@@ -53,7 +54,7 @@ export class View3D {
         this.cam.maxZ = 300;
         this.dist = (GAME_HEIGHT * U) / 2 / Math.tan(VIEW3D.fov / 2);
 
-        studio(scene);
+        this.lights = studio(scene);
         this.shadow = shadows(scene);
         scene.clearColor = new Color4(0,0,0,0);
         this.scenery = document.getElementById('scenery');
@@ -118,7 +119,7 @@ export class View3D {
             else if (nm === 'turn') parts.turns.push(n);
             else if (nm === 'spin_y') parts.bounce = n;
             else if (nm === 'spring') parts.spring = n;
-            else if (nm === 'pop' || nm === 'lidL' || nm === 'lidR') parts[nm] = n;
+            else if (nm === 'pop' || nm === 'lidL' || nm === 'lidR' || nm === 'visor') parts[nm] = n;
             else if (nm === 'spin') parts.spins.push(n);
             else if (nm === 'flap') parts.flaps.push({ n, sgn: n.position.x < 0 ? -1 : 1 });
             if (nm === 'flame' || nm === 'lights') parts.flicker.push(n);
@@ -271,13 +272,22 @@ export class View3D {
         const bg = hexColor(gs.def.theme.bg);
         if (VIEW3D.backdrop) {
             atmosphere(this.scenery, gs.stageId);
-            this.scrollWall = brickWall(this.scenery, gs.def.theme);
+            // Yakın tuğla duvar alttan yükselir, üstünde bölümün manzarası görünür.
+            const near = document.createElement('div');
+            near.className = 'wall';
+            this.scenery.prepend(near);
+            const wall = brickWall(near, gs.def.theme);
+            const view = vista(this.scenery, gs.stageId);
+            this.scrollWall = (x, y, px) => { view(x, y); wall(x, y, px); };
         }
+        // Kenar ışığı bölümün vurgu rengini alır (her bölüm kendi ışığıyla parlar).
+        const rim = this.lights?.[2];
+        if (rim) rim.diffuse = Color3.Lerp(new Color3(.47, .78, 1), Color3.FromHexString('#' + gs.def.theme.accent.toString(16).padStart(6, '0')), .45);
         this.scenery.className = VIEW3D.backdrop ? 'panorama ' + gs.stageId : '';
         this.scenery.style.setProperty('--sky', '#' + gs.def.theme.solid.toString(16).padStart(6, '0'));
         this.scenery.style.backgroundColor = '#' + gs.def.theme.bg.toString(16).padStart(6, '0');
         this.scene.fogMode = Scene.FOGMODE_LINEAR;
-        this.scene.fogColor = bg;
+        this.scene.fogColor = VIEW3D.backdrop ? Color3.FromHexString(horizon(gs.stageId)) : bg;
         this.scene.fogStart = this.dist + 2;
         this.scene.fogEnd = this.dist + 16;
     }
@@ -443,6 +453,14 @@ export class View3D {
             if (P.lidR) P.lidR.rotation.z = -1.85 * k;
             const pl = o.scene?.player;
             if (P.armF && pl) P.armF.rotation.z = Math.max(-.6, Math.min(.6, Math.atan2(o.y - pl.y, Math.abs(pl.x - o.x) + 1)));
+        }
+        if (P.visor) {
+            // Yürüyen: saklanınca kep büyüyüp gövdeyi örter.
+            const h = o.hide ?? 0, k = h * h * (3 - 2 * h);
+            P.visor.position.y = 7.2 - k * 10.2;
+            P.visor.scaling.set(1 + k * .7, 1 + k * 1.2, 1 + k * .7);
+            if (P.legL) P.legL.rotation.z *= 1 - k;
+            if (P.legR) P.legR.rotation.z *= 1 - k;
         }
         if (P.bounce || P.spring) {
             const up = o.guardRaised ?? (Number(o.frame?.name) === 1 || (o.body && !o.body.blocked?.down));

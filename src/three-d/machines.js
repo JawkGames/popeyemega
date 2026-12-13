@@ -75,8 +75,14 @@ function bot(n,kind,c) {
         rod(a,[0,0,0],[1,9,0],3,steel,metal);
         bomb(a,1,10,0,.7);
     } else {
-        rod(shell,[0,d*.33,0],[-2,d*.57,0],.9,hull,metal);
-        oval(shell,-2,d*.57,0,2,2,2,mint,lit);
+        // Denizci kepi: düşman saklanırken kepini gözüne kadar indirir (View3D, o.hide).
+        const cap=joint(shell,'visor',0,d*.36,0);
+        drum(cap,0,1.5,0,11,12.6,4,0xf4f7ff,undefined,0,16);
+        ring(cap,0,-.3,0,13.2,1.7,0xf4f7ff,undefined);
+        ring(cap,0,1.3,0,12,.75,hull,metal);
+        oval(cap,5.7,1.6,0,1.6,2.4,2.4,gold,metal,0,5);
+        rod(cap,[0,3.4,0],[-2,6.6,0],.9,hull,metal);
+        oval(cap,-2,6.6,0,2,2,2,mint,lit);
     }
 }
 

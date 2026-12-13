@@ -10,7 +10,7 @@ Oynanabilir sürüm için `play/` klasörünü bir statik HTTP sunucusunda aç.
 
 ## Bölüm rotaları
 
-Ana bölümlerde 42–47 ekran ve altışar kontrol noktası, Doktor’un kalesinde 59 ekran ve sekiz kontrol noktası var. Sayılara dikey geçişler ve boss odaları dahil. Sağ üstteki gösterge bulunduğun etabı ve kalan etap sayısını takip etmeni sağlar. Yeşil işaretleri geçince yeni bir kontrol noktası açılır. Canın kaldığı sürece son işaretten devam edersin. Tüm canlar bitince tekrar denemek bölümü baştan başlatır.
+Bölüm uzunlukları 1987 klasiğinin yürüme süresine göre ayarlandı: ana bölümlerde 11–17 ekran ve ikişer kontrol noktası, Doktor’un kalesinde 18 ekran ve üç kontrol noktası var. Ekran başına ortalama iki düşman düşer. Sayılara dikey geçişler ve boss odaları dahil. Sağ üstteki gösterge bulunduğun etabı ve kalan etap sayısını takip etmeni sağlar. Yeşil işaretleri geçince yeni bir kontrol noktası açılır. Canın kaldığı sürece son işaretten devam edersin. Tüm canlar bitince tekrar denemek bölümü baştan başlatır.
 
 `src/levels/` dosyalarında `sections` dizisi ilk etabın ve soldan sağa sıralanan her kontrol noktasının adını içerir. Haritadaki `null` alanlar oynanabilir ekran sayısına dahil edilmez.
 
@@ -46,6 +46,9 @@ Uygulama mağazası için Capacitor ya da Cordova ile `dist/` klasörünü sarma
   `workshop.js` birlikte hareket eden parçaları malzemeye göre birleştirir ve köşe renklerine gölge ekler.
 - `surfaces.js` bölüm temasına göre metal, buz, lav, kapı, platform ve blok dokularını oluşturur.
   `backdrop.js` kamerayla kayan tuğla duvarı ve farklı derinliklerdeki 3D sütunları oluşturur.
+  `vista.js` her bölüme özgü uzak manzarayı ve orta katmanı (vinçler, kayalıklar, trafo direkleri,
+  buzullar, yanardağ, cephanelik, laboratuvar tüpleri) bir kez boyar; üç katman ayrı hızlarda kayar.
+  Uzak sis bölümün ufuk rengini, kenar ışığı bölümün vurgu rengini alır.
   `effects.js` temas gölgelerini ve ışık efektlerini üretir.
 - `public/assets/world/` içindeki liman ve iki adet 2×2 manzara atlası yalnızca menü ve geçiş ekranlarında `src/ui/menu.css` üzerinden kullanılır.
   `public/assets/portraits/` içindeki WebP portreleri GLB aracıyla alınan PNG'lerden türetilir.
@@ -59,7 +62,7 @@ Kamera ve sahne ayarları `src/config/models3d.js` > `VIEW3D`:
 | `crewAngle` | Kabasakalların kameraya dönüşü |
 | `faceCamera` | Diğer modellerin kameraya ne kadar döndüğü (0 = tam yandan) |
 | `tileDepth` | Zemin bloklarının derinliği |
-| `backdrop` | Bölüme özgü tuğla duvarı, sütunları ve parçacıkları açar |
+| `backdrop` | Bölüme özgü manzarayı, tuğla duvarı, sütunları ve parçacıkları açar |
 | `detailTiles` | Ayrıntılı yüzeyler kullanır. Kapatınca eski PNG karolarını ve kutu dokularını kullanır |
 | `maxPixelRatio` | Telefonda performans için çözünürlük sınırı (1 = en hızlı) |
 
@@ -150,7 +153,7 @@ Hasar tablosu: `src/config/weapons.js` > `BOSS_DAMAGE`. Silah adı, renk ve ener
 | 2D görseller (karo, efekt, yedek) | `src/config/assets.js` |
 | Bölüm haritaları | `src/levels/*.js` (karakter tablosu `src/levels/legend.js`) |
 | Boss yapay zekası | `src/bosses/*.js` |
-| Düşmanlar | `src/entities/Enemy.js` |
+| Düşmanlar | `src/entities/Enemy.js` (ayar tablosu `B`) |
 | Silah davranışları | `src/weapons/PlayerWeapons.js` |
 
 ## Phaser kareleri ve yedek dokular
@@ -216,6 +219,14 @@ Karakterler (tam liste `src/levels/legend.js`):
 `B` kırılabilir blok, `R` taş, `I` buz kütlesi, `M` `V` hareketli platform, `Z` elektrik ışını, `F` ateş sütunu,
 `C` kontrol noktası, `D` boss kapısı, `P` oyuncu, `X` boss,
 `J` büyük kapı muhafızı, `w` `f` `t` `j` `b` `s` diğer düşmanlar, `h` `+` `e` `E` `1` toplanabilirler.
+
+Düşman davranışları (1987 kalıplarından uyarlandı, tasarımlar bizim):
+- `w` yürüyen: kepini indirip saklanır (mermi seker), yaklaşınca açılıp üçlü ateş eder, yürür, yeniden saklanır.
+- `f` uçan: süzülür, yaklaşınca oyuncunun o anki yerine dalar, sonra yükselir.
+- `t` kule: yaklaşınca açılır, iki üçlü atış yapar, kapanır (kapalıyken hasar almaz).
+- `j` zıplayan: kısa aralıklı sekmeler, her üçüncüsü yüksek. `J` kapı muhafızı iki alçak bir yüksek zıplar.
+- `b` bombacı: patlayınca dört parçaya ayrılan bomba atar. `s` testere: aynı sıraya gelince hızlanır.
+- Ekran dışına çıkan düşman kaybolur, doğduğu yer görüş alanına yeniden girince geri gelir (`J` hariç).
 
 Değiştirdikten sonra `npm run check-levels` çalıştır: satır uzunluğu, bilinmeyen karakter ve
 ulaşılamayan kapı gibi hataları gösterir. Çarpışma kutularını görmek için

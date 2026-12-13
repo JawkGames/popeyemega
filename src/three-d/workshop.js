@@ -6,11 +6,11 @@ import { Color3, DirectionalLight, HemisphericLight, Matrix, Mesh, Quaternion,
 export function studio(scene) {
     const sky = new HemisphericLight('sky', new Vector3(0, 1, -0.25), scene);
     sky.diffuse = new Color3(.92, .95, 1);
-    sky.groundColor = new Color3(.45, .46, .66);
-    sky.intensity = .64;
+    sky.groundColor = new Color3(.52, .48, .7);
+    sky.intensity = .72;
     const sun = new DirectionalLight('sun', new Vector3(-.83, -1, .24), scene);
     sun.diffuse = new Color3(1, .87, .72);
-    sun.intensity = .74;
+    sun.intensity = .8;
     const rim = new DirectionalLight('rim', new Vector3(.65, -.22, -1), scene);
     rim.diffuse = new Color3(.47, .78, 1);
     rim.intensity = 1.17;
@@ -41,6 +41,14 @@ function surface(type) {
         f.leftColor = new Color3(.29, .5, .76);
         f.rightColor = Color3.Black();
         f.power = 3.5;
+    }
+    // Boyalı yüzeylerde yumuşak kenar ışığı: 2018 tarzı çizgi film hacmi.
+    if (type === 'paint') {
+        const f = m.emissiveFresnelParameters = new FresnelParameters();
+        f.leftColor = new Color3(.2, .24, .3);
+        f.rightColor = Color3.Black();
+        f.power = 2.6;
+        f.bias = .05;
     }
     if (type === 'glass') m.alpha = .26;
     if (type === 'light') {

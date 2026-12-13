@@ -251,7 +251,14 @@ Harf: bölüm haritasında (`src/levels/*.js`) düşmanı yerleştiren karakter 
   iki yürüyen güverteli yeraltı uçurumu, merdivenle çıkış, kaya rafları). `r23`'ten sonra **Heyelan**
   (`v01`-`v06`: yanıp sönen bloklarla yamaç, iki asansör, diken üstünde sütun atlama, iki kat tek yönlü raf,
   silahlı güverte + düşen kaya, alçak ve yüksek tavanlı sarkıt mağarası).
-- **Elektrik:** Yapılacak (18 ekran).
+- **Elektrik:** Yapıldı. 18 → 35 ekran. `r07`'den sonra **Santral** (`a01`-`a08`: tavan altında sırayla yanan
+  ışın kapıları ve aralarda bekleme cepleri, ters akan bantta iki ışın, asansörle diken çukurundan yüksek rafa,
+  yanıp sönen bloklarla diken üstünde kemer, alçaktan yükseğe iki yürüyen güverte, düşen platform zinciri,
+  silahlı güverteyle kalkanlının rafına, merdivenle kablo kulesinin üst yoluna ve yolu kesen ışın).
+  `r18b`'den sonra **Yüksek gerilim** (`b01`-`b09`: raflardan ışınlı üst yola, kuyu ağzından alt satırdaki kablo
+  dehlizine iniş ve gerçek çukurlar (solda ödül), ışının içinden geçen yürüyen güverte, iki asansör arası dar raf,
+  yanıp sönen bloklar ve merdivenle geri çıkış, merdiven başında ışın, düşen platformlarla iniş, ileri iten bantta
+  ışın cepleri).
 - **Buz:** Yapılacak (14 ekran).
 - **Ateş:** Yapılacak (14 ekran).
 - **Bomba:** Yapılacak (12 ekran).

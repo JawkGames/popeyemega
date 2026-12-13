@@ -30,7 +30,7 @@ Kod düzeni, derleme ve gönderme adımları için `CLAUDE.md` dosyasına bak.
 3. **Her bölümün kendi düşman çeşidi:** aynı düşman türü her bölümde **aynı mantıkla** çalışır ama
    **görseli ve attığı şey o bölüme özgü** olur (Kesici'de bıçak, Taş'ta kazma, Buz'da buz parçası,
    Ateş'te ateş topu, Elektrik'te kıvılcım, Bomba'da bomba). Renk vurgusu bölüm temasından gelir.
-   Kod tarafında bu `src/entities/Enemy.js` > `stageVariant()` ile yapılır (aşağıya bak).
+   Kod tarafında bu `src/entities/Enemy.js` > `STAGE_LOOK` tablosu ile yapılır (aşağıya bak).
 4. **Kamera:** sabit açıyla bakar, Temel Reis'i yukarı aşağı ve sağa sola takip eder
    (`src/three-d/View3D.js`, `src/config/models3d.js` > `VIEW3D`). Arka plan kamera ile kaymaz.
 5. **Buzda kayma:** yön tuşu bırakılınca Temel Reis kaymaya devam eder ama **ayakları durur**;
@@ -83,7 +83,8 @@ Harf: bölüm haritasında (`src/levels/*.js`) düşmanı yerleştiren karakter 
 - **Fikir:** Oyuncu yaklaşınca zeminden (ya da tavandan, baş aşağı) çıkar, ateş eder, geri girer.
 
 ### 6. Kapağını açıp dört yöne mermi atan düşman
-- **Durum:** Yapılacak
+- **Durum:** Yapıldı
+- **Nasıl/nerede:** `k` harfi, `Enemy.js` > `Hatch` (ayarlar `B.hatch`), model `enemy_hatch` (`machines.js` > `hatchPod`). Oyuncu yaklaşınca kapak açılır (`open` 0→1), açıldığı an 8 yöne bölüm mermisi saçar (kavisli bölümlerde düz `enemy_bullet`), `open < 0.8` iken zırhlı.
 - **Fikir:** Kapalıyken zırhlı (vurulmaz). Kapağını açınca 4 yöne (+ çaprazlar) mermi saçar,
   açıkken vurulur. Referans: yerde duran mavi kapaklı robot, etrafta 8 mermi.
 
@@ -92,7 +93,8 @@ Harf: bölüm haritasında (`src/levels/*.js`) düşmanı yerleştiren karakter 
 - **Fikir:** Ekstra can (`1`, `pickup_1up`) Temel Reis'in yüzü olan bir madalyon olsun.
 
 ### 8. Kalkanlı adam
-- **Durum:** Yapılacak
+- **Durum:** Yapıldı
+- **Nasıl/nerede:** `g` harfi, `Enemy.js` > `Shielder` (`B.shielder`), model `enemy_shielder` (`shieldBot`). Kalkan inikken önden gelen mermi seker (arkadan vurulur); oyuncu yaklaşınca kalkanı başının üstüne kaldırır (`open`=1, vurulur) ve `throwStage()` ile bölüme özgü şeyi iki kez atar.
 - **Fikir:** Kalkanını önünde tutarken önden vurulmaz (mermi seker). Saldırırken kalkanı kaldırır,
   o an vurulur. Referans: yeşil kalkanlı asker (Sniper Joe tarzı).
 
@@ -117,25 +119,30 @@ Harf: bölüm haritasında (`src/levels/*.js`) düşmanı yerleştiren karakter 
   Referans: kayalı arka planda yeşil pervaneli kafalar.
 
 ### 12. Kalkanlı, kazma atan adam
-- **Durum:** Yapılacak
+- **Durum:** Yapıldı
+- **Nasıl/nerede:** Taş bölümünde `g` kalkanlı adam kavisli `pickaxe` (kazma, yeni model) fırlatır (`STAGE_LOOK.tas`, `arc: true`). Diğer bölümler: Buz'da buz parçası, Ateş'te ateş topu, Elektrik'te şimşek, Bomba'da bomba (`lobBomb`), Doktor'da düz mermi.
 - **Fikir:** 8. maddenin Taş bölümü çeşidi: kalkanını tutar, kaldırınca kavisli kazma fırlatır.
   (Kural 3: aynı mantık, bölüme özgü görsel ve mermi.)
 
 ### 13. Kesici bölümü için bıçak atan otomat
-- **Durum:** Yapılacak
+- **Durum:** Yapıldı
+- **Nasıl/nerede:** Kesici bölümünde `g` kalkanlı adam dönen bıçak (`cutter`) atar (`STAGE_LOOK.kesici`). Ayrı bir otomat modeli yapılmadı; aynı mantık, bölüm rengi ve mermisi.
 - **Fikir:** 8. maddenin Kesici bölümü çeşidi: bıçak fırlatan otomat.
 
 ### 14. Göz açıkken yürüyen, kapalıyken duran ve vurulmayan düşman
-- **Durum:** Yapılacak
+- **Durum:** Yapıldı
+- **Nasıl/nerede:** `o` harfi, `Enemy.js` > `EyeBot` (`B.eye`), model `enemy_eye`. Göz kapağı `drv_open_py_8.5` ile yukarı kayar; açıkken yürür (uçurumda döner) ve vurulur, kapalıyken durur ve zırhlı.
 - **Fikir:** Gözünü açınca sağa sola yürür ve vurulur; gözünü kapatınca durur, zırhlıdır.
 
 ### 15. Havada uçarak geçen, saldırırken kapağını açan düşman
-- **Durum:** Yapılacak
+- **Durum:** Yapıldı
+- **Nasıl/nerede:** `u` harfi, `Enemy.js` > `Clam` (mod `h`, `B.clamH`), model `enemy_clam`. Yatay uçar, kapalıyken zırhlı; oyuncunun üstüne gelince yavaşlar, kabuğunu açar, 3'lü atar (o an vurulur), kapanıp devam eder; oyuncuyu 7 karo geçince geri döner.
 - **Fikir:** Havada yatay geçer. Kapağı kapalıyken vurulmaz; saldırmak için kapağını açar ve
   o an vurulur.
 
 ### 16. Yukarı aşağı uçan, açılıp vurup saklanan düşman
-- **Durum:** Yapılacak
+- **Durum:** Yapıldı
+- **Nasıl/nerede:** `y` harfi, `Enemy.js` > `Clam` (mod `v`, `B.clamV`), aynı `enemy_clam` modeli. Dikey sinüsle gidip gelir; oyuncu yakınken açılıp nişanlı atar, sonra kapanır. Sadece açıkken vurulur.
 - **Fikir:** Dikey gidip gelir; açılıp ateş eder, kapanıp saklanır. Sadece açıkken vurulur.
   Referans: yeşil kapaklı uçan robot, dikey koridorda.
 
@@ -174,9 +181,16 @@ Harf: bölüm haritasında (`src/levels/*.js`) düşmanı yerleştiren karakter 
   `node tools/export-models.mjs --png <anahtar>` ile GLB ve önizlemeyi üret, README tablosuna ekle.
 - **Hareketli parçalar:** model içinde adı `drv_<özellik>_<kanal>_<miktar>` olan bir `joint`,
   oyundaki nesnenin o özelliğine (0..1) göre otomatik hareket eder (`View3D.animate`).
-  Kanallar: `rz` (z ekseninde döner, radyan), `ry`, `px`, `py` (konum kayar), `sy` (dikey ölçek).
+  Kanallar: `rz` (z ekseninde döner, radyan), `ry`, `px`, `py` (konum kayar), `sy` (dikey ölçek,
+  özellik 0 iken `miktar` katı), `sa` (her yönde ölçek, aynı şekilde). Özellik yoksa 1 sayılır.
   Örnek: `joint(n,'drv_open_rz_1.6',...)` → `enemy.open` 0 iken kapalı, 1 iken 1.6 radyan açık.
-- **Bölüme özgü görünüm:** `Enemy.stageVariant()` bölüm id'sine göre mermi anahtarını ve
-  `stageTint` rengini verir; modeldeki `paint` adlı joint altındaki parçalar bu renge boyanır.
+- **Bölüme özgü görünüm:** `Enemy.js` > `STAGE_LOOK` her bölüm için renk (`tint`) ve atılacak
+  şeyi (`shot`, `spin`, kavisli için `arc`) tutar. Her düşman `setup()`ta `this.look` ve
+  `this.stageTint` alır. `throwStage()` bölüm şeyini oyuncuya atar, `straightShot()` düz atar.
+  Modelde adı `stage` olan joint'in altındaki parçalar bölüm rengine boyanır (`View3D.paintStage`);
+  bu parçaları beyaz (`0xf2f4f8`) ve `paint` ya da metal türünde yap, `lit` tür boyanmaz.
+- **Kapak döngüsü:** `Enemy.hatchCycle(time, C)` kapalı → açılıyor → açık → kapanıyor sırasını
+  `this.open` (0..1) olarak sürer, açık evreye girince `onOpen()` çağırır. `C` içinde
+  `closed, opening, open, closing` (ms) olmalı.
 - **Görsel kontrol:** bulut ortamında WebGL yok; oyunu tarayıcıda göremiyorsan modelleri
   `tools/export-models.mjs --png` önizlemesiyle kontrol et.

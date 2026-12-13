@@ -38,6 +38,10 @@ export const ASSETS = {
     enemy_turret:  { url: 'assets/sprites/enemy_turret.png', shape: 'rect', w: 28, h: 22, color: 0x2fa84f, frames: 2, fps: 6 },
     enemy_jumper:  { url: 'assets/sprites/enemy_jumper.png', shape: 'rect', w: 24, h: 24, color: 0xffa23a, face: true, frames: 2, fps: 6 },
     enemy_bomber:  { url: 'assets/sprites/enemy_bomber.png', shape: 'rect', w: 26, h: 28, color: 0x707088, face: true, frames: 2, fps: 6 },
+    enemy_hatch:   { url: null, shape: 'rect', w: 28, h: 22, color: 0x2a6fd0 },
+    enemy_clam:    { url: null, shape: 'diamond', w: 24, h: 20, color: 0x8aa0c8 },
+    enemy_shielder:{ url: null, shape: 'rect', w: 24, h: 30, color: 0x3a5a90, face: true },
+    enemy_eye:     { url: null, shape: 'circle', w: 24, h: 24, color: 0x2fc0ff, face: true },
     saw:           { url: 'assets/sprites/saw.png', shape: 'circle', w: 30, h: 30, color: 0xd0d0d8, frames: 4, fps: 16 },
 
     // --- Mermiler / efektler ------------------------------------------
@@ -45,6 +49,7 @@ export const ASSETS = {
     enemy_bullet:  { url: 'assets/sprites/enemy_bullet.png', shape: 'circle', w: 9,  h: 9,  color: 0xff6060 },
     cutter:        { url: 'assets/sprites/cutter.png', shape: 'tri',    w: 20, h: 20, color: 0xe8eef8, frames: 4, fps: 16 },
     rock:          { url: 'assets/sprites/rock.png', shape: 'rect',   w: 32, h: 32, color: 0x9a6b3c },
+    pickaxe:       { url: null, shape: 'tri',    w: 18, h: 18, color: 0xb0b8c8 },
     rock_frag:     { url: 'assets/sprites/rock_frag.png', shape: 'rect',   w: 12, h: 12, color: 0x9a6b3c },
     bolt:          { url: 'assets/sprites/bolt.png', shape: 'diamond', w: 26, h: 12, color: 0xfff35c, frames: 2, fps: 12 },
     ice_shard:     { url: 'assets/sprites/ice_shard.png', shape: 'diamond', w: 20, h: 12, color: 0xc8f4ff },

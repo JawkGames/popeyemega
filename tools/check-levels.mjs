@@ -7,7 +7,7 @@ import { LEVELS } from '../src/levels/index.js';
 import { parseLevel } from '../src/systems/LevelBuilder.js';
 import { SCREEN_COLS, SCREEN_ROWS } from '../src/config/game.js';
 
-const KNOWN = new Set('.#=<>-H^~BRIMVZFCDPXwfjJtbshe+E1'.split(''));
+const KNOWN = new Set('.#=<>-H^~BRIMVZFCDPXwfjJtbshe+E1kyugo'.split(''));
 let failed = false;
 
 for (const [id, def] of Object.entries(LEVELS)) {

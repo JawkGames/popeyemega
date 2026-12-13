@@ -1,5 +1,5 @@
 // =====================================================================
-//  DÜŞMANLAR — ortak taban sınıf + 6 tür.
+//  DÜŞMANLAR — ortak taban sınıf + türler (yeni türler: ROADMAP.md).
 //  Yeni düşman eklemek: Enemy'den türet, think() yaz, ENEMY_TYPES'a ekle,
 //  levels/legend.js'de bir harf ver.
 //  Davranışlar 1987 klasiğinin bölüm içi düşman kalıplarından uyarlandı (tasarımlar bizim):
@@ -25,7 +25,30 @@ export const B = {
     jumper:  { hp: 1, wait: 260, vx: 105, low: -300, high: -500 },
     guard:   { wait: 720, vx: 95, low: -360, high: -560 },
     bomber:  { hp: 3, range: 10 * TILE, first: 900, every: 2100, shards: 4 },
-    saw:     { slow: 55, fast: 175, row: 22 }
+    saw:     { slow: 55, fast: 175, row: 22 },
+    // ROADMAP 6: kapağını açıp 8 yöne saçan
+    hatch:   { hp: 3, see: 7 * TILE, closed: 1500, opening: 220, open: 900, closing: 220, shot: 150 },
+    // ROADMAP 16 (dikey) ve 15 (yatay geçen): kapaklı uçanlar
+    clamV:   { hp: 2, see: 7 * TILE, amp: 2.5 * TILE, period: 2600, closed: 1300, opening: 200, open: 750, closing: 200, shot: 170 },
+    clamH:   { hp: 2, speed: 80, attack: 3 * TILE, turn: 7 * TILE, open: 800, shot: 170 },
+    // ROADMAP 8/12/13: kalkanlı adam (bölüme göre bıçak, kazma, buz, ateş...)
+    shielder:{ hp: 4, see: 8 * TILE, guard: 1500, windup: 260, attack: 1100, throws: 2, gap: 420, shot: 190 },
+    // ROADMAP 14: göz açıkken yürür
+    eye:     { hp: 3, closed: 1400, opening: 200, open: 1900, closing: 200, walk: 70 }
+};
+
+/**
+ * Bölüme özgü görünüm (ROADMAP kural 3): aynı mantık, bölüme göre renk ve atılan şey.
+ * tint: modeldeki 'paint' parçalarının rengi. shot: atılan mermi. arc: kavisli atılır.
+ */
+export const STAGE_LOOK = {
+    kesici:   { tint: 0xd6dee8, shot: 'cutter',      spin: 900 },
+    tas:      { tint: 0xc0844c, shot: 'pickaxe',     spin: 720, arc: true },
+    elektrik: { tint: 0xffd23a, shot: 'bolt' },
+    buz:      { tint: 0x9fe6ff, shot: 'ice_shard' },
+    ates:     { tint: 0xff6a2a, shot: 'fireball' },
+    bomba:    { tint: 0x8a8a9c, shot: 'bomb',        spin: 360, arc: true },
+    doktor:   { tint: 0xb070ff, shot: 'enemy_bullet' }
 };
 
 export class Enemy extends Phaser.Physics.Arcade.Sprite {
@@ -48,6 +71,8 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
         this.body.setAllowGravity(this.cfg.gravity !== false);
         if (this.cfg.gravity !== false) this.body.setMaxVelocityY(640);
         this.setDepth(9);
+        this.look = STAGE_LOOK[this.scene.stageId] || STAGE_LOOK.doktor;
+        this.stageTint = this.look.tint;
         this.onSetup?.();
         return this;
     }
@@ -131,6 +156,50 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
         return spawnShot(this.scene, this.scene.enemyShots, this.x, this.y, key, {
             owner: 'enemy', damage: opts.damage ?? 2, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, ...opts
         });
+    }
+
+    /** Bölüme özgü şeyi oyuncuya at (STAGE_LOOK). Kavisli olanlar oyuncunun yerine düşer. */
+    throwStage(speed = 190, ox = 12, oy = -6) {
+        const L = this.look, sx = this.x + this.facing * ox, sy = this.y + oy;
+        const pl = this.player;
+        if (L.shot === 'bomb') {
+            return this.scene.attacks.lobBomb(this, pl.x, { damage: 3, radius: 34, flight: 0.8, shards: 0 });
+        }
+        if (L.arc) {
+            const t = 0.8, g = 700;
+            const vx = Phaser.Math.Clamp((pl.x - sx) / t, -230, 230);
+            const vy = Phaser.Math.Clamp((pl.y - sy) / t - g * t / 2, -420, 60);
+            return spawnShot(this.scene, this.scene.enemyShots, sx, sy, L.shot, {
+                owner: 'enemy', damage: 3, vx, vy, gravity: g, spin: (L.spin || 0) * this.facing
+            });
+        }
+        const a = Math.atan2(pl.y - sy, pl.x - sx);
+        return spawnShot(this.scene, this.scene.enemyShots, sx, sy, L.shot, {
+            owner: 'enemy', damage: 3, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, spin: (L.spin || 0) * this.facing
+        });
+    }
+
+    /** Düz giden bölüm mermisi (kavisli olanların yerine düz mermi). */
+    straightShot(angle, speed, x = this.x, y = this.y) {
+        const key = this.look.arc ? 'enemy_bullet' : this.look.shot;
+        return spawnShot(this.scene, this.scene.enemyShots, x, y, key, {
+            owner: 'enemy', damage: 2, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, spin: this.look.spin || 0
+        });
+    }
+
+    /**
+     * Kapalı → açılıyor → açık → kapanıyor döngüsü. this.open 0..1 (3D kapaklar bunu izler).
+     * Açık evreye girildiği an onOpen() çağrılır. Döngü bitince false döner.
+     */
+    hatchCycle(time, C, start = 0) {
+        const t = time - this.cycle0 + start;
+        const a = C.closed, b = a + C.opening, c = b + C.open, d = c + C.closing;
+        if (t < a) this.open = 0;
+        else if (t < b) this.open = (t - a) / C.opening;
+        else if (t < c) { this.open = 1; if (!this.opened) { this.opened = true; this.onOpen?.(time); } }
+        else if (t < d) this.open = 1 - (t - c) / C.closing;
+        else { this.open = 0; this.opened = false; return false; }
+        return true;
     }
 }
 
@@ -358,7 +427,129 @@ class Saw extends Enemy {
     freeze() { /* testere donmaz */ }
 }
 
+// ---------------------------------------------------------------------
+//  YENİ DÜŞMANLAR (ROADMAP.md maddeleri)
+// ---------------------------------------------------------------------
+
+class Hatch extends Enemy {
+    // ROADMAP 6: yerde duran kapaklı robot. Kapalıyken zırhlı; oyuncu yaklaşınca kapağını
+    // açar, 8 yöne mermi saçar, açıkken vurulur, sonra kapanır.
+    constructor(s, x, y) { super(s, x, y, 'enemy_hatch', { hp: B.hatch.hp, contact: 3 }); }
+    onSetup() { this.open = 0; this.cycle0 = -1; this.body.setImmovable(true); }
+    isShielded() { return this.open < 0.8; }
+    onOpen() {
+        for (let i = 0; i < 8; i++) this.straightShot(i * Math.PI / 4, B.hatch.shot, this.x, this.y - 4);
+       
+    }
+    think(time) {
+        this.body.setVelocityX(0);
+        const near = Math.abs(this.player.x - this.x) < B.hatch.see && Math.abs(this.player.y - this.y) < 5 * TILE;
+        if (this.cycle0 < 0) { if (!near) return; this.cycle0 = time - B.hatch.closed * 0.6; }
+        if (!this.hatchCycle(time, B.hatch)) this.cycle0 = near ? time : -1;
+    }
+}
+
+class Clam extends Enemy {
+    // ROADMAP 16 (mode 'v'): yukarı aşağı uçar; açılıp oyuncuya atar, kapanıp saklanır.
+    // ROADMAP 15 (mode 'h'): havada yatay geçer; kapalıyken vurulmaz, oyuncunun üstüne
+    // gelince kapağını açıp saldırır, o an vurulur, sonra kapatıp yoluna devam eder.
+    constructor(s, x, y, mode) {
+        super(s, x, y, 'enemy_clam', { hp: mode === 'v' ? B.clamV.hp : B.clamH.hp, contact: 3, gravity: false });
+        this.mode = mode;
+    }
+    onSetup() {
+        this.open = 0; this.cycle0 = -1; this.baseY = this.y; this.born = this.scene.time.now;
+        if (this.mode === 'h') { this.facePlayer(); this.attacked = false; }
+    }
+    isShielded() { return this.open < 0.8; }
+    onOpen() {
+        const a = Math.atan2(this.player.y - this.y, this.player.x - this.x);
+        this.straightShot(a, this.mode === 'v' ? B.clamV.shot : B.clamH.shot);
+        if (this.mode === 'h') { this.straightShot(a - 0.35, B.clamH.shot); this.straightShot(a + 0.35, B.clamH.shot); }
+       
+    }
+    think(time) {
+        const pl = this.player, dx = pl.x - this.x;
+        if (this.mode === 'v') {
+            const C = B.clamV;
+            const ty = this.baseY + Math.sin((time - this.born) * Math.PI * 2 / C.period) * C.amp;
+            this.body.setVelocity(0, (ty - this.y) * 6);
+            this.facePlayer();
+            const near = Math.abs(dx) < C.see;
+            if (this.cycle0 < 0) { if (!near) return; this.cycle0 = time; }
+            if (!this.hatchCycle(time, C)) this.cycle0 = near ? time : -1;
+            return;
+        }
+        const C = B.clamH;
+        const vy = (this.baseY + Math.sin(time / 300) * 6 - this.y) * 4;
+        if (this.cycle0 >= 0) {
+            // saldırı: yavaşlar, açılır, atar, kapanır
+            this.body.setVelocity(this.facing * C.speed * 0.3, vy);
+            if (!this.hatchCycle(time, { closed: 0, opening: 180, open: C.open, closing: 180 })) this.cycle0 = -1;
+            return;
+        }
+        this.body.setVelocity(this.facing * C.speed, vy);
+        if (!this.attacked && Math.abs(dx) < C.attack) { this.attacked = true; this.cycle0 = time; }
+        // oyuncuyu epey geçince geri döner ve yeniden saldırır
+        if (dx * this.facing < -C.turn || this.body.blocked.left || this.body.blocked.right) { this.face(-this.facing); this.attacked = false; }
+    }
+}
+
+class Shielder extends Enemy {
+    // ROADMAP 8, 12, 13: kalkanlı adam. Kalkan önündeyken önden gelen mermi seker.
+    // Saldırmak için kalkanı kaldırır (o an vurulur) ve bölüme özgü şeyi atar:
+    // Kesici'de bıçak, Taş'ta kavisli kazma, Buz'da buz parçası, Ateş'te ateş topu...
+    constructor(s, x, y) { super(s, x, y, 'enemy_shielder', { hp: B.shielder.hp, contact: 3 }); }
+    onSetup() { this.open = 0; this.state = 'guard'; this.until = 0; }
+    hurt(dmg, shot) {
+        if (shot && this.open < 0.5 && !(this.cfg.weak && shot.weapon === this.cfg.weak)) {
+            const sx = shot.body?.center.x ?? shot.x;
+            if ((sx - this.x) * this.facing > 0) { Sfx.play('deflect'); return 'deflect'; }
+        }
+        return super.hurt(dmg, shot);
+    }
+    think(time, delta) {
+        const C = B.shielder, dt = delta / 1000;
+        this.body.setVelocityX(0);
+        const pl = this.player;
+        const near = Math.abs(pl.x - this.x) < C.see && Math.abs(pl.y - this.y) < 5 * TILE;
+        if (this.state === 'guard') {
+            this.facePlayer();
+            this.open = Math.max(0, this.open - dt * 6);
+            if (near && time > this.until) {
+                this.state = 'attack'; this.until = time + C.attack;
+                this.throwAt = time + C.windup; this.throws = C.throws;
+            }
+            return;
+        }
+        this.open = Math.min(1, this.open + dt * 7);
+        if (this.throws > 0 && time > this.throwAt) { this.throwStage(C.shot, 14, -10); this.throws--; this.throwAt = time + C.gap; }
+        if (time > this.until) { this.state = 'guard'; this.until = time + C.guard; }
+    }
+}
+
+class EyeBot extends Enemy {
+    // ROADMAP 14: gözü açıkken sağa sola yürür ve vurulur; gözünü kapatınca durur, zırhlıdır.
+    constructor(s, x, y) { super(s, x, y, 'enemy_eye', { hp: B.eye.hp, contact: 3 }); }
+    onSetup() { this.open = 0; this.cycle0 = -1; }
+    isShielded() { return this.open < 0.6; }
+    onOpen() { this.facePlayer(); }
+    think(time) {
+        const C = B.eye;
+        if (this.cycle0 < 0) this.cycle0 = time - C.closed * 0.5;
+        if (!this.hatchCycle(time, C)) this.cycle0 = time;
+        const walking = this.open >= 1;
+        if (walking && this.onGround && this.blockedAhead()) this.face(-this.facing);
+        this.body.setVelocityX(walking ? this.facing * C.walk : 0);
+    }
+}
+
 /** Ekrandan çıkınca yeniden doğmayan düşmanlar. */
 export const NO_RESPAWN = new Set(['guard']);
 
-export const ENEMY_TYPES = { walker: Walker, flyer: Flyer, turret: Turret, jumper: Jumper, guard: GateGuard, bomber: Bomber, saw: Saw };
+export const ENEMY_TYPES = {
+    walker: Walker, flyer: Flyer, turret: Turret, jumper: Jumper, guard: GateGuard, bomber: Bomber, saw: Saw,
+    hatch: Hatch, clamV: class extends Clam { constructor(s, x, y) { super(s, x, y, 'v'); } },
+    clamH: class extends Clam { constructor(s, x, y) { super(s, x, y, 'h'); } },
+    shielder: Shielder, eye: EyeBot
+};

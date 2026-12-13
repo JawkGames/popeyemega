@@ -160,11 +160,104 @@ function pulse(n,c) {
     oval(n,0,0,0,8,8,8,c,lit,0,5);
     oval(n,1,0,-1.67,5.76,5.76,5.76,0xffffff,lit,0,5);
 }
+
+// ---------------------------------------------------------------------
+//  Yeni düşmanlar (ROADMAP.md). 'drv_<özellik>_<kanal>_<miktar>' adlı eklemleri
+//  View3D düşmanın 0..1 özelliğiyle (open) sürer. 'stage' eklemi altındaki
+//  parçalar bölüm rengine boyanır (Enemy STAGE_LOOK.tint), o yüzden beyaz yapılır.
+// ---------------------------------------------------------------------
+const white=0xf2f4f8;
+function hatchPod(n) {
+    // Yerde duran kapaklı robot (ROADMAP 6). Kapak arkadan menteşeli, açılınca içerdeki göz görünür.
+    drum(n,0,-7,0,26,30,8,hull,metal,0,16);
+    ring(n,0,-3.2,0,25,1.1,gold,metal);
+    rivets(n,13.2,-7,12);
+    drum(n,0,-1,0,18,22,5,black,metal,0,16);
+    const core=joint(n,'core',0,1,0);
+    oval(core,0,0,0,15,11,15,0x1b2a44,metal,0,8);
+    lens(core,6,1,-1,7,0xff3d2a);
+    for(let j=0;j<8;j++) { const a=j*PI/4; block(core,Math.cos(a)*7.4,Math.sin(a)*0+.5,Math.sin(a)*7.4,2,2,2,mint,lit); }
+    const lid=joint(n,'drv_open_rz_1.25',-12,1,0);
+    oval(lid,12,0,0,25,12,25,steel,metal,0,10);
+    const st=joint(lid,'stage',12,0,0);
+    ring(st,0,1.6,0,23.5,1.5,white,metal);
+    oval(st,0,5.2,0,9,3.6,9,white,'paint',0,8);
+    drum(lid,1.3,0,0,3,3,24,gold,metal,roll(PI/2),8);
+}
+function clam(n) {
+    // Kapaklı uçan (ROADMAP 15/16): iki yarım kabuk, arkadan menteşeli; kapalıyken göz görünmez.
+    const top=joint(n,'drv_open_rz_0.85',-9,0,0);
+    oval(top,9,1.5,0,22,9,18,steel,metal,0,10);
+    const st=joint(top,'stage',9,1.5,0);
+    for(const k of [-1,1]) rod(st,[-6,4.2,k*4],[7,3.2,k*3],1.6,white,'paint');
+    const bot=joint(n,'drv_open_rz_-0.55',-9,0,0);
+    oval(bot,9,-1.5,0,22,9,18,hull,metal,0,10);
+    ring(bot,9,-1.2,0,20,.9,gold,metal,roll(0,0,0));
+    oval(n,1,0,0,13,9,12,0x0c1630,metal,0,8);
+    lens(n,5,0,-1,7,0xffd21f);
+    drum(n,-10,0,0,5,7,6,black,metal,PI/2,10);
+    drum(joint(n,'flame',-14,0,0),0,0,0,0,5,6,0x63f5ff,lit,PI/2,8);
+}
+function shieldBot(n) {
+    // Kalkanlı adam (ROADMAP 8/12/13): kalkan önde; saldırırken kalkanı kaldırıp atar.
+    const body=joint(n,'chest',0,0,0);
+    drum(body,0,-1,0,13,16,13,hull,metal,0,12);
+    ring(body,0,-6.8,0,15.5,1,gold,metal);
+    const head=joint(body,'head',0,9,0);
+    oval(head,0,0,0,13,11,13,steel,metal,0,10);
+    block(head,4.5,0,0,4,4,10,0x0c1630,metal);
+    block(head,6.6,0,0,.6,2,8.5,0xff3d2a,lit);
+    const helm=joint(head,'stage',0,3,0);
+    oval(helm,0,0,0,14,7,14,white,'paint',0,10);
+    block(helm,0,4,0,2.2,4,10,white,'paint');
+    for(const i of [-1,1]) {
+        const leg=joint(n,i>0?'legL':'legR',0,-9,i*4);
+        drum(leg,0,-2,0,4,4,5,steel,metal);
+        block(leg,1.5,-5.5,0,8,3,5,hull,metal);
+    }
+    // Atan kol: arkada, saldırırken yukarı kalkar
+    const arm=joint(body,'drv_open_rz_2.3',-1,4,-7);
+    rod(arm,[0,0,0],[0,-8,0],3.4,steel,metal);
+    oval(arm,0,-9,0,4.6,4.6,4.6,hull,metal,0,6);
+    // Kalkan: önde, saldırırken yukarı ve geri döner (o an vurulur)
+    const sh=joint(body,'drv_open_rz_1.9',3,4,4);
+    const plate=joint(sh,'plate',0,0,0);
+    block(plate,7,-5,0,3,20,14,steel,metal);
+    block(plate,8.7,-5,0,.8,17,11.5,hull,metal);
+    const em=joint(plate,'stage',9.4,-5,0);
+    oval(em,0,0,0,1.4,8,8,white,'paint',0,8);
+    ring(plate,8.9,-5,0,12,.8,gold,metal,roll(0,0,PI/2));
+}
+function eyeBot(n) {
+    // Göz robotu (ROADMAP 14): gözü açıkken yürür ve vurulur, kapalıyken zırhlı ve durur.
+    oval(n,0,1,0,22,20,20,hull,metal,0,10);
+    ring(n,0,-4,0,21,1,gold,metal);
+    oval(n,7.6,2,-1,8,11,11,0xffffff,'paint',0,10);
+    lens(n,10.4,2,-1,5.2,0x17d1ff);
+    const lid=joint(n,'drv_open_py_8.5',0,0,0);
+    oval(lid,8.2,2.4,-1,9.6,13,13.5,steel,metal,0,10);
+    const st=joint(lid,'stage',8.2,2.4,-1);
+    ring(st,1.4,0,0,12,1.3,white,'paint',roll(0,0,PI/2));
+    const ant=joint(n,'stage',0,12,0);
+    rod(ant,[0,-2,0],[-2,5,0],1.3,white,'paint');
+    oval(n,-2,17,0,3,3,3,mint,lit,0,5);
+    for(const i of [-1,1]) {
+        const foot=joint(n,i>0?'legL':'legR',0,-8,i*5);
+        drum(foot,0,-1,0,4,4,3,steel,metal);
+        oval(foot,1.5,-3.5,0,9,4,6,hull,metal,0,6);
+    }
+}
+function pickaxe(n) {
+    rod(n,[0,-8,0],[0,7,0],2.4,0x8c5a2b);
+    arc(n,[[-8,3,0],[-3,7,0],[0,7.6,0],[3,7,0],[8,3,0]],2.6,steel,metal);
+    block(n,0,7.2,0,4,3.2,3.2,hull,metal);
+}
 export const machines = {
     boss_doktor1:n=>doctor(n,true), boss_doktor2:n=>doctor(n,false),
     enemy_walker:n=>bot(n,'walker',0xfe3534), enemy_flyer:n=>bot(n,'flyer',0xc1419e),
     enemy_turret:n=>bot(n,'turret',0x11c684), enemy_jumper:n=>bot(n,'jumper',gold),
     enemy_bomber:n=>bot(n,'bomber',0x50648c),
+    enemy_hatch:hatchPod, enemy_clam:clam, enemy_shielder:shieldBot, enemy_eye:eyeBot, pickaxe,
     saw:n=>blade(n,0,0,0,28), cutter:n=>blade(n,0,0,0,18),
     bomb, bullet:n=>pulse(n,0x37edff), enemy_bullet:n=>pulse(n,0xff2643),
     rock:n=>stone(n,29), rock_frag:n=>stone(n,11),

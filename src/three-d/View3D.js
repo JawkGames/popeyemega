@@ -107,7 +107,7 @@ export class View3D {
         const t = this.templates[key];
         const node = t.node.instantiateHierarchy(null, { doNotInstantiate: true }, (src, clone) => { clone.name = src.name; });
         node.setEnabled(true);
-        const parts = { legL: null, legR: null, armF: null, armB: null, spins: [], flaps: [], flicker: [], turns: [], tints: [], meshes: [], bounce: null, spring: null };
+        const parts = { legL: null, legR: null, armF: null, armB: null, spins: [], flaps: [], flicker: [], turns: [], tints: [], meshes: [], bounce: null, spring: null, drives: [], stage: [] };
         const all = [node, ...node.getDescendants(false)];
         for (const n of all) {
             const nm = n.name;
@@ -122,10 +122,16 @@ export class View3D {
             else if (nm === 'pop' || nm === 'lidL' || nm === 'lidR' || nm === 'visor') parts[nm] = n;
             else if (nm === 'spin') parts.spins.push(n);
             else if (nm === 'flap') parts.flaps.push({ n, sgn: n.position.x < 0 ? -1 : 1 });
+            else if (nm.startsWith('drv_')) {
+                // drv_<özellik>_<kanal>_<miktar>: düşmanın 0..1 özelliği bu parçayı sürer (ROADMAP §3).
+                const [, prop, ch, amt] = nm.split('_');
+                parts.drives.push({ n, prop, ch, amt: Number(amt), rz: n.rotation.z, ry: n.rotation.y, px: n.position.x, py: n.position.y });
+            }
             if (nm === 'flame' || nm === 'lights') parts.flicker.push(n);
             if (n.getClassName && (n.getClassName() === 'Mesh')) {
                 n.isPickable = false;
                 parts.meshes.push(n);
+                if (n.parent?.name === 'stage') parts.stage.push(n);
                 if (nm === 'tint') {
                     n.material = n.material.clone(nm + '_m');
                     parts.tints.push({ m: n, base: n.material.diffuseColor.clone() });
@@ -444,6 +450,16 @@ export class View3D {
             if (P.head) P.head.rotation.z = -P.chest.rotation.z*.8;
         }
         this.motors(P, dt, t);
+        if (P.stage.length && e.stageTint !== o.stageTint) this.paintStage(P, e, o.stageTint);
+        for (const d of P.drives) {
+            const v = o[d.prop] ?? 1;
+            if (d.ch === 'rz') d.n.rotation.z = d.rz + v * d.amt;
+            else if (d.ch === 'ry') d.n.rotation.y = d.ry + v * d.amt;
+            else if (d.ch === 'px') d.n.position.x = d.px + v * d.amt;
+            else if (d.ch === 'py') d.n.position.y = d.py + v * d.amt;
+            else if (d.ch === 'sy') d.n.scaling.y = d.amt + (1 - d.amt) * v;
+            else if (d.ch === 'sa') d.n.scaling.setAll(d.amt + (1 - d.amt) * v);
+        }
         if (P.pop) {
             // Taret: önce kapak açılır, sonra yerden yükselir; namlu oyuncuya eğilir.
             const rise = o.rise ?? 1;
@@ -468,6 +484,21 @@ export class View3D {
             if (P.bounce) P.bounce.position.y = up ? 3 : -1.5;
         }
         if (climb) e.node.rotation.y += step * .11;
+    }
+
+    /** 'stage' parçalarını bölüm rengine boya (ROADMAP kural 3). Malzeme renk başına bir kez kopyalanır. */
+    paintStage(P, e, tint) {
+        e.stageTint = tint;
+        if (tint == null) return;
+        this.stageMats ??= new Map();
+        for (const m of P.stage) {
+            const base = m.metadata?.baseMat ?? m.material;
+            m.metadata = { ...(m.metadata || {}), baseMat: base };
+            const k = base.name + '|' + tint;
+            let mat = this.stageMats.get(k);
+            if (!mat) { mat = base.clone(k); mat.diffuseColor = hexColor(tint); this.stageMats.set(k, mat); }
+            m.material = mat;
+        }
     }
 
     motors(P, dt, t) {

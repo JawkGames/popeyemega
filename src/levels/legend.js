@@ -25,6 +25,11 @@
 //   w  yürüyen     f  uçan      t  taret     j  zıplayan   J  iri kapı muhafızı
 //   b  bombacı (ATEŞ tek vuruşta yakar)
 //   s  testere (silahlar işlemez, sadece TAŞ kırar; ±3 karo gider)
+//   k  kapaklı robot (kapağını açıp 8 yöne atar, açıkken vurulur)
+//   y  dikey kapaklı uçan (yukarı aşağı uçar, açılıp atar)
+//   u  yatay kapaklı uçan (üstünden geçerken açılıp saldırır)
+//   g  kalkanlı adam (önden zırhlı; kalkanı kaldırıp bölüme özgü şey atar)
+//   o  göz robotu (gözü açıkken yürür ve vurulur)
 //
 //  TOPLANABİLİR
 //   h  küçük can   +  büyük can   e  küçük enerji   E  büyük enerji   1  ekstra can
@@ -56,5 +61,6 @@ export const CHAR_TO_TILE = {
 export const SOLID_TILES = [T.SOLID, T.ICE, T.CONV_L, T.CONV_R];
 export const DEADLY_TILES = [T.SPIKE, T.LAVA];
 
-export const ENEMY_CHARS = { w: 'walker', f: 'flyer', t: 'turret', j: 'jumper', J: 'guard', b: 'bomber', s: 'saw' };
+export const ENEMY_CHARS = { w: 'walker', f: 'flyer', t: 'turret', j: 'jumper', J: 'guard', b: 'bomber', s: 'saw',
+    k: 'hatch', y: 'clamV', u: 'clamH', g: 'shielder', o: 'eye' };
 export const PICKUP_CHARS = { h: 'hp_s', '+': 'hp_l', e: 'en_s', E: 'en_l', '1': '1up' };

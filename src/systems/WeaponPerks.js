@@ -4,7 +4,7 @@
 //
 //    KESİCİ  → Elektrik bölümü: ışının kablosunu keser, ışın kalıcı söner.
 //    ŞİMŞEK  → Buz bölümü: buz kütlelerini (I) ve donmuş buzu parçalar.
-//    BUZ     → Ateş bölümü: lavı ve ateş sütunlarını dondurur, üstüne basılır.
+//    BUZ     → Ateş bölümü: lavı basamağa çevirir, ateş sütununu zararsız hale getirir.
 //    ATEŞ    → Bombacı bölümü: barut sandıklarını (B) zincirleme patlatır,
 //              bombacıları tek vuruşta yakar.
 //    BOMBA   → Taş bölümü: taşları ve çatlak duvarları (B) patlatır.
@@ -63,12 +63,12 @@ export class WeaponPerks {
         const s = this.scene;
         const r = shotRect(shot);
         for (const p of this.pillars) {
-            if (p.frozen) continue;
-            if (!hits(r, p.rect)) continue;
-            p.freeze();
-            const b = this.addFrost(p.cell.x, p.cell.y, time, p);
-            if (!b) p.thaw();   // oyuncu tam sütunun üstündeyse dondurma
-            else { s.fx.pop(p.cell.x * TILE + 16, p.cell.y * TILE + 16, 0xc8f4ff); Sfx.play('freeze'); }
+            if (p.frozen || !p.flameH) continue;
+            const flame = new R(p.rect.x, p.rect.bottom - p.flameH, p.rect.width, p.flameH);
+            if (!hits(r, flame)) continue;
+            p.freeze(time, FROST.life);
+            s.fx.pop(shot.x, shot.y, 0x90efff);
+            Sfx.play('freeze');
             shot.destroy();
             return;
         }
@@ -87,14 +87,13 @@ export class WeaponPerks {
         }
     }
 
-    addFrost(cx, cy, time, pillar = null) {
+    addFrost(cx, cy, time) {
         const s = this.scene;
         const pb = s.player.body;
         const cell = new R(cx * TILE, cy * TILE, TILE, TILE);
         if (hits(cell, new R(pb.x, pb.y, pb.width, pb.height))) return null;
         const b = s.addBlock(cx, cy, 'frost');
         b.until = time + FROST.life;
-        b.pillar = pillar;
         s.fx.pop(cx * TILE + 16, cy * TILE + 8, 0xe8fbff);
         this.frost.push(b);
         return b;
@@ -103,11 +102,10 @@ export class WeaponPerks {
     melt(time) {
         if (!this.frost.length) return;
         this.frost = this.frost.filter((b) => {
-            if (!b.active) { b.pillar?.thaw(); return false; }
+            if (!b.active) return false;
             const left = b.until - time;
             if (left <= 0) {
                 this.scene.fx.pop(b.x, b.y, 0x9fdcf6);
-                b.pillar?.thaw();
                 b.destroy();
                 return false;
             }

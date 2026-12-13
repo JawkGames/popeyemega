@@ -13,11 +13,14 @@ import { Sfx } from '../systems/Sfx.js';
 
 export class MovingPlatform extends Phaser.Physics.Arcade.Image {
     constructor(scene, cell, key = 'platform') {
-        // 3 karo genişliğinde; hücrenin üst kenarına oturur
-        const x = cell.x * TILE + TILE * 1.5;
-        const y = cell.y * TILE + 8;
+        // Silahlı güverte 2, diğer platformlar 3 karo genişliğinde.
+        const width = (cell.gun ? 2 : 3) * TILE;
+        const x = cell.x * TILE + width / 2;
+        const y = cell.y * TILE + width / 12;
         super(scene, x, y, key);
         this.skin = key;
+        this.deckWidth = width;
+        this.fixedYaw = 0;
         scene.add.existing(this);
         this.axis = cell.axis;
         this.speed = 60;
@@ -27,7 +30,8 @@ export class MovingPlatform extends Phaser.Physics.Arcade.Image {
 
     setup() {
         applyDisplay(this, this.skin);
-        setBodyWorldSize(this, 96, 16);
+        this.setDisplaySize(this.deckWidth, this.deckWidth / 6);
+        setBodyWorldSize(this, this.deckWidth, this.displayHeight);
         this.body.setAllowGravity(false);
         this.body.setImmovable(true);
         this.body.checkCollision.down = false;
@@ -73,7 +77,7 @@ export class GunPlatform extends MovingPlatform {
         const C = GUN_PLATFORM, y = this.y + 6;
         // iki yana düz, iki yana çapraz aşağı: üstündeki oyuncuya değmez
         for (const [dx, ang] of [[-1, Math.PI], [1, 0], [-1, Math.PI * 0.75], [1, Math.PI * 0.25]]) {
-            spawnShot(this.scene, this.scene.enemyShots, this.x + dx * 44, y, 'enemy_bullet', {
+            spawnShot(this.scene, this.scene.enemyShots, this.x + dx * (this.deckWidth / 2 + 2), y, 'enemy_bullet', {
                 owner: 'enemy', damage: 2, vx: Math.cos(ang) * C.shot, vy: Math.sin(ang) * C.shot
             });
         }

@@ -1,4 +1,4 @@
-// BOMBACI KABASAKAL — oyuncunun olduğu yere kavisli bombalar atar (blokları da kırar) ve üç turda bir yer değiştirir.
+// BOMBACI KABASAKAL — oyuncunun olduğu yere kavisli bombalar atar (blokları da kırar) ve iki turda bir yer değiştirir.
 import { Boss } from './Boss.js';
 
 export class BombaBoss extends Boss {

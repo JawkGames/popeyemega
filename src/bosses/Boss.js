@@ -112,22 +112,36 @@ export class Boss extends Phaser.Physics.Arcade.Sprite {
         this.setFlipX(dir < 0);
     }
 
-    // İki menzilli turdan sonra bir konum değişikliği. Hedef hazırlıkta sabitlenir.
-    *reposition(peak) {
+    // İki hücumda bir sıçra. Menzili yetmeyen saldırının ardından bekleme.
+    *reposition(peak, outOfRange = false) {
         this.face();
-        if (++this.round % 3 !== 0) {
-            yield 750;
+        if (++this.round < 2 && !outOfRange) {
+            yield 460;
             return;
         }
-        const gap = Math.abs(this.player.x - this.x);
-        const target = gap > 210 ? this.player.x - this.facing * 115 : this.x - this.facing * 140;
-        this.attackPoseUntil = this.now + 500;
-        yield 500;
-        this.jumpTo(target, peak);
+        this.round = 0;
+        yield* this.spaceJump(peak);
+    }
+
+    *spaceJump(peak) {
+        this.stop();
+        this.attackPoseUntil = this.now + 430;
+        yield 430;
+        // Kalkıştan sonra oyuncuyu takip etme. Aynı tarafta kal, köşeye sıkıştırma.
+        this.face();
+        const distance = Math.abs(this.player.x - this.x);
+        const clearance = Math.max(124, this.body.width / 2 + 94);
+        const desired = distance > clearance + 52 ? clearance : clearance + 86;
+        const edge = this.body.width / 2 + 20;
+        const tx = Phaser.Math.Clamp(this.player.x - this.facing * desired,
+            this.arena.x + edge, this.arena.right - edge);
+        // Duvar arkamızdaysa oyuncuya doğru sıçramak yerine yerimizde kal.
+        const safe = (this.player.x - tx) * this.facing >= clearance;
+        this.jumpTo(safe ? tx : this.x, peak);
         yield this.untilGround();
         this.stop();
         this.face();
-        yield 850;
+        yield 580;
     }
 
     /** Hedef x'e belirli yükseklikte zıpla. */

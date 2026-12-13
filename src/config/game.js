@@ -41,7 +41,7 @@ export const PLAYER = {
     freezeTime: 700     // buz saldırısıyla donma süresi (ms)
 };
 
-export const ENERGY_MAX = 28;          // her özel silahın enerji çubuğu
+export const ENERGY_MAX = 60;          // her özel silahın enerji çubuğu
 
 export const CONVEYOR_SPEED = 70;      // bant hızı
 

@@ -218,6 +218,7 @@ class Walker extends Enemy {
     // Taş bölümünde kaya baretli (ROADMAP 9): aynı davranış, ayrı model.
     constructor(s, x, y) { super(s, x, y, s.stageId === 'tas' ? 'enemy_walker_rock' : 'enemy_walker', { hp: B.walker.hp, contact: 3 }); }
     onSetup() { this.hide = 1; this.state = 'hidden'; this.until = 0; }
+    get retracted() { return this.isShielded(); }
     isShielded() { return this.hide > 0.5; }
     think(time, delta) {
         const C = B.walker, dt = delta / 1000;
@@ -288,6 +289,7 @@ class Turret extends Enemy {
         this.full = { w: this.body.width, h: this.body.height };
         this.setRise(0);
     }
+    get retracted() { return this.isShielded(); }
     isShielded() { return this.rise < 1; }
     get harmful() { return this.rise > 0.3 && !this.frozen && this.active; }
 
@@ -445,6 +447,7 @@ class Hatch extends Enemy {
     // açar, 8 yöne mermi saçar, açıkken vurulur, sonra kapanır.
     constructor(s, x, y) { super(s, x, y, 'enemy_hatch', { hp: B.hatch.hp, contact: 3 }); }
     onSetup() { this.open = 0; this.cycle0 = -1; this.body.setImmovable(true); }
+    get retracted() { return this.isShielded(); }
     isShielded() { return this.open < 0.8; }
     onOpen() {
         for (let i = 0; i < 8; i++) this.straightShot(i * Math.PI / 4, B.hatch.shot, this.x, this.y - 4);
@@ -562,6 +565,7 @@ class LavaJumper extends Enemy {
         this.baseY = Math.floor(this.y / TILE) * TILE + TILE + B.lava.sink;
         this.y = this.baseY; this.vy = 0; this.state = 'hide'; this.until = this.scene.time.now + Math.random() * B.lava.wait;
     }
+    get retracted() { return this.state === 'hide'; }
     isShielded() { return true; }
     get harmful() { return this.state === 'jump' && !this.frozen && this.active; }
     think(time, delta) {
@@ -591,6 +595,7 @@ class Popper extends Enemy {
         if (this.ceiling) this.setRotation(Math.PI);
         this.open = 0; this.cycle0 = -1;
     }
+    get retracted() { return this.isShielded(); }
     isShielded() { return this.open < 0.8; }
     get harmful() { return this.open > 0.3 && !this.frozen && this.active; }
     onOpen(time) { this.shots = 2; this.nextShot = time + 150; }

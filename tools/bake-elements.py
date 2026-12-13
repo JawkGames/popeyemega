@@ -1,4 +1,4 @@
-"""Bake repeatable material maps and a looping fire atlas. Requires numpy, scipy and Pillow."""
+"""Bake repeatable material maps. Requires numpy, scipy and Pillow."""
 from pathlib import Path
 
 import numpy as np
@@ -17,26 +17,6 @@ def noise(size, x, y):
 
 def palette(heat, stops, colors):
     return np.stack([np.interp(heat, stops, c) for c in zip(*colors)], axis=-1).astype('uint8')
-
-
-def flame():
-    y, x = np.mgrid[0:256, 0:128]
-    x = (x-63.5)/64
-    y = 1-y/255
-    # Each band advects upwards by one complete period over the loop.
-    a = np.arange(32)[:, None, None]/32
-    u = x*.29 + .041*noise(5, x*.23, y-a) + .018*noise(11, x*.24, y-a)
-    v = y-a + .052*noise(5, x*.23, y-a)
-    fuel = sum(noise(k, u, (v+a)*.5-a)*amp for k, amp in [(7,.21),(16,.13),(31,.064),(73,.034)])
-    core = 1.09-y*1.23 - (x+.17*np.sin(8*y-6.28*a)*y)**2*1.22
-    heat = core+fuel*(.56+y) + .08*np.sin(21*x + 13*u)
-    heat -= .8*np.abs(x)**8 + .56*y**12
-    rgba = palette(heat, [-.25,0,.09,.24,.39,.61,.85,1.1],
-                   [(116,12,0,0),(197,20,0,18),(244,46,1,126),(255,88,3,210),
-                    (255,147,9,244),(255,214,72,255),(255,252,174,255),(255,255,250,255)])
-    rgba[...,3] = rgba[...,3]*np.clip(y*26,0,1)*np.clip((1-y)*12,0,1)*np.clip((1-abs(x))*10,0,1)
-    atlas = rgba.reshape(4,8,256,128,4).transpose(0,2,1,3,4).reshape(1024,1024,4)
-    Image.fromarray(atlas).save(out/'combustion.webp', quality=91)
 
 
 def materials():
@@ -88,5 +68,7 @@ def materials():
 
 
 if __name__=='__main__':
-    flame()
+    # Keep the original ice and basalt seeds after retiring the old atlas.
+    for n in (5,11,5,7,16,31,73):
+        rng.standard_normal((n,n))
     materials()

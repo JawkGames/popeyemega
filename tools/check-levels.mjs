@@ -2,10 +2,10 @@
 // - Her ekran 20x12 mi, bilinmeyen karakter var mı
 // - P (oyuncu), D (kapı), X (boss) var mı
 // - Yaklaşık "oynanabilirlik" testi: oyuncu başlangıçtan kapıya ulaşabiliyor mu?
-//   (zıplama ~3 karo yukarı, ~3-4 karo ileri varsayılır; hareketli platformlar kabaca hesaplanır)
+//   (zıplama ~3 karo yukarı, ~3-4 karo ileri varsayılır; özel güç kullanılmaz, yatay güvertede beklenebilir)
 import { LEVELS } from '../src/levels/index.js';
 import { parseLevel } from '../src/systems/LevelBuilder.js';
-import { SCREEN_COLS, SCREEN_ROWS } from '../src/config/game.js';
+import { TILE, PHYS, PLAYER, SCREEN_COLS, SCREEN_ROWS } from '../src/config/game.js';
 
 const KNOWN = new Set('.#=<>-H^~BRIMVNZFCDPXwfjJtbshe+E1kyugoYKapcSGLrl'.split(''));
 let failed = false;
@@ -27,9 +27,9 @@ for (const [id, def] of Object.entries(LEVELS)) {
 
     if (!errs.length) {
         if (def.sections && def.sections.length !== o.checkpoints.length + 1) errs.push('Etap sayısı kontrol noktalarıyla uyuşmuyor');
-        if (!reachable(lv, o.player, def.allWeapons)) errs.push('Başlangıçtan boss kapısına yol bulunamadı (yaklaşık test)');
+        if (!reachable(lv, o.player)) errs.push('Başlangıçtan boss kapısına yol bulunamadı (yaklaşık test)');
         for (const cp of o.checkpoints) {
-            if (!'#=<>'.includes(lv.grid[cp.y + 1]?.[cp.x]) || !reachable(lv, cp, def.allWeapons)) {
+            if (!'#=<>'.includes(lv.grid[cp.y + 1]?.[cp.x]) || !reachable(lv, cp)) {
                 errs.push(`Güvensiz veya çıkışsız kontrol noktası (${cp.x}, ${cp.y})`);
             }
         }
@@ -45,26 +45,28 @@ for (const [id, def] of Object.entries(LEVELS)) {
 }
 process.exit(failed ? 1 : 0);
 
-function reachable(lv, origin, allWeapons = false) {
-    // allWeapons: bütün silahlar elde (Doktor). B, R, I kırılır; lav BUZ ile donar.
+function reachable(lv, origin) {
     const g = lv.grid;
     const W = lv.cols, Hh = lv.rows;
-    const at = (x, y) => (x < 0 || x >= W ? '#' : y < 0 ? '.' : y >= Hh ? 'pit' : g[y][x]);
-    const solid = (c) => (allWeapons ? '#=<>~YSGL' : '#=<>BRIYSGL').includes(c);
-    const deadly = (c) => c === '^' || (c === '~' && !allWeapons) || c === 'pit';
-    const free = (c) => !solid(c) && !deadly(c);
-    // hareketli platformların taşıdığı hücreler
-    const support = new Set();
-    for (const p of lv.objects.platforms) {
-        if (p.axis === 'x') for (let x = p.x - 3; x <= p.x + 5; x++) support.add(x + ',' + (p.y - 1));
-        else for (let y = p.y - 4; y <= p.y; y++) for (let x = p.x; x <= p.x + 2; x++) support.add(x + ',' + (y - 1));
+    const at = (x, y) => (x < 0 || x >= W ? '#' : y < 0 ? '#' : y >= Hh ? 'pit' : g[y][x]);
+    const solid = (c) => '#=<>BRISGL'.includes(c);
+    const free = (c) => !solid(c) && !['^', '~', 'pit'].includes(c);
+    const ground = (c) => solid(c) || c === '-' || c === 'H';
+    // İki karoluk güverte iki uç arasında oyuncuyu taşır. Yalnızca açık
+    // koridorlarda ve gerçek dönüş noktalarında binip inmeyi varsay.
+    const ferries = new Map();
+    for (const p of lv.objects.platforms.filter(p => p.gun)) {
+        const y = p.y - 1;
+        const ends = [p.x - 3, p.x - 2, p.x + 3, p.x + 4];
+        const clear = Array.from({ length: 8 }, (_, i) => p.x - 3 + i)
+            .every(x => free(at(x, y)) && free(at(x, y + 1)));
+        if (clear) for (const x of ends) ferries.set(x + ',' + y, ends);
     }
-    for (const d of lv.objects.drops) for (let x = d.x; x <= d.x + 1; x++) support.add(x + ',' + (d.y - 1));
+    const support = (x, y) => ground(at(x, y)) || ferries.has(x + ',' + (y - 1));
     const standable = (x, y) => {
         if (!free(at(x, y))) return false;
         if (at(x, y) === 'H') return true;
-        const b = at(x, y + 1);
-        return solid(b) || b === '-' || b === 'H' || support.has(x + ',' + y);
+        return support(x, y + 1);
     };
     const fall = (x, y) => {
         while (y < Hh) {
@@ -83,6 +85,7 @@ function reachable(lv, origin, allWeapons = false) {
     while (q.length) {
         const [x, y] = q.shift();
         if (x === door.x - 1 && y >= door.y && y <= door.y2) return true;
+        for (const end of ferries.get(x + ',' + y) || []) push([end, y]);
         // yürü / düş
         for (const dx of [-1, 1]) if (free(at(x + dx, y))) push(fall(x + dx, y));
         // merdiven
@@ -90,16 +93,32 @@ function reachable(lv, origin, allWeapons = false) {
             if (at(x, y) === 'H' && free(at(x, y - 1))) push([x, y - 1]);
             if (at(x, y + 1) === 'H') push([x, y + 1]);
         }
-        // zıpla: yukarı en çok 3 karo; yatay boşluk yükseldikçe azalır
-        for (let dy = -3; dy <= 6; dy++) {
-            const maxDx = dy === -3 ? 2 : dy === -2 ? 3 : dy <= 0 ? 4 : 5;
-            // kafa üstü boş mu
-            let head = true;
-            for (let k = 1; k <= Math.max(0, -dy); k++) if (!free(at(x, y - k))) head = false;
-            if (!head) continue;
-            for (let dx = -maxDx; dx <= maxDx; dx++) {
-                const tx = x + dx, ty = y + dy;
-                if (standable(tx, ty) && free(at(tx, ty))) push([tx, ty]);
+        // Normal sıçramayı 60 Hz'de izle. Duvarın içinden geçme veya havada
+        // yön değiştirme gerektiren kestirmeleri kabul etme.
+        for (const dir of [-1, 1]) {
+            for (const delay of [0, 6, 12, 18]) {
+                for (let distance = 1; distance <= 4; distance++) {
+                    let feet = (y + 1) * TILE, vy = PLAYER.jump;
+                    for (let frame = 1; frame <= 100; frame++) {
+                        const cx = (x + .5) * TILE + dir * Math.min(distance * TILE,
+                            Math.max(0, frame - delay) * PLAYER.speed / 60);
+                        const left = Math.floor((cx - PLAYER.bodyW / 2) / TILE);
+                        const right = Math.floor((cx + PLAYER.bodyW / 2 - .01) / TILE);
+                        vy = Math.min(PHYS.maxFall, vy + PHYS.gravity / 60);
+                        const prev = feet;
+                        feet += vy / 60;
+                        const bottom = Math.floor(feet / TILE);
+                        if (vy > 0 && prev <= bottom * TILE &&
+                            [left, right].some(col => support(col, bottom))) {
+                            const col = Math.floor(cx / TILE);
+                            if (standable(col, bottom - 1)) push([col, bottom - 1]);
+                            break;
+                        }
+                        const top = Math.floor((feet - PLAYER.bodyH) / TILE);
+                        if (!free(at(left, top)) || !free(at(right, top)) ||
+                            !free(at(left, bottom)) || !free(at(right, bottom))) break;
+                    }
+                }
             }
         }
     }

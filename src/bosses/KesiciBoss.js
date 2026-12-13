@@ -1,4 +1,4 @@
-// KESİCİ KABASAKAL — bıçak geri dönene kadar bekler, üç turda bir yer değiştirir.
+// KESİCİ KABASAKAL — bıçak geri dönene kadar bekler, uzaktaki oyuncuya bir boşa atıştan sonra yaklaşır.
 import Phaser from 'phaser';
 import { Boss } from './Boss.js';
 
@@ -24,9 +24,10 @@ export class KesiciBoss extends Boss {
     }
 
     *pattern() {
+        const short = Math.abs(this.x - this.player.x) > 340;
         this.throwCutter();
         yield () => !this.cutter?.active;
-        yield 450;
-        yield* this.reposition(90);
+        yield 260;
+        yield* this.reposition(100, short || Math.abs(this.x - this.player.x) > 340);
     }
 }

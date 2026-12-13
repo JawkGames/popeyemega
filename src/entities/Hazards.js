@@ -10,7 +10,7 @@ import Phaser from 'phaser';
 import { TILE } from '../config/game.js';
 
 const BEAM = { on: 1300, off: 1300, warn: 300, damage: 6 };
-const PILLAR = { idle: 1700, warn: 550, active: 1000, height: 3, damage: 6 };
+const PILLAR = { idle: 1700, warn: 550, active: 1000, rise: 240, height: 3, damage: 6 };
 
 export class ElectricBeam {
     constructor(scene, beam) {
@@ -81,17 +81,30 @@ export class FirePillar {
         this.frozen = false;
     }
 
-    /** BUZ IŞINI sütunun ağzını dondurdu: buz eriyene kadar ateş çıkmaz. */
-    freeze() { this.frozen = true; this.phase = 'idle'; this.flameH = 0; this.gfx.clear(); }
-    thaw() { this.frozen = false; }
+    freeze(time, life) {
+        this.frozen = true;
+        this.thawAt = time + life;
+        // Sadece üst yüzey katı. Yükselirken vurulursa o anki yükseklikte kalır.
+        const top = this.rect.bottom - this.flameH;
+        this.ledge = this.scene.add.zone(this.rect.centerX, top + 3, TILE, 6);
+        this.scene.platforms.add(this.ledge);
+        Object.assign(this.ledge.body.checkCollision, { left: false, right: false, down: false });
+    }
 
     update(time) {
         const cycle = PILLAR.idle + PILLAR.warn + PILLAR.active;
+        if (this.frozen) {
+            if (time < this.thawAt) return;
+            this.ledge.destroy();
+            this.ledge = null;
+            this.frozen = false;
+            // Çözülürken aniden hasar verme; uyarı evresinden başla.
+            this.offset = PILLAR.idle - time;
+        }
         const t = (time + this.offset) % cycle;
         const g = this.gfx;
         g.clear();
         this.flameH = 0;
-        if (this.frozen) { this.phase = 'idle'; return; }
         const x = this.cell.x * TILE, bottom = (this.cell.y + 1) * TILE;
         g.fillStyle(0x502010, 1).fillRect(x + 6, bottom - 6, TILE - 12, 6); // ağız
         if (t < PILLAR.idle) { this.phase = 'idle'; return; }
@@ -101,7 +114,7 @@ export class FirePillar {
             return;
         }
         this.phase = 'active';
-        const k = Math.min(1, (t - PILLAR.idle - PILLAR.warn) / 120);
+        const k = Math.min(1, (t - PILLAR.idle - PILLAR.warn) / PILLAR.rise);
         const h = this.flameH = this.rect.height * k;
         g.fillStyle(0xff5315,.25).fillRect(x,bottom-h,32,h);
         for (let j=0;j<4;j++) {

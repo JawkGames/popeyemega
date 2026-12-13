@@ -33,6 +33,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         this.knockUntil = 0;
         this.frozenUntil = 0;
         this.moveVx = 0;
+        this.moveInput = 0;           // basılı yön tuşu (-1, 0, 1)
         this.lastGroundTime = 0;
         this.jumpPressedAt = -9999;
         this.ridePlatform = null;
@@ -51,7 +52,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         let pose;
         if (this.climbing) pose = 'climb';
         else if (!this.onGround) pose = 'jump';
-        else if (Math.abs(this.locked ? this.body.velocity.x : this.moveVx) > 10) pose = 'run';
+        // Yürüme adımı sadece yön tuşuna basılırken. Buzda tuş bırakılınca Temel Reis
+        // adım atmadan kaymaya devam eder (ayaklar durur, gövde süzülür).
+        else if (this.locked ? Math.abs(this.body.velocity.x) > 10 : this.moveInput !== 0 && Math.abs(this.moveVx) > 10) pose = 'run';
         else pose = time < this.shootPoseUntil ? 'shoot' : 'idle';
         playPose(this, 'player', pose);
     }
@@ -133,6 +136,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
         // ---------------- YATAY HAREKET ----------------
         const input = (c.down.right ? 1 : 0) - (c.down.left ? 1 : 0);
+        this.moveInput = input;
         if (input !== 0) this.setFacing(input);
         const target = input * PLAYER.speed;
 
@@ -176,6 +180,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         this.climbing = true;
         this.body.setAllowGravity(false);
         this.moveVx = 0;
+        this.moveInput = 0;           // basılı yön tuşu (-1, 0, 1)
     }
 
     stopClimb() {
@@ -188,6 +193,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         const body = this.body;
         body.setVelocityX(0);
         const input = (c.down.right ? 1 : 0) - (c.down.left ? 1 : 0);
+        this.moveInput = input;
         if (input !== 0) this.setFacing(input);
 
         // ateş ederken merdivende durur

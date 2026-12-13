@@ -114,7 +114,7 @@ function stamp(parent, key, make, x, y, z, w, h, d, color, type = 'paint', rot =
     for (const i of shape.indices) dst.indices.push(i + start);
     for (let i = 0; i < shape.positions.length; i += 3) {
         Vector3.FromArrayToRef(shape.positions, i, p);
-        const shade = type === 'light' ? 1 : Math.max(.64, Math.min(1, .91 + p.y * .29));
+        const shade = type === 'light' ? 1 : Math.max(.64, Math.min(1, .91 + p.y * (key.startsWith('patch:') ? .018 : .29)));
         Vector3.TransformCoordinatesToRef(p, transform, p);
         Vector3.FromArrayToRef(shape.normals, i, v);
         Vector3.TransformNormalToRef(v, normal, v);
@@ -154,4 +154,33 @@ export function arc(n, points, width, color, type) {
         if (i) rod(n,points[i-1],p,width,color,type);
         oval(n,...p,width,width,width,color,type,0,3);
     });
+}
+
+// Parametric patches share the same vertex batches as the primitive shapes.
+export function patch(n,key,cols,rows,point,color,type='skin') {
+    stamp(n,'patch:'+key,()=>{
+        const data=new VertexData(), positions=[], indices=[], normals=[];
+        for(let j=0;j<=rows;j++) for(let i=0;i<=cols;i++) {
+            positions.push(...point(i/cols,j/rows));
+            if(i<cols && j<rows) {
+                const a=j*(cols+1)+i, b=a+cols+1;
+                indices.push(a,a+1,b,b,a+1,b+1);
+            }
+        }
+        VertexData.ComputeNormals(positions,indices,normals);
+        return Object.assign(data,{positions,indices,normals});
+    },0,0,0,1,1,1,color,type);
+}
+
+// Tapered tube with shared vertices along each bend.
+export function stroke(n,key,path,width,color,steps=16) {
+    patch(n,key,steps,10,(u,v)=>{
+        const p=Vector3.FromArray(path(u));
+        const tangent=Vector3.FromArray(path(Math.min(1,u+.005)))
+            .subtract(Vector3.FromArray(path(Math.max(0,u-.005)))).normalize();
+        const a=Vector3.Cross(tangent,Vector3.Up()).normalize();
+        const b=Vector3.Cross(tangent,a);
+        const radius=.01+.5*width*Math.sin(PI*u)**.6;
+        return p.add(a.scale(radius*Math.cos(2*PI*v))).add(b.scale(radius*Math.sin(2*PI*v))).asArray();
+    },color);
 }

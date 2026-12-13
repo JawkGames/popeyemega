@@ -1,1 +1,0 @@
-import{Qt as e}from"./index-CJV-Cs3B.js";var t=class extends e{constructor(e,t){super(e,t,3)}};export{t};

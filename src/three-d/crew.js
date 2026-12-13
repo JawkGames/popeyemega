@@ -1,4 +1,4 @@
-import { joint, model, oval, block, drum, ring, arc, rod, metal, lit, roll, PI } from './workshop.js';
+import { stroke, patch, joint, model, oval, block, drum, ring, arc, rod, metal, lit, roll, PI } from './workshop.js';
 
 const navy = 0x101b35, gold = 0xffb333, snow = 0xf2f9ff, black = 0x110f1c;
 const skin = 0xffaf72, nose = 0xf8895d, ink = 0x351923, lip = 0xba533b;
@@ -94,56 +94,67 @@ function crest(n,id,x,y,z,k=1) {
 
 function sailorFace(h,id) {
     const [c,trim]=SUITS[id];
-    // Mat ten, çıkık çene, tek kısık göz ve ağız köşesine sıkıştırılmış pipo.
-    const tan=0xf4b57f;
-    oval(h,-.85,.32,0,9.8,11,9.8,tan,'skin');
-    oval(h,2,-2.48,0,8.4,6.1,9.85,tan,'skin');
-    oval(h,4.79,-4.24,0,8.62,5.85,10.4,tan,'skin',-.14,16);
-    for (const i of [-1,1]) {
-        oval(h,-1.55,-.47,i*4.89,2.65,3.49,1.36,tan,'skin');
-        oval(h,-1.47,-.5,i*5.5,1.4,2,.3,0xc87451,'skin');
-        oval(h,1.7,-.55,i*3.8,4.3,3.2,2.16,tan,'skin');
-        arc(h,[[2.1,.04,i*4.86],[2.91,-.4,i*4.73],[3.25,-1.15,i*4.42]],.21,0x843d27);
-        for(let j=0;j<7;j++) {
-            const x=2.4+j*.79, y=-4.25+(j%2)*.62;
-            const z=5.2*Math.sqrt(1-((x-4.79)/4.31)**2-((y+4.24)/2.93)**2);
-            rod(h,[x,y,i*z],[x-.29,y-.5,i*(z+.35)],.22,ink,undefined,.09);
-        }
-        const e=joint(h,'eye',3.55,1.29,i*2.14);
-        e.rotation.y=-i*.52;
-        if(i<0) {
-            oval(e,0,0,0,1.57,2.8,2.43,0xfff6de,'skin');
-            oval(e,.74,-.12,-.27,.55,1.94,1.14,black);
-        } else {
-            oval(e,0,0,0,1.46,1.69,2.88,tan,'skin');
-            arc(e,[[.54,-.21,-1.5],[.83,.12,-.6],[.83,.18,.3],[.79,-.22,1.43]],.37,black);
-            arc(e,[[.52,-.69,-1.18],[.73,-.46,-.2],[.64,-.56,.67]],.18,ink);
-        }
-        arc(e,[[.45,1.06,-i*1.08],[.69,1.55,0],[.32,1.72,i*.9],[-.1,1.27,i*1.7]],.52,black);
+    const tan=0xedaf88, blush=0xe99c78, brow=0x29191a;
+    // A loft from the chin to the crown. Each row describes height, centre,
+    // forward radius and half-width. Keep the smile on this same surface.
+    const profile=[
+        [-7.3,3.6,.05,.05],[-7,3.6,2.1,2.8],[-6.4,3.5,3.55,4.25],
+        [-5.5,3.25,4.65,5.35],[-4.4,2.8,5.46,5.7],[-3.4,2.1,5.95,5.64],
+        [-2.6,1.42,5.85,5.42],[-1.9,.7,5.36,5.24],[-1,.05,4.98,5.18],
+        [0,-.46,4.96,5.27],[1,-.65,5,5.31],[2,-.72,5,5.25],
+        [3,-.78,4.97,5.12],[4,-.8,4.8,4.94],[5,-.8,4.4,4.5],[6,-.8,3,3],[7,-.8,.01,.01]
+    ];
+    function cheek(a,y,offset=0) {
+        let j=1;
+        while(j<profile.length-1 && y>profile[j][0]) j++;
+        const lo=profile[j-1], hi=profile[j], t=(y-lo[0])/(hi[0]-lo[0]);
+        const mix=k=>lo[k]+(hi[k]-lo[k])*t;
+        const z=Math.sin(a)*mix(3);
+        const cleft=Math.exp(-z*z*.92-((y+5.9)**2)*.27)*Math.max(0,Math.cos(a));
+        return [mix(1)+Math.cos(a)*(mix(2)+offset)-1.46*cleft,y+1.01*cleft,z+offset*Math.sin(a)];
     }
-    oval(h,4.6,-1.38,0,3.1,2.1,7.4,tan,'skin');
-    oval(h,5.43,.15,0,4.6,3.1,3.32,tan,'skin',-.19);
-    oval(h,7.11,-.2,0,4.09,3.43,3.87,0xf6a56e,'skin',-.18,16);
-    arc(h,[[2.8,-.88,-4.67],[3.72,-1.65,-4.36],[5.2,-2,-3.55],[6.57,-2.2,-2.38],[7.5,-2.22,0],[6.7,-2.03,2.39],[4,-1.36,4.1]],.52,black);
-    arc(h,[[3.61,-1.43,-4.53],[4.46,-1.67,-4.28],[5.5,-1.89,-3.59]],.26,0xffedd4);
-    arc(h,[[6.7,-2.03,2.39],[10.6,-2.45,3.2],[12.93,-1.71,4.2]],.56,0x321a11);
-    const pipe=joint(h,'pipe',13.32,-1.53,4.2);
-    pipe.rotation.z=-.26;
-    oval(pipe,0,-.35,0,2.46,2.38,2.5,0x5c2717);
-    drum(pipe,0,.63,0,3.08,2.18,2.24,0x864120);
-    ring(pipe,0,1.68,0,2.86,.37,0x381710);
-    drum(pipe,0,1.72,0,2.58,2.58,.12,black);
-    ring(pipe,0,.22,0,2.39,.21,0xde9850);
-    const hat=joint(h,'cap',-1,3.73,0);
-    hat.rotation.z=.22;
-    oval(hat,-.93,2.82,0,13.45,7.09,13.56,snow,'skin',0,18);
-    drum(hat,0,1.11,0,11.85,10.35,2.45,snow);
-    drum(hat,0,.52,0,11.7,11,1.48,navy);
-    ring(hat,0,1.27,0,11.6,.32,trim);
-    oval(hat,4.9,-.12,0,6.32,.81,10.25,navy,undefined,-.09);
-    drum(hat,6.38,1.52,0,3.88,3.88,.55,navy,metal,face);
-    ring(hat,6.66,1.52,0,3.63,.34,gold,metal,face);
-    anchor(hat,6.81,1.51,0,1,gold,true);
+    patch(h,'jaw',80,16,(u,v)=>cheek((u-.5)*2*PI,profile[16*v][0]),tan);
+    // Rounded, tapered strokes along the face.
+    for(const i of [-1,1]) {
+        oval(h,-1.59,-.62,i*5.06,2.47,3.04,1.54,tan,'skin',.4,14);
+        oval(h,-1.54,-.58,i*5.66,1.53,2.05,.43,0xb8654c,'skin',.4);
+        oval(h,-1.16,-.91,i*5.84,.77,1.01,.32,blush,'skin');
+    }
+    stroke(h,'nearBrow',t=>cheek(-1.12+.99*t,2.86+1.06*Math.sin(PI*t*1.53)-1.51*t,.13),.29,brow,24);
+    stroke(h,'farBrow',t=>cheek(.045+.72*t,1.91+1.36*Math.sin(PI*t)+.49*t,.13),.25,brow);
+    stroke(h,'wink',t=>cheek(-.86+.6*t,.71+.35*Math.sin(PI*t)-.63*t,.14),.26,brow);
+    for(let i=0;i<2;i++) stroke(h,'fold'+i,t=>cheek(-1.17+.38*t,1.51-i*.47-.79*t+.18*t*t,.05),.063,0xc98260);
+    const eye=joint(h,'eye',4.09,.64,1.18);
+    eye.rotation.y=-.22;
+    oval(eye,0,0,0,1.22,2.84,1.79,0xfff6ea,'skin',-.04,16);
+    oval(eye,.54,-.21,-.24,.49,1.55,1.02,0x191318,'skin',0,14);
+    oval(eye,.77,.22,-.41,.11,.27,.21,snow);
+    // Swept grin with an ivory upper edge and a rounded tongue.
+    function grin(u,v,depth) {
+        const top=.18-1.75*Math.sin(u*PI*.76);
+        const gap=3.83*Math.sin(PI*u)**.39*(1.17-.89*u);
+        return cheek(-1.08+1.24*u,top-(1-v)*gap,depth);
+    }
+    patch(h,'grin',36,10,(u,v)=>grin(u,v,.19),0x300f14);
+    patch(h,'teeth',30,3,(u,v)=>grin(u,.755+.245*v,.26),0xffe9cf);
+    patch(h,'tongue',20,4,(u,v)=>grin(.035+.45*u,.38*Math.sin(PI*u)**.66*v,.28),0xd45554);
+    stroke(h,'upperLip',t=>grin(t,1,.32),.62,blush,36);
+    stroke(h,'lowerLip',t=>grin(t,0,.32),.49,blush,36);
+    oval(h,5.14,-1.13,0,3.67,2.63,3.75,blush,'skin',-.22,18);
+    oval(h,6.57,-1.56,0,4.06,3.32,4.54,0xf1a17b,'skin',-.14,22);
+    rod(h,[5.53,-1.45,1.22],[12.63,.98,3.43],.41,0x884826,'skin',.5);
+    const pipe=joint(h,'pipe',13.13,1.23,3.6);
+    pipe.rotation.z=.14;
+    drum(pipe,0,0,0,2.31,1.94,2.42,0x91552e);
+    ring(pipe,0,1.21,0,2.08,.25,0xb77b47);
+    drum(pipe,0,1.22,0,1.91,1.91,.07,0x321914);
+    const hat=joint(h,'cap',-.77,4.31,0);
+    hat.rotation.z=.17;
+    hat.rotation.x=.055;
+    oval(hat,.22,2.25,0,13.38,5.92,13.18,0xfffaf1,'skin',.18,24);
+    drum(hat,0,.42,0,11.28,10.68,1.04,0x19202c);
+    oval(hat,4.63,-.09,0,6.94,.62,10.41,navy,'skin',-.24,20);
+    oval(hat,5.37,.48,-1.48,.58,1.19,1.18,0xe2aa50,metal);
     if(id!=='buster') {
         ring(hat,0,2.14,0,12.7,.47,trim,metal);
         for (const i of [-1,1]) {

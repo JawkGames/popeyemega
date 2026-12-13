@@ -531,13 +531,12 @@ export class GameScene extends Phaser.Scene {
         const form = this.weapons.current.id;
         const pd = this.powerDoor;
         if (pd && !GameState.has(pd.ability.id) && Math.abs(p.x - pd.x) < 44 && Math.abs(p.body.bottom - pd.floorY) < 24) {
-            const mark = form === pd.need ? 'up' : GameState.hasWeapon(pd.need) ? null : 'lock';
-            H.show(pd.x, pd.floorY - 68, pd.need, mark);
+            H.show(pd.x, pd.floorY - 68, pd.need, form === pd.need);
             return;
         }
         if (time > this.hintScanAt) { this.hintScanAt = time + 150; this.hintTarget = this.findObstacle(form); }
         const h = this.hintTarget;
-        if (h && h.alive() && !h.ok.includes(form)) H.show(h.x(), h.top(), h.need, h.lock || !GameState.hasWeapon(h.need) ? 'lock' : null);
+        if (h && h.alive() && !h.ok.includes(form)) H.show(h.x(), h.top(), h.need);
         else H.hide();
     }
 
@@ -556,7 +555,7 @@ export class GameScene extends Phaser.Scene {
             // yetenek isteyenler: çelik = ŞARJLI VURUŞ (Elektrik), şalter/kapı = TUT-AT (Taş); yetenek alınınca balon çıkmaz
             else if (b.kind === 'steel' && !GameState.has('charge')) { need = 'elektrik'; ok = []; }
             else if ((b.kind === 'switch' || (b.kind === 'gate' && b.body.enable)) && !GameState.has('grab')) { need = 'tas'; ok = []; }
-            if (need) list.push({ need, ok: ok || [need], lock: ok?.length === 0, alive: () => b.active, x: () => b.x, top: () => b.y - 18 });
+            if (need) list.push({ need, ok: ok || [need], alive: () => b.active, x: () => b.x, top: () => b.y - 18 });
         }
         for (const h of this.hazards) {
             if (h instanceof ElectricBeam && !h.cut) {

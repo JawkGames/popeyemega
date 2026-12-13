@@ -172,7 +172,8 @@ export class Boss extends Phaser.Physics.Arcade.Sprite {
         if (!this.fighting || this.dead || this.hidden) return 'deflect';
         if (this.now < this.invulnUntil) return 'deflect';
         const table = BOSS_DAMAGE[shot.weapon] || BOSS_DAMAGE.buster;
-        let dmg = table[this.damageKey] ?? 1;
+        // Şarjlı vuruş / fırlatılan düşman tablodan bağımsız sabit hasar verir (config/abilities.js).
+        let dmg = shot.bossDamage ?? (table[this.damageKey] ?? 1);
         if (shot.fragment) dmg = Math.max(1, Math.ceil(dmg / 3));
         if (dmg <= 0) { Sfx.play('deflect'); return 'deflect'; }
         this.hp = Math.max(0, this.hp - dmg);

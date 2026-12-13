@@ -29,7 +29,7 @@ export function shadows(scene) {
 
 // Phaser keeps frame timing and tint. Repaint each effect sheet at 4x resolution
 // as soft, transparent light (drawn additively): no hard outlines, only glow.
-function blob(ctx, x, y, r, a) {
+function glow(ctx, x, y, r, a) {
     const g = ctx.createRadialGradient(x, y, 0, x, y, r);
     g.addColorStop(0, `rgba(255,255,255,${a})`);
     g.addColorStop(.35, `rgba(255,255,255,${a * .55})`);
@@ -47,6 +47,11 @@ export function effects(ctx,key,asset) {
         ctx.translate(w*i+w/2,h/2);
         const r=Math.min(w,h)/2;
         const p=frames>1 ? i/(frames-1) : 0;
+        // Parıltı kareden taşmasın: taşan kısım kesilip köşeli çerçeve gibi görünüyordu.
+        const blob=(ctx,x,y,rr,a)=>{
+            const fit=Math.min(rr,w/2-Math.abs(x)-.5,h/2-Math.abs(y)-.5);
+            if(fit>.3) glow(ctx,x,y,fit,a);
+        };
         if(key==='explosion') {
             // ateş topu: büyürken söner, etrafında yumuşak duman/alev bulutları
             blob(ctx,0,0,r*(.5+.5*p),1-p*.75);
@@ -63,9 +68,11 @@ export function effects(ctx,key,asset) {
             }
             blob(ctx,0,h/2-9,w*.2,1);
         } else if(key==='bolt') {
-            blob(ctx,0,0,r*1.6,.35);
+            // yatay şerit kareye oval parıltı: kenarlara değmeden söner
+            ctx.save(); ctx.scale(1,(h/2-.5)/(w/2-.5)); glow(ctx,0,0,w/2-.5,.35); ctx.restore();
             ctx.lineCap='round'; ctx.lineJoin='round';
-            const path=()=>{ ctx.beginPath(); for(let j=-3;j<=3;j++) ctx.lineTo(w/7*j,(j%2?1:-1)*(i?-2.5:2.5)); };
+            const step=(w/2-3)/3;
+            const path=()=>{ ctx.beginPath(); for(let j=-3;j<=3;j++) ctx.lineTo(step*j,(j%2?1:-1)*(i?-2.5:2.5)); };
             for(const [lw,al] of [[5,.15],[3,.35],[1.6,.7],[.7,1]]) { path(); ctx.strokeStyle=`rgba(255,255,255,${al})`; ctx.lineWidth=lw; ctx.stroke(); }
         } else {
             // kıvılcım: yumuşak nokta + ince parıltı çarpısı

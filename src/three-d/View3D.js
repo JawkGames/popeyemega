@@ -397,7 +397,8 @@ export class View3D {
         n.scaling.set(s * dir, s, s);
         const angle = o === o.scene.player ? VIEW3D.playerAngle
             : e.parts.chest ? VIEW3D.crewAngle : o.owner ? .12 : VIEW3D.faceCamera;
-        n.rotation.y = (climb ? -Math.PI / 2 : dir * angle) + (tpl.yaw || 0);
+        n.rotation.y = o.fixedYaw ?? ((climb ? -Math.PI / 2 : dir * angle) + (tpl.yaw || 0));
+        if (o.backZ != null) n.position.z = o.backZ;   // zeminin arka tarafında duran nesneler (güç kapısı)
         n.rotation.z = -o.rotation * dir;
         for (const m of e.parts.meshes) m.visibility = o.alpha;
         if (e.shadow) e.shadow.setEnabled(!!(o.body?.blocked.down || o.body?.touching.down));
@@ -452,6 +453,12 @@ export class View3D {
                 r = recoil > 0 ? 1.57 + .19 * recoil ** 3 : 1.19 + sw*.23;
             }
             P.armB.rotation.z = r;
+        }
+        // TUT-AT: uzanırken kollar ileri, düşman elde iken iki kol başın üstünde.
+        if (hero && !climb && (o.holding || o.scene.time.now < o.reachUntil)) {
+            const r = o.holding ? 2.75 : 1.45;
+            if (P.armF) P.armF.rotation.z = r;
+            if (P.armB) P.armB.rotation.z = r;
         }
         if (P.chest) {
             P.chest.position.y = moving ? Math.abs(sw)*1.89 : Math.sin(t*3)*.25;

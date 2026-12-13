@@ -34,6 +34,7 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite {
         this.owner = o.owner || 'enemy';
         this.weapon = o.weapon || null;
         this.damage = o.damage;
+        this.bossDamage = o.bossDamage;
         this.pierce = !!o.pierce;
         this.wall = o.wall ?? 'destroy';
         this.life = o.life ?? 4000;

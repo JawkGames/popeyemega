@@ -157,3 +157,21 @@ h2 {font:400 3.65cqw/1.05 Anton,sans-serif;letter-spacing:.08cqw;position:relati
 .route .stops {gap:.23cqw;margin-top:.42cqw}
 .stops i {flex:1;height:.34cqw;background:#40566c;border-radius:.2cqw}
 .stops .reached {background:#6af2c3}
+/* İpucu baloncukları (ui/Hints.js): gereken formun kafası, yazısız */
+.hints {pointer-events:none}
+.bubble {position:absolute;transform:translate(-50%,-100%);margin-top:-1cqw;padding:.45cqw;border-radius:50%;background:#fff8df;
+    box-shadow:0 .25cqw .5cqw #00132b90}
+.bubble[hidden] {display:none}
+.bubble:after {content:'';position:absolute;left:50%;bottom:-.95cqw;margin-left:-.75cqw;border:.75cqw solid transparent;border-top:1.1cqw solid #fff8df;border-bottom:0}
+.bubble .badge {width:4.6cqw;height:4.6cqw;box-shadow:none}
+.bubble .mark {position:absolute;right:-.7cqw;bottom:-.3cqw;width:2.2cqw;height:2.2cqw;border-radius:50%;display:none;place-items:center;
+    border:.16cqw solid #fff8df;box-shadow:0 .12cqw .3cqw #00132b}
+.bubble .mark svg {width:1.35cqw;height:1.35cqw}
+.bubble .mark.lock {display:grid;background:#3a2f4e;color:#ffd7d0}
+.bubble .mark.up {display:grid;background:#0d8f63;color:#e8fff6;animation:hintUp .7s ease-in-out infinite alternate}
+@keyframes hintUp {to {transform:translateY(-.35cqw)}}
+.gain {position:absolute;left:50%;top:24%;transform:translateX(-50%);display:grid;gap:.3cqw;padding:.9cqw 2.4cqw;border-radius:.8cqw;
+    background:#041124e8;border:.14cqw solid #ffe288;text-shadow:0 .2cqw .2cqw #00102b}
+.gain[hidden] {display:none}
+.gain b {font:800 2.6cqw/1 'Barlow Condensed',sans-serif;letter-spacing:.12cqw;color:#ffda65}
+.gain small {font-size:1.25cqw;letter-spacing:.1cqw}

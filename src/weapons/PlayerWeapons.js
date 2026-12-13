@@ -8,14 +8,22 @@ import { GameState } from '../systems/GameState.js';
 import { spawnShot } from '../entities/Projectile.js';
 import { Sfx } from '../systems/Sfx.js';
 import { Controls } from '../systems/Controls.js';
+import { CHARGE, GRAB, ICE_PATH } from '../config/abilities.js';
 
 export class PlayerWeapons {
     constructor(scene, player) {
         this.scene = scene;
         this.player = player;
-        this.index = 0;
+        // Son seçilen form: ölünce, boss odasında ve sonraki bölümde aynı kalır.
+        this.index = Math.max(0, this.list.indexOf(GameState.form));
+        GameState.form = this.list[this.index] || 'buster';
         this.heldRock = null;     // TAŞ KALDIR: elde tutulan taş
         this.shieldOrbs = [];     // ATEŞ KALKANI: dönen ateş topları
+        this.held = null;         // TUT-AT yeteneği: elde tutulan düşman
+        this.thrown = [];         // fırlatılmış düşmanlar (taşıyıcı mermiyi izler)
+        this.charge = 0;          // ŞARJLI VURUŞ: ateşin basılı tutulduğu süre (ms)
+        this.charging = false;
+        this.icePath = [];        // BUZ YOLU blokları (en eskisi önde)
     }
 
     get list() { return GameState.unlockedWeapons(); }
@@ -28,8 +36,9 @@ export class PlayerWeapons {
         if (i !== this.index) {
             this.scene.fx.pop(this.player.x, this.player.y, WEAPONS[id].color);
         }
-        this.dropHeld();
+        this.dropHeld(false);
         this.index = i;
+        GameState.form = id;
         this.player.updateTint();
         this.scene.hud?.refresh();
         Sfx.play('select');
@@ -67,17 +76,177 @@ export class PlayerWeapons {
         }
     }
 
-    /** Her kare: elde taş varsa başın üstünde tut. */
-    update() {
-        if (this.heldRock && this.heldRock.active) {
-            this.heldRock.setPosition(this.player.x, this.player.y - 28);
-            if (this.player.dead) this.dropHeld();
-        }
-        this.shieldOrbs = this.shieldOrbs.filter((o) => o.active);
+    /** Ateş tuşu: elde düşman varsa fırlat, yoksa silahı ateşle; şarj sayımı başlar. */
+    shootPressed() {
+        if (this.held) { this.throwHeld(); this.charging = false; return; }
+        this.fire();
+        this.charging = GameState.has('charge');
+        this.charge = 0;
     }
 
-    dropHeld() {
+    /** Her kare: eldekileri başın üstünde tut, şarjı say, fırlatılanları taşı. */
+    update(delta = 16) {
+        const p = this.player;
+        if (this.heldRock && this.heldRock.active) {
+            this.heldRock.setPosition(p.x, p.y - 28);
+            if (p.dead) this.dropHeld();
+        }
+        if (this.held) {
+            const e = this.held;
+            if (!e.active || p.dead) this.dropHeld();
+            else e.setPosition(p.x, p.body.top - e.displayHeight / 2 + 4);
+        }
+        this.thrown = this.thrown.filter((t) => {
+            if (!t.carrier.active) { if (t.e.active) this.smash(t.e); return false; }
+            t.e.setPosition(t.carrier.x, t.carrier.y);
+            t.e.angle += t.spin * delta / 1000;
+            return true;
+        });
+        this.shieldOrbs = this.shieldOrbs.filter((o) => o.active);
+        this.updateCharge(delta);
+    }
+
+    updateCharge(delta) {
+        const p = this.player;
+        if (!this.charging) return;
+        if (p.dead || !GameState.has('charge')) { this.charging = false; this.charge = 0; p.updateTint(); return; }
+        if (Controls.down.shoot) {
+            const before = this.charge;
+            if (!p.locked) this.charge += delta;
+            if (this.charge >= CHARGE.show) {
+                const full = this.charge >= CHARGE.time;
+                if (full && before < CHARGE.time) Sfx.play('bossFill');
+                const blink = Math.floor(this.charge / (full ? 60 : 110)) % 2;
+                if (blink) p.setTint(full ? 0xfff07a : 0x9ff3ff); else p.updateTint();
+            }
+            return;
+        }
+        const ready = this.charge >= CHARGE.time;
+        this.charging = false;
+        this.charge = 0;
+        p.updateTint();
+        if (ready && !p.locked) this.fireCharge();
+    }
+
+    /** ŞARJLI VURUŞ (ELEKTRİK kapısından): her formda çalışır, delip geçer. */
+    fireCharge() {
+        const p = this.player;
+        this.shot('charge_shot', {
+            weapon: 'buster', damage: CHARGE.enemy, bossDamage: CHARGE.boss, pierce: true,
+            vx: p.facing * CHARGE.speed, life: 1800, body: [20, 18]
+        });
+        this.scene.fx.pop(p.x + p.facing * 18, p.y - 2, 0xfff07a);
+        p.shootPoseUntil = this.scene.time.now + 300;
+        Sfx.play('special');
+    }
+
+    /** ÖZEL tuşu: TUT-AT (yakın düşmanı yakala) ya da BUZ YOLU. */
+    special() {
+        const p = this.player;
+        if (p.dead || p.locked) return;
+        if (this.held) { this.throwHeld(); return; }
+        if (GameState.has('grab') && this.grab()) return;
+        if (GameState.has('icepath') && this.buildIce()) return;
+        Sfx.play('error');
+    }
+
+    /** Önümdeki en yakın düşmanı (boss hariç) tut. Değmeden, en çok bir karo arada olmalı. */
+    grab() {
+        const p = this.player, pb = p.body, reach = GRAB.reach * TILE;
+        let best = null, bestD = Infinity;
+        for (const e of this.scene.enemies.getChildren()) {
+            if (!e.active || !e.visible || e.alpha < 0.3 || !e.body?.enable) continue;
+            const b = e.body;
+            const gapX = Math.max(0, b.left - pb.right, pb.left - b.right);
+            const gapY = Math.max(0, b.top - pb.bottom, pb.top - b.bottom);
+            if (gapX > reach || gapY > TILE * 0.6) continue;
+            const ahead = (e.x - p.x) * p.facing >= -4;
+            const d = Math.hypot(e.x - p.x, e.y - p.y) + (ahead ? 0 : TILE);
+            if (d < bestD) { best = e; bestD = d; }
+        }
+        if (!best) return false;
+        const e = best;
+        this.scene.enemies.remove(e);
+        e.body.enable = false;
+        e.setVelocity?.(0, 0);
+        e.angle = 0;
+        this.held = e;
+        p.reachUntil = this.scene.time.now + 220;
+        p.holding = true;
+        this.scene.fx.pop(e.x, e.y, 0xffe07a);
+        Sfx.play('select');
+        return true;
+    }
+
+    /** Eldeki düşmanı fırlat: şarjlı vuruş kadar vurur, değdiği yerde ölür. Dev olan 2 kat vurur. */
+    throwHeld() {
+        const e = this.held, p = this.player, scene = this.scene;
+        if (!e || !e.active) { this.dropHeld(); return; }
+        this.held = null;
+        p.holding = false;
+        const k = e.giant ? 2 : 1;
+        const w = Math.max(14, e.displayWidth * 0.85), h = Math.max(14, e.displayHeight * 0.85);
+        const carrier = spawnShot(scene, scene.playerShots, e.x, e.y, 'bullet', {
+            owner: 'player', weapon: 'throw', damage: CHARGE.enemy * k, bossDamage: CHARGE.boss * k,
+            vx: p.facing * GRAB.throwVx, vy: GRAB.throwVy, gravity: GRAB.gravity, life: 2600, body: [w, h],
+            wall: (s) => s.destroy(), onHit: (s) => s.destroy()
+        });
+        carrier.setVisible(false);
+        this.thrown.push({ e, carrier, spin: p.facing * 540 });
+        p.shootPoseUntil = scene.time.now + 300;
+        Sfx.play('special');
+    }
+
+    /** Fırlatılan düşman çarptı: patlar (düşmanın kendi ölümü, eşya düşürebilir). */
+    smash(e) {
+        e.body.enable = true;
+        e.die();
+        if (e.active) { this.scene.fx.explosion(e.x, e.y, 22); e.destroy(); }
+    }
+
+    /** BUZ YOLU: önüne (havadaysa ayağının altına) buz blok koyar. 11.'si gelince ilki erir. */
+    buildIce() {
+        const p = this.player, scene = this.scene;
+        const col = (x) => Math.floor(x / TILE);
+        const free = (cx, cy) => {
+            if (cy < 0 || cx < 0 || cx >= scene.lv.cols || cy >= scene.lv.rows) return false;
+            if (scene.tileIndexAt(cx * TILE + 16, cy * TILE + 16) !== -1) return false;
+            if (scene.blockAt(cx * TILE + 16, cy * TILE + 16)) return false;
+            const d = scene.door;
+            if (d && cx === d.x) return false;
+            const L = cx * TILE, R = L + TILE, T = cy * TILE, Bm = T + TILE, pb = p.body;
+            return !(pb.right > L && pb.left < R && pb.bottom > T && pb.top < Bm);
+        };
+        let cx, cy;
+        const feet = Math.floor((p.body.bottom + 2) / TILE);
+        if (p.onGround) {
+            cx = col(p.x + p.facing * TILE);
+            cy = feet;                               // önündeki boşluğa köprü
+            if (!free(cx, cy)) cy = feet - 1;        // yer doluysa önüne basamak
+        } else {
+            cx = col(p.x);
+            cy = Math.ceil(p.body.bottom / TILE);    // havada: ayağının altına
+        }
+        if (!free(cx, cy)) return false;
+        if (this.icePath.length >= ICE_PATH.max) {
+            const old = this.icePath.shift();
+            if (old.active) scene.breakBlock(old);
+        }
+        const b = scene.addBlock(cx, cy, 'icepath');
+        this.icePath.push(b);
+        scene.fx.pop(cx * TILE + 16, cy * TILE + 16, 0x9ff3ff);
+        Sfx.play('freeze');
+        return true;
+    }
+
+    /** Eldekileri bırak (ölüm, form değişimi). Düşman boss kapısından geçerken elde kalır. */
+    dropHeld(enemyToo = true) {
         if (this.heldRock) { this.heldRock.destroy(); this.heldRock = null; }
+        if (enemyToo && this.held) {
+            if (this.held.active) this.smash(this.held);
+            this.held = null;
+            this.player.holding = false;
+        }
     }
 
     front(offset = 18) {

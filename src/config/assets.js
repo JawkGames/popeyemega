@@ -61,6 +61,7 @@ export const ASSETS = {
     bomb:          { url: 'assets/sprites/bomb.png', shape: 'circle', w: 16, h: 16, color: 0x222228, frames: 2, fps: 8 },
     explosion:     { url: 'assets/sprites/explosion.png', shape: 'circle', w: 64, h: 64, color: 0xffd040, frames: 6, fps: 18, once: true },
     spark:         { url: 'assets/sprites/spark.png', shape: 'circle', w: 8,  h: 8,  color: 0xffffff },
+    charge_shot:   { url: null, shape: 'circle', w: 20, h: 20, color: 0xfff07a },
     missile:       { url: 'assets/sprites/missile.png', shape: 'diamond', w: 20, h: 12, color: 0xff3060, frames: 2, fps: 12 },
 
     // --- Nesneler -----------------------------------------------------
@@ -70,6 +71,7 @@ export const ASSETS = {
     ice_block:     { url: null, shape: 'rect', w: 32, h: 32, color: 0x9fdcf6 },
     blink_block:   { url: null, shape: 'rect', w: 32, h: 32, color: 0x58e0ff },
     drop_platform: { url: null, shape: 'rect', w: 64, h: 16, color: 0xd08a3c },
+    power_door:    { url: null, shape: 'rect', w: 40, h: 64, color: 0x34465f },
     checkpoint:    { url: 'assets/sprites/checkpoint.png', shape: 'rect', w: 8,  h: 32, color: 0x40ff90, frames: 2, fps: 3 },
 
     // --- Toplanabilirler ----------------------------------------------

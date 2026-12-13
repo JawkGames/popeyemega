@@ -5,7 +5,8 @@
 import Phaser from 'phaser';
 import { TILE, GAME_WIDTH, SCREEN_ROWS, ENERGY_MAX, PLAYER } from '../config/game.js';
 import { BOSSES, DOKTOR } from '../config/bosses.js';
-import { ENEMY_DAMAGE } from '../config/weapons.js';
+import { ENEMY_DAMAGE, WEAPONS } from '../config/weapons.js';
+import { ABILITIES } from '../config/abilities.js';
 import { TEXT } from '../config/texts.js';
 import { LEVELS } from '../levels/index.js';
 import { T, SOLID_TILES } from '../levels/legend.js';
@@ -26,6 +27,7 @@ import { PlayerWeapons } from '../weapons/PlayerWeapons.js';
 import { WeaponPerks } from '../systems/WeaponPerks.js';
 import { BOSS_CLASSES } from '../bosses/index.js';
 import { Hud } from '../ui/Hud.js';
+import { Hints } from '../ui/Hints.js';
 
 export class GameScene extends Phaser.Scene {
     constructor() { super('Game'); }
@@ -121,6 +123,10 @@ export class GameScene extends Phaser.Scene {
         cam.startFollow(this.player, true, 0.18, 0.18);
         cam.setDeadzone(60, 90);
         this.hud = new Hud(this);
+        this.hints = new Hints(this);
+        this.hintScanAt = 0;
+        this.hintTarget = null;
+        this.setupPowerDoor();
 
         // ---------------- GİRİŞ "HAZIR" ----------------
         this.player.locked = true;
@@ -144,7 +150,7 @@ export class GameScene extends Phaser.Scene {
     //  KURULUM YARDIMCILARI
     // =================================================================
     addBlock(cx, cy, kind) {
-        const key = kind === 'rock' ? 'rock' : kind === 'ice' || kind === 'frost' ? 'ice_block' : kind === 'blink' ? 'blink_block' : 'breakable';
+        const key = kind === 'rock' ? 'rock' : kind === 'ice' || kind === 'frost' || kind === 'icepath' ? 'ice_block' : kind === 'blink' ? 'blink_block' : 'breakable';
         const b = this.blocks.create(cx * TILE + 16, cy * TILE + 16, key);
         b.setDisplaySize(TILE, TILE).refreshBody();
         b.kind = kind;
@@ -167,7 +173,7 @@ export class GameScene extends Phaser.Scene {
 
     breakBlock(b) {
         if (!b.active) return;
-        const icy = b.kind === 'ice' || b.kind === 'frost';
+        const icy = b.kind === 'ice' || b.kind === 'frost' || b.kind === 'icepath';
         this.fx.pop(b.x, b.y, b.kind === 'rock' ? 0x9a6b3c : icy ? 0xc8f4ff : 0xa07850);
         if (icy) Sfx.play('shatter');
         b.destroy();
@@ -315,7 +321,7 @@ export class GameScene extends Phaser.Scene {
     shotHitsBlock(s, b) {
         if (!s.active) return;
         // ŞİMŞEK buzu çatlatır (bölüm üstünlüğü, bkz. systems/WeaponPerks.js)
-        if (s.weapon === 'elektrik' && (b.kind === 'ice' || b.kind === 'frost')) this.breakBlock(b);
+        if (s.weapon === 'elektrik' && (b.kind === 'ice' || b.kind === 'frost' || b.kind === 'icepath')) this.breakBlock(b);
         this.shotHitsWall(s);
     }
 
@@ -359,7 +365,7 @@ export class GameScene extends Phaser.Scene {
         for (const d of this.door.parts) { d.body.enable = false; d.setAlpha(0.25); }
         this.player.locked = true;
         this.player.autoWalk = 1;
-        this.weapons.dropHeld();
+        this.weapons.dropHeld(false);   // tutulan düşman boss odasına taşınabilir
         // kamerayı boss odasına kaydır
         const cam = this.cameras.main;
         cam.stopFollow();
@@ -372,6 +378,154 @@ export class GameScene extends Phaser.Scene {
         });
         // odada kalan düşmanları/mermileri temizle
         this.enemyShots.clear(true, true);
+    }
+
+    // =================================================================
+    //  GÜÇ KAPISI — boss kapısının birkaç karo solunda, zeminin arka
+    //  tarafında. Sadece o bölümün bossunun formuyla (yani bölüme geri
+    //  dönünce) YUKARI ile girilir; içeriden yetenek alınır (config/abilities.js).
+    // =================================================================
+    setupPowerDoor() {
+        this.powerDoor = null;
+        const boss = BOSSES[this.def.boss];
+        const ab = boss && ABILITIES[boss.weapon];
+        if (!ab || !this.door) return;
+        const d = this.door, rows = this.lv.rows;
+        const empty = (x, y) => y >= 0 && y < rows && this.lv.grid[y][x] === '.';   // boş ve nesnesiz
+        const solid = (x, y) => y < rows && SOLID_TILES.includes(this.lv.tiles[y][x]);
+        for (let cx = d.x - 3; cx >= Math.max(1, d.x - 9); cx--) {
+            const fy = d.y2;
+            if (!empty(cx, fy) || !empty(cx, fy - 1) || !solid(cx, fy + 1)) continue;
+            const floorY = (fy + 1) * TILE;
+            const img = this.add.image(cx * TILE + 16, floorY - 32, 'power_door').setDepth(4);
+            img.setDisplaySize(40, 64);
+            img.backZ = 0.84;          // zeminin arka kenarına yakın, oyuncudan biraz geride
+            img.fixedYaw = 0;          // hep kameraya bakar
+            img.stageTint = WEAPONS[boss.weapon].color;
+            img.open = GameState.has(ab.id) ? 1 : 0;
+            this.powerDoor = { img, need: boss.weapon, ability: ab, x: img.x, floorY };
+            return;
+        }
+    }
+
+    nearPowerDoor() {
+        const pd = this.powerDoor, p = this.player;
+        return !!pd && this.doorState === 'idle' && !this.powerEntering &&
+            Math.abs(p.x - pd.x) < 26 && Math.abs(p.body.bottom - pd.floorY) < 10;
+    }
+
+    tryPowerDoor() {
+        const pd = this.powerDoor, p = this.player;
+        if (GameState.has(pd.ability.id)) return;
+        if (this.weapons.current.id !== pd.need || !p.onGround) {
+            Sfx.play('error');
+            this.hints.shake();
+            return;
+        }
+        this.enterPowerDoor();
+    }
+
+    enterPowerDoor() {
+        const pd = this.powerDoor, p = this.player, img = pd.img;
+        this.powerEntering = true;
+        this.weapons.dropHeld();
+        p.locked = true;
+        p.autoWalk = 0;
+        p.body.setVelocity(0, 0);
+        p.invulnUntil = this.time.now + 4000;
+        this.hints.hide();
+        this.powerFx(pd);
+        Sfx.play('door');
+        this.tweens.add({
+            targets: img, open: 1, duration: 650, ease: 'Sine.easeOut',
+            onComplete: () => {
+                p.x = pd.x;
+                p.setVisible(false);
+                this.fx.pop(pd.x, pd.floorY - 30, WEAPONS[pd.need].color);
+                this.time.delayedCall(1000, () => {
+                    GameState.unlock(pd.ability.id);
+                    Sfx.play('oneUp');
+                    this.hints.gain(pd.ability.name, pd.ability.how);
+                    p.setVisible(true);
+                    this.fx.pop(pd.x, pd.floorY - 30, 0xffffff);
+                    p.locked = false;
+                    p.invulnUntil = this.time.now + 600;
+                    this.powerEntering = false;
+                    this.hud.refresh();
+                });
+            }
+        });
+    }
+
+    /** Kapı açılırken o formun gücü kapıya etki eder. */
+    powerFx(pd) {
+        const x = pd.x, y = pd.floorY - 32, fx = this.fx, col = WEAPONS[pd.need].color;
+        switch (pd.need) {
+            case 'bomba': fx.explosion(x, y + 10, 30); Sfx.play('explode'); break;
+            case 'ates': fx.explosion(x, y + 14, 24, 0xff7a1a); Sfx.play('special'); break;
+            case 'tas': this.cameras.main.shake(220, 0.006); Sfx.play('stomp'); break;
+            case 'buz': Sfx.play('freeze'); break;
+            default: Sfx.play('special');
+        }
+        for (let i = 0; i < 6; i++) {
+            this.time.delayedCall(i * 70, () => fx.pop(x + Phaser.Math.Between(-18, 18), y + Phaser.Math.Between(-28, 28), col));
+        }
+    }
+
+    // =================================================================
+    //  İPUCU BALONCUKLARI (ui/Hints.js)
+    // =================================================================
+    updateHints(time) {
+        const p = this.player, H = this.hints;
+        if (p.dead || this.intro || this.ending || this.doorState !== 'idle' || this.powerEntering) { H.hide(); return; }
+        const form = this.weapons.current.id;
+        const pd = this.powerDoor;
+        if (pd && !GameState.has(pd.ability.id) && Math.abs(p.x - pd.x) < 44 && Math.abs(p.body.bottom - pd.floorY) < 24) {
+            const mark = form === pd.need ? 'up' : GameState.hasWeapon(pd.need) ? null : 'lock';
+            H.show(pd.x, pd.floorY - 68, pd.need, mark);
+            return;
+        }
+        if (time > this.hintScanAt) { this.hintScanAt = time + 150; this.hintTarget = this.findObstacle(form); }
+        const h = this.hintTarget;
+        if (h && h.alive() && !h.ok.includes(form)) H.show(h.x(), h.top(), h.need, GameState.hasWeapon(h.need) ? null : 'lock');
+        else H.hide();
+    }
+
+    /** Yakındaki, şu anki formla geçilemeyen engel (ve onu açan form). */
+    findObstacle(form) {
+        const p = this.player, pb = p.body;
+        const near = (x, y) => Math.abs(x - p.x) < TILE * 2.6 && Math.abs(y - p.y) < TILE * 2.4;
+        const list = [];
+        for (const b of this.blocks.getChildren()) {
+            if (!b.active || !near(b.x, b.y)) continue;
+            if (b.y > pb.bottom && Math.abs(b.x - p.x) < TILE) continue;   // üstünde durduğu
+            let need = null, ok;
+            if (b.kind === 'rock') need = 'tas';
+            else if (b.kind === 'ice') need = 'elektrik';
+            else if (b.kind === 'breakable') { need = this.stageId === 'bomba' ? 'ates' : 'bomba'; ok = ['bomba', 'ates']; }
+            if (need) list.push({ need, ok: ok || [need], alive: () => b.active, x: () => b.x, top: () => b.y - 18 });
+        }
+        for (const h of this.hazards) {
+            if (h instanceof ElectricBeam && !h.cut) {
+                const c = h.cells.reduce((a, k) => Math.abs(k.x * TILE + 16 - p.x) + Math.abs(k.y * TILE + 16 - p.y) <
+                    Math.abs(a.x * TILE + 16 - p.x) + Math.abs(a.y * TILE + 16 - p.y) ? k : a);
+                const top = Math.min(...h.cells.map((k) => k.y)) * TILE;
+                if (near(c.x * TILE + 16, c.y * TILE + 16)) list.push({ need: 'kesici', ok: ['kesici'], alive: () => !h.cut, x: () => c.x * TILE + 16, top: () => Math.max(top, p.y - 70) });
+            } else if (h instanceof FirePillar && !h.frozen) {
+                const x = h.cell.x * TILE + 16, y = h.cell.y * TILE;
+                if (near(x, y)) list.push({ need: 'buz', ok: ['buz'], alive: () => !h.frozen, x: () => x, top: () => y - 6 });
+            }
+        }
+        for (const e of this.enemies.getChildren()) {
+            if (e.active && e.texKey === 'saw' && near(e.x, e.y)) list.push({ need: 'tas', ok: ['tas'], alive: () => e.active, x: () => e.x, top: () => e.y - 20 });
+        }
+        let best = null, bd = Infinity;
+        for (const o of list) {
+            if (o.ok.includes(form)) continue;
+            const d = Math.abs(o.x() - p.x) + Math.abs(o.top() - p.y) * 0.5;
+            if (d < bd) { bd = d; best = o; }
+        }
+        return best;
     }
 
     closeDoorAndStartBoss() {
@@ -488,14 +642,17 @@ export class GameScene extends Phaser.Scene {
         }
 
         if (!p.locked && !p.dead) {
-            if (c.pressed.shoot) this.weapons.fire();
+            if (c.pressed.shoot) this.weapons.shootPressed();
+            if (c.pressed.grab) this.weapons.special();
             if (c.pressed.prev) this.weapons.cycle(-1);
             if (c.pressed.next) this.weapons.cycle(1);
         }
 
+        if (c.pressed.up && !p.locked && !p.dead && !this.intro && this.nearPowerDoor()) this.tryPowerDoor();
+
         this.updateSpawns();
         p.update(time, delta);
-        this.weapons.update();
+        this.weapons.update(delta);
         this.perks.update(time);
         for (const bc of this.blinks) bc.update(time);
         if (this.boss && !this.boss.dead) this.boss.update(time, delta);
@@ -515,6 +672,8 @@ export class GameScene extends Phaser.Scene {
             this.hud.showSection();
             this.fx.pop(cp.x * TILE + 16, cp.y * TILE + 16, 0x40ff90);
         }
+
+        this.updateHints(time);
 
         // kapıdan geçiş bitti mi
         if (this.doorState === 'walking' && p.body.left > (this.door.x + 1) * TILE + 12) this.closeDoorAndStartBoss();

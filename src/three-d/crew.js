@@ -1,4 +1,4 @@
-import { sailorHead } from './sailor.js';
+import { sailorHead, suitCap } from './sailor.js';
 import { joint, model, oval, block, drum, ring, arc, rod, metal, lit, roll, PI } from './workshop.js';
 
 const navy = 0x101b35, gold = 0xffb333, snow = 0xf2f9ff, black = 0x110f1c;
@@ -95,7 +95,8 @@ function crest(n,id,x,y,z,k=1) {
 
 function sailorFace(h,id) {
     const [c,trim]=SUITS[id];
-    const hat=sailorHead(h,SUITS.buster[0]);
+    // Her formun şapkası kendi renginde, ayakkabıdan (zırh rengi) biraz açık; Temel Reis mavi.
+    const hat=sailorHead(h,SUITS.buster[0],id==='buster'?null:suitCap(c));
     if(id!=='buster') {
         ring(hat,0,.79,0,11.28,.28,trim,metal);
         for (const i of [-1,1]) {

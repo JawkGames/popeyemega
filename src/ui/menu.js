@@ -16,6 +16,7 @@ const paths = {
     muted:'<path d="M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6-6 6"/>',
     lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>',
     check:'<path d="m4 12 5 5L20 6"/>',
+    up:'<path d="m5 15 7-7 7 7"/>',
     home:'<path d="M3 11 12 3l9 8M5 10v11h5v-7h4v7h5V10"/>'
 };
 export function icon(name) {

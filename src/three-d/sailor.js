@@ -156,7 +156,18 @@ function tobaccoPipe(h) {
     oval(bowl,0,-1.2,0,1.9,.35,1.9,0x632f18);
 }
 
-function cap(h,blue) {
+// Şapka renkleri. Mavi (Temel Reis) eski haliyle; diğer formlarda şapka
+// ayakkabı/zırh renginin biraz açığıdır (crew.js sailorFace).
+function bluePalette(blue) {
+    return { dark:0x06275d, base:blue, hi:0x449cfb, pipe:0x448ee4, billA:0x101830, billB:0x1e3862, rim:0x234073 };
+}
+export function suitCap(c) {
+    const base = mix(c,0xffffff,.2);
+    return { dark:mix(c,0x000000,.62), base, hi:mix(base,0xffffff,.3), pipe:mix(base,0xffffff,.24),
+        billA:mix(c,0x000000,.82), billB:mix(c,0x000000,.62), rim:mix(c,0x000000,.45) };
+}
+
+function cap(h,P) {
     const hat=joint(h,'cap',-.78,4.23,0);
     hat.rotation.z=.105;
     hat.rotation.x=.1;
@@ -168,16 +179,19 @@ function cap(h,blue) {
         const x=r*cos(a);
         return [.24+x+.97*v,2.22+3.18*sin(b)+.147*x+fold,r*sin(a)];
     }
-    patch(hat,'blueCap',112,28,crown,(u,v)=>
-        mix(mix(0x06275d,blue,clamp(v*3.14)),0x449cfb,.19*bell((v-.55)*4)),'paint');
-    stroke(hat,'capPiping',t=>crown(t,.565),.075,0x448ee4,94);
+    // Renk alanı patch anahtarına göre önbelleğe alınır: anahtar palete bağlı olmazsa
+    // ilk kurulan şapkanın rengi bütün şapkalara geçer.
+    const tag=':'+P.base.toString(16)+P.dark.toString(16);
+    patch(hat,'blueCap'+tag,112,28,crown,(u,v)=>
+        mix(mix(P.dark,P.base,clamp(v*3.14)),P.hi,.19*bell((v-.55)*4)),'paint');
+    stroke(hat,'capPiping',t=>crown(t,.565),.075,P.pipe,94);
     drum(hat,0,.42,0,11.39,10.84,1.29,0x131a2b,undefined,0,48);
     // The bill wraps around the temples then dips towards its leading edge.
     const bill=(u,v)=>{
         const a=(u-.5)*2.94, w=cos(a);
         return [(5.23+2.91*v*w)*w, .31-.15*v-.92*v*v*w-.39*(1-w), (5.24+1.07*v)*sin(a)];
     };
-    patch(hat,'bill',50,8,(u,v)=>bill(u,1-v),(u,v)=>mix(0x101830,0x1e3862,v),'paint');
+    patch(hat,'bill'+tag,50,8,(u,v)=>bill(u,1-v),(u,v)=>mix(P.billA,P.billB,v),'paint');
     patch(hat,'billUnder',50,8,(u,v)=>{
         const [x,y,z]=bill(u,v);
         return [x,y-.18,z];
@@ -186,15 +200,16 @@ function cap(h,blue) {
         const [x,y,z]=bill(u,1);
         return [x,y-.18*(1-v),z];
     },0x0a1328);
-    stroke(hat,'visorRim',t=>bill(t,1),.115,0x234073,52);
+    stroke(hat,'visorRim',t=>bill(t,1),.115,P.rim,52);
     oval(hat,5.54,.82,-1.37,.6,1.11,1.11,0xf8c15b,metal,0,16);
     return hat;
 }
 
-export function sailorHead(h,blue) {
+/** blue: şapka mavisi; palette verilirse (suitCap) şapka o renklerde boyanır. */
+export function sailorHead(h,blue,palette) {
     face(h);
     smile(h);
     nose(h);
     tobaccoPipe(h);
-    return cap(h,blue);
+    return cap(h,palette || bluePalette(blue));
 }

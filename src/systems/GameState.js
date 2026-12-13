@@ -5,6 +5,7 @@
 import { BOSS_ORDER, BOSSES } from '../config/bosses.js';
 import { WEAPON_ORDER } from '../config/weapons.js';
 import { ENERGY_MAX, PLAYER, SAVE_PROGRESS } from '../config/game.js';
+import { ABILITIES } from '../config/abilities.js';
 
 const SAVE_KEY = 'kabasakal_avcisi_kayit_v1';
 
@@ -13,6 +14,8 @@ export const GameState = {
     lives: PLAYER.startLives,
     energy: {},
     finished: false,
+    form: 'buster',     // son seçilen form: ölünce, boss odasında ve yeni bölümde aynı kalır
+    abilities: [],      // güç kapılarından alınan yetenekler (config/abilities.js)
 
     load() {
         if (!SAVE_PROGRESS) return;
@@ -22,19 +25,24 @@ export const GameState = {
             const d = JSON.parse(raw);
             this.defeated = Array.isArray(d.defeated) ? d.defeated.filter((id) => BOSSES[id]) : [];
             this.finished = !!d.finished;
+            const ids = Object.values(ABILITIES).map((a) => a.id);
+            this.abilities = Array.isArray(d.abilities) ? d.abilities.filter((a) => ids.includes(a)) : [];
+            if (typeof d.form === 'string') this.form = d.form;
         } catch (e) { /* kayıt bozuksa yok say */ }
     },
 
     save() {
         if (!SAVE_PROGRESS) return;
         try {
-            localStorage.setItem(SAVE_KEY, JSON.stringify({ defeated: this.defeated, finished: this.finished }));
+            localStorage.setItem(SAVE_KEY, JSON.stringify({ defeated: this.defeated, finished: this.finished, abilities: this.abilities, form: this.form }));
         } catch (e) { /* gizli sekme vb. */ }
     },
 
     reset() {
         this.defeated = [];
         this.finished = false;
+        this.abilities = [];
+        this.form = 'buster';
         this.lives = PLAYER.startLives;
         this.refillEnergy();
         this.save();
@@ -44,6 +52,13 @@ export const GameState = {
 
     defeat(id) {
         if (BOSSES[id] && !this.defeated.includes(id)) this.defeated.push(id);
+        this.save();
+    },
+
+    has(ability) { return this.abilities.includes(ability); },
+
+    unlock(ability) {
+        if (!this.abilities.includes(ability)) this.abilities.push(ability);
         this.save();
     },
 

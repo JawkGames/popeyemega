@@ -304,7 +304,38 @@ function pickaxe(n) {
     arc(n,[[-8,3,0],[-3,7,0],[0,7.6,0],[3,7,0],[8,3,0]],2.6,steel,metal);
     block(n,0,7.2,0,4,3.2,3.2,hull,metal);
 }
+// Güç kapısı (config/abilities.js): boss kapısının solunda, zeminin arka tarafında durur,
+// kameraya bakar. İki kanat 'open' ile yanlara kayar; üstteki lamba bölüm formunun rengindedir.
+function powerDoor(n) {
+    block(n,0,-1,1.6,36,62,2,black,metal);
+    for (const x of [-18,18]) {
+        block(n,x,-1,0,4.5,62,7,hull,metal);
+        block(n,x,-1,-3.7,1.2,56,.6,steel,metal);
+    }
+    block(n,0,29.2,0,41,6.2,7.2,hull,metal);
+    ring(n,0,29.2,-3.7,8.5,1.1,gold,metal,front);
+    oval(joint(n,'stage',0,29.2,-3.8),0,0,0,6,6,2.4,white,lit);
+    for (const [name,x] of [['drv_open_px_-14.5',-8],['drv_open_px_14.5',8]]) {
+        const k=joint(n,name,x,-1,-.4);
+        block(k,0,0,0,15.6,58,2.6,0x3a4c6c,metal);
+        block(k,0,0,-1.4,13,54,.4,steel,metal);
+        for (const y of [-16,0,16]) block(k,0,y,-1.7,11,1.2,.5,hull,metal);
+        block(k,-x*.47,0,-1.6,1.4,40,.6,mint,lit);
+    }
+    for (const y of [17,21]) {
+        rod(n,[-4,y-3,-3.9],[0,y,-3.9],1.4,mint,lit);
+        rod(n,[0,y,-3.9],[4,y-3,-3.9],1.4,mint,lit);
+    }
+    block(n,0,-31.6,-1,40,1.2,8,steel,metal);
+}
 export const machines = {
+    power_door: powerDoor,
+    charge_shot(n) {
+        oval(n,0,0,0,20,18,18,0xffd23a,lit,0,8);
+        oval(n,2,0,-3,14,12,12,0xfff6b0,lit,0,8);
+        oval(n,4,0,-6,7,7,7,0xffffff,lit,0,6);
+        for (const j of [-1,1]) rod(n,[-2,j*4,0],[-16,j*7,0],6,0xffb700,lit,0,6);
+    },
     boss_doktor1:n=>doctor(n,true), boss_doktor2:n=>doctor(n,false),
     enemy_walker:n=>bot(n,'walker',0xfe3534), enemy_flyer:n=>bot(n,'flyer',0xc1419e),
     enemy_turret:n=>bot(n,'turret',0x11c684), enemy_jumper:n=>bot(n,'jumper',gold),

@@ -8,6 +8,9 @@ import { Controls } from '../systems/Controls.js';
 import { Sfx } from '../systems/Sfx.js';
 import { applyDisplay, setBodyWorldSize } from '../systems/Textures.js';
 import { playPose } from '../systems/Anim.js';
+import { GameState } from '../systems/GameState.js';
+import { DASH, JET } from '../config/abilities.js';
+import { WEAPONS } from '../config/weapons.js';
 
 const COYOTE_MS = 90;       // kenardan düştükten hemen sonra hâlâ zıplayabilme süresi
 const JUMP_BUFFER_MS = 110; // yere değmeden az önce basılan zıplamayı hatırla
@@ -39,6 +42,15 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         this.ridePlatform = null;
         this.wasOnGround = false;
         this.shootPoseUntil = 0;
+        // Güç kapısı yetenekleri (config/abilities.js)
+        this.airJumps = 0;            // ÇİFT ZIPLAMA hakkı
+        this.fuel = JET.fuel;         // JETPACK yakıtı (sn)
+        this.airDash = true;          // havada bir atılma hakkı
+        this.dashUntil = 0;
+        this.dashDir = 1;
+        this.trailAt = 0;
+        this.holding = false;         // TUT-AT: elde düşman var (kollar yukarıda)
+        this.reachUntil = 0;
     }
 
     preUpdate(time, delta) {
@@ -91,6 +103,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
         const ground = this.onGround;
         if (ground) {
+            this.airJumps = GameState.has('double') ? 1 : 0;
+            this.fuel = JET.fuel;
+            this.airDash = true;
             this.lastGroundTime = time;
             if (!this.wasOnGround && body.velocity.y >= 0) Sfx.play('land');
         }
@@ -134,6 +149,28 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
             return;
         }
 
+        // ---------------- ATILMA (KESİCİ kapısı): AŞAĞI + ZIPLA ----------------
+        if (c.pressed.jump && c.down.down && GameState.has('dash') && time >= this.dashUntil && (ground || this.airDash)) {
+            this.dashUntil = time + DASH.ms;
+            this.dashDir = this.facing;
+            if (!ground) this.airDash = false;
+            this.jumpPressedAt = -9999;
+            Sfx.play('jump');
+        }
+        if (time < this.dashUntil) {
+            const dir = this.dashDir;
+            if ((dir > 0 && body.blocked.right) || (dir < 0 && body.blocked.left)) this.dashUntil = 0;
+            else {
+                this.moveInput = 0;
+                this.moveVx = dir * PLAYER.speed;
+                body.setVelocityX(dir * DASH.speed);
+                if (!ground) body.setVelocityY(-PHYS.gravity * dt);  // havada dümdüz gider
+                this.trail(time, 40);
+                if (body.blocked.up && body.velocity.y < 0) body.setVelocityY(0);
+                return;
+            }
+        }
+
         // ---------------- YATAY HAREKET ----------------
         const input = (c.down.right ? 1 : 0) - (c.down.left ? 1 : 0);
         this.moveInput = input;
@@ -160,12 +197,38 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
             body.setVelocityY(PLAYER.jump);
             this.jumpPressedAt = -9999;
             this.lastGroundTime = -9999;
+        } else if (c.pressed.jump && !canJump && this.airJumps > 0) {
+            // ÇİFT ZIPLAMA (BOMBA kapısı)
+            this.airJumps--;
+            body.setVelocityY(PLAYER.jump * 0.9);
+            this.jumpPressedAt = -9999;
+            this.scene.fx.pop(this.x, body.bottom, 0xd8e4ff);
+            Sfx.play('jump');
+        } else if (c.down.jump && !ground && GameState.has('jetpack') && body.velocity.y > -60) {
+            // JETPACK (ATEŞ kapısı): yakıt bitene kadar hafif yükselir, sonra yavaş süzülür.
+            const g = PHYS.gravity * dt;
+            if (this.fuel > 0) {
+                this.fuel -= dt;
+                body.setVelocityY(approach(body.velocity.y, JET.lift, JET.accel * dt) - g);
+                this.trail(time, 70, 0xff8a24);
+            } else if (body.velocity.y > JET.glide) {
+                body.setVelocityY(JET.glide - g);
+                this.trail(time, 140, 0xffc060);
+            }
         }
         // değişken yükseklik: tuş bırakılınca kes
         if (!c.down.jump && body.velocity.y < PLAYER.jumpCut) body.setVelocityY(PLAYER.jumpCut);
 
         // tavana çarpınca hemen düş
         if (body.blocked.up && body.velocity.y < 0) body.setVelocityY(0);
+    }
+
+    /** Atılma / jetpack izi: aralıklı küçük parlamalar. */
+    trail(time, every, color) {
+        if (time < this.trailAt) return;
+        this.trailAt = time + every;
+        const c = color ?? WEAPONS[GameState.form]?.color ?? 0x9ff3ff;
+        this.scene.fx.pop(this.x - this.facing * 8, color ? this.body.bottom : this.y, c);
     }
 
     setFacing(dir) {

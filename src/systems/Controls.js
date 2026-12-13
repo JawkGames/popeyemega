@@ -6,11 +6,12 @@
 //    Yön: Ok tuşları veya WASD
 //    Zıpla: Space / Z / K
 //    Ateş: X / J / Shift
+//    Özel (tut-at, buz yolu): C / L
 //    Silah değiştir: Q / E  (veya PageUp / PageDown)
 //    Duraklat / Silah menüsü: Enter / Esc / P
 // =====================================================================
 
-export const ACTIONS = ['left', 'right', 'up', 'down', 'jump', 'shoot', 'prev', 'next', 'pause'];
+export const ACTIONS = ['left', 'right', 'up', 'down', 'jump', 'shoot', 'grab', 'prev', 'next', 'pause'];
 
 const KEYMAP = {
     ArrowLeft: 'left', KeyA: 'left',
@@ -19,6 +20,7 @@ const KEYMAP = {
     ArrowDown: 'down', KeyS: 'down',
     Space: 'jump', KeyZ: 'jump', KeyK: 'jump',
     KeyX: 'shoot', KeyJ: 'shoot', ShiftLeft: 'shoot', ShiftRight: 'shoot',
+    KeyC: 'grab', KeyL: 'grab',
     KeyQ: 'prev', PageUp: 'prev',
     KeyE: 'next', PageDown: 'next',
     Enter: 'pause', Escape: 'pause', KeyP: 'pause'
@@ -116,7 +118,8 @@ class ControlsImpl {
             t.up ||= b(12) || ay < -0.5;
             t.down ||= b(13) || ay > 0.5;
             t.jump ||= b(0);
-            t.shoot ||= b(2) || b(1);
+            t.shoot ||= b(2);
+            t.grab ||= b(1) || b(3);
             t.prev ||= b(4);
             t.next ||= b(5);
             t.pause ||= b(9);

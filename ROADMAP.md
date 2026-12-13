@@ -156,18 +156,49 @@ Harf: bölüm haritasında (`src/levels/*.js`) düşmanı yerleştiren karakter 
   Referans: boşluk üstünde sırayla beliren bloklar.
 
 ### 18. Özel güç gerektiren yerler
-- **Durum:** Kısmen
+- **Durum:** Yapıldı
 - **Fikir:** Bir bölümde bir engel ya da gizli ödül sadece belli bir bossun gücüyle açılır
   (Taş adam gücüyle kaldırılan blok gibi).
 - **Yapılan:** Kural 2'deki bölüm üstünlükleri: `R` taşlarını sadece TAŞ KALDIR alır, `B` blokları
   BOMBA/ATEŞ ile, `I` buz kütleleri ŞİMŞEK ile kırılır, lav BUZ ile donar, ışınlar KESİCİ ile
   kesilir (`WeaponPerks.js`, `GameScene.shotHitsBlock`). Arkalarında ödüller var.
-- **Kalan:** Daha fazla "bu güç olmadan geçilmez ama başka yoldan devam edilir" gizli yan yol.
+- **Nasıl / nerede (v1.2.0):** Her bölümde boss kapısının 3 kare gerisinde bir **güç kapısı** var
+  (`GameScene.setupPowerDoor`, model `machines.power_door`). Önünde YUKARI'ya basınca sadece o
+  bölümün bossunun formu girebilir; girince o forma bir yetenek açılır (`src/config/abilities.js`,
+  `GameState.abilities`, kayıtta saklanır). Yanlış formla gelince ve özel güç isteyen engellerin
+  yanında konuşma balonunda gereken formun kafası görünür (`src/ui/Hints.js`, `GameScene.updateHints`).
 
 ### 19. Yol yapan güç
-- **Durum:** Yapılacak
+- **Durum:** Yapıldı
 - **Fikir:** Enerji harcayarak oyuncunun önüne basılabilir geçici platform yaratan bir güç
   (Mega Man'deki mıknatıs ışını gibi). Başka türlü ulaşılamayan yerlere çıkmak için.
+- **Nasıl / nerede (v1.2.0):** BUZ YOLU yeteneği (buz bölümünün güç kapısı). BUZ formunda ÖZEL
+  tuşu önüne (havadaysa ayağının altına) buz bloğu koyar; en çok 10 tane, 11.'de ilki erir
+  (`PlayerWeapons.buildIce`, blok türü `icepath`).
+
+### 21. Form yetenekleri (güç kapısından açılır)
+- **Durum:** Yapıldı
+- **Nasıl / nerede (v1.2.0):** `src/config/abilities.js` değerleri tutar.
+  ELEKTRİK: şarjlı vuruş (ateşi basılı tut, bırak; `PlayerWeapons.updateCharge`, model `charge_shot`).
+  BOMBA: çift zıplama, ATEŞ: jetpack/süzülme (zıplamayı havada basılı tut), KESİCİ: atılma
+  (aşağı + zıpla) — üçü `Player.js` içinde. TAŞ: tut ve at (ÖZEL ile en yakın düşmanı tutar, ATEŞ ile
+  fırlatır; şarjlı vuruş kadar vurur, attığı ölür, boss tutulmaz, dev düşman 2 kat vurur; tutulan
+  düşman boss odasına taşınabilir; `PlayerWeapons.grab/throwHeld`). BUZ: buz yolu (#19).
+  Yetenek hangi formdaysan çalışır. ÖZEL tuşu (C / L, dokunmatikte ÖZEL) sadece tut ya da buz yolu
+  açılınca görünür.
+
+### 22. Form devam eder
+- **Durum:** Yapıldı
+- **Nasıl / nerede (v1.2.0):** Ölünce, bölüm baştan açılınca ve boss odasına girince en son seçilen
+  form kalır (`GameState.form`, kayıtta saklanır; `PlayerWeapons` bununla başlar).
+
+### 23. Form şapkaları ve efekt kenarları
+- **Durum:** Yapıldı
+- **Nasıl / nerede (v1.2.0):** Şapka rengi formun ayakkabı/zırh renginin biraz açığı
+  (`sailor.js` `suitCap`). Hata: `patch` renk alanı anahtara göre önbelleğe alındığı için ilk kurulan
+  şapkanın rengi hepsine geçiyordu; anahtar artık palete bağlı. Menü kafa resimleri de aynı renge
+  boyandı. Efekt sayfalarında parıltı kareden taşıp köşeli kesiliyordu: `effects.js` parıltıyı
+  kareye sığdırır, ışın halesi ve lav parıltısının uçları söner (`hazards3d.js` `fadeEnds`).
 
 ### 20. Doktor bölümü: uzun ve her gücü isteyen
 - **Durum:** Yapılacak

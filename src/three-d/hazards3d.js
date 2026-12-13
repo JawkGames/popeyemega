@@ -57,18 +57,29 @@ function heatGlow(scene) {
 
 /** Lav şeridi için: sadece yukarı sönen, yatayda kesintisiz parıltı. */
 function lavaGlow(scene) {
-    return canvasTex(scene, 'fx_lavaglow', 8, 128, (c, w, h) => {
+    return canvasTex(scene, 'fx_lavaglow', 64, 128, (c, w, h) => {
         const v = c.createLinearGradient(0, h, 0, 0);
         v.addColorStop(0, 'rgba(255,255,255,.75)');
         v.addColorStop(0.3, 'rgba(255,255,255,.25)');
         v.addColorStop(1, 'rgba(255,255,255,0)');
         c.fillStyle = v; c.fillRect(0, 0, w, h);
+        fadeEnds(c, w, h, true, 0.1);
     });
+}
+
+/** Şeridin iki ucunu yumuşakça söndürür (köşeli kesik görünmesin). */
+function fadeEnds(c, w, h, across, k) {
+    c.globalCompositeOperation = 'destination-in';
+    const g = across ? c.createLinearGradient(0, 0, w, 0) : c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(k, 'rgba(0,0,0,1)');
+    g.addColorStop(1 - k, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    c.globalCompositeOperation = 'source-over';
 }
 
 /** Ortası parlak, iki yana sönen; boyuna kesintisiz şerit (ışın halesi). */
 function stripeGlow(scene) {
-    return canvasTex(scene, 'fx_stripe', 64, 8, (c, w, h) => {
+    return canvasTex(scene, 'fx_stripe', 64, 64, (c, w, h) => {
         const g = c.createLinearGradient(0, 0, w, 0);
         g.addColorStop(0, 'rgba(255,255,255,0)');
         g.addColorStop(0.32, 'rgba(255,255,255,.35)');
@@ -76,6 +87,7 @@ function stripeGlow(scene) {
         g.addColorStop(0.68, 'rgba(255,255,255,.35)');
         g.addColorStop(1, 'rgba(255,255,255,0)');
         c.fillStyle = g; c.fillRect(0, 0, w, h);
+        fadeEnds(c, w, h, false, 0.12);
     });
 }
 

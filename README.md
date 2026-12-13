@@ -94,8 +94,8 @@ Tarayıcısız: `node tools/export-models.mjs --png enemy_turret` (GLB ve önizl
 | Bosslar | `boss_kesici.glb`, `boss_tas.glb`, `boss_elektrik.glb`, `boss_buz.glb`, `boss_ates.glb`, `boss_bomba.glb` |
 | Doktor | `boss_doktor1.glb` (yürüyen makine), `boss_doktor2.glb` (uçan kapsül) |
 | Düşmanlar | `enemy_walker.glb`, `enemy_flyer.glb`, `enemy_turret.glb`, `enemy_jumper.glb`, `enemy_bomber.glb`, `saw.glb`, `enemy_hatch.glb`, `enemy_clam.glb`, `enemy_shielder.glb`, `enemy_eye.glb`, `enemy_lava.glb`, `enemy_popper.glb`, `enemy_crawler.glb` |
-| Mermiler | `bullet.glb`, `enemy_bullet.glb`, `cutter.glb`, `rock.glb`, `rock_frag.glb`, `ice_shard.glb`, `fireball.glb`, `bomb.glb`, `missile.glb`, `pickaxe.glb` |
-| Nesneler | `checkpoint.glb`, `blink_block.glb`, `drop_platform.glb` |
+| Mermiler | `bullet.glb`, `enemy_bullet.glb`, `cutter.glb`, `rock.glb`, `rock_frag.glb`, `ice_shard.glb`, `fireball.glb`, `bomb.glb`, `missile.glb`, `pickaxe.glb`, `charge_shot.glb` |
+| Nesneler | `checkpoint.glb`, `blink_block.glb`, `drop_platform.glb`, `power_door.glb` |
 | Toplanabilirler | `pickup_hp_s.glb`, `pickup_hp_l.glb`, `pickup_en_s.glb`, `pickup_en_l.glb`, `pickup_1up.glb` |
 
 Her modelin önizleme resmi `models-export/onizleme/` içinde, hepsi bir arada `models-export/hepsi.png`.
@@ -109,6 +109,13 @@ Her modelin önizleme resmi `models-export/onizleme/` içinde, hepsi bir arada `
 | Ateş | X / J / Shift | ATEŞ |
 | Silah değiştir | Q / E | ◀ ▶ |
 | Duraklat + silah menüsü | Enter / Esc / P | Üstteki II |
+| Özel (tut / buz yolu) | C / L | ÖZEL (açılınca görünür) |
+| Şarjlı vuruş | Ateşi basılı tut, bırak | ATEŞ basılı tut |
+| Atılma | Aşağı + zıpla | Aşağı + ZIPLA |
+| Çift zıplama / jetpack | Havada zıpla / basılı tut | ZIPLA |
+| Güç kapısına gir | Kapının önünde yukarı | Yukarı |
+
+Yetenekler her bölümdeki güç kapısından açılır (o bölümün bossunun formuyla girilir), sonra her formda çalışır.
 
 Gamepad de çalışır. Dokunmatik tuşlar sadece dokunmatik cihazda görünür
 (`src/config/game.js` > `TOUCH.show`). Tuş yerleri `src/scenes/TouchScene.js` > `LAYOUT`.

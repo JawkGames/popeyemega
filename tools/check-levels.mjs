@@ -54,15 +54,28 @@ function reachable(lv, origin) {
     const ground = (c) => solid(c) || c === '-' || c === 'H';
     // İki karoluk güverte iki uç arasında oyuncuyu taşır. Yalnızca açık
     // koridorlarda ve gerçek dönüş noktalarında binip inmeyi varsay.
+    // Yatay güverteler (M, N) aynı yolu izler. Dikey asansör (V) alt ve üst
+    // duraklar arasında taşır. Düşen platform (K) ve yanıp sönen blok (Y)
+    // kısa süre basılabilir: zıplama için zemin sayılır.
     const ferries = new Map();
-    for (const p of lv.objects.platforms.filter(p => p.gun)) {
+    for (const p of lv.objects.platforms.filter(p => p.axis === 'x')) {
         const y = p.y - 1;
         const ends = [p.x - 3, p.x - 2, p.x + 3, p.x + 4];
         const clear = Array.from({ length: 8 }, (_, i) => p.x - 3 + i)
             .every(x => free(at(x, y)) && free(at(x, y + 1)));
-        if (clear) for (const x of ends) ferries.set(x + ',' + y, ends);
+        if (clear) for (const x of ends) ferries.set(x + ',' + y, ends.map(e => [e, y]));
     }
-    const support = (x, y) => ground(at(x, y)) || ferries.has(x + ',' + (y - 1));
+    for (const p of lv.objects.platforms.filter(p => p.axis === 'y')) {
+        const cols = [p.x, p.x + 1, p.x + 2];
+        const clear = cols.every(x => Array.from({ length: 6 }, (_, i) => p.y - 5 + i).every(y => free(at(x, y))));
+        if (!clear) continue;
+        const stops = [...cols.map(x => [x, p.y - 1]), ...cols.map(x => [x, p.y - 5])];
+        for (const [x, y] of stops) ferries.set(x + ',' + y, stops);
+    }
+    const brief = new Set();
+    for (const d of lv.objects.drops) for (const x of [d.x, d.x + 1]) brief.add(x + ',' + d.y);
+    for (const b of lv.objects.blinks) brief.add(b.x + ',' + b.y);
+    const support = (x, y) => ground(at(x, y)) || ferries.has(x + ',' + (y - 1)) || brief.has(x + ',' + y);
     const standable = (x, y) => {
         if (!free(at(x, y))) return false;
         if (at(x, y) === 'H') return true;
@@ -85,7 +98,7 @@ function reachable(lv, origin) {
     while (q.length) {
         const [x, y] = q.shift();
         if (x === door.x - 1 && y >= door.y && y <= door.y2) return true;
-        for (const end of ferries.get(x + ',' + y) || []) push([end, y]);
+        for (const end of ferries.get(x + ',' + y) || []) push(end);
         // yürü / düş
         for (const dx of [-1, 1]) if (free(at(x + dx, y))) push(fall(x + dx, y));
         // merdiven

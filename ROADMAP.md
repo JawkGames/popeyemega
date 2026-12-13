@@ -218,7 +218,7 @@ Harf: bölüm haritasında (`src/levels/*.js`) düşmanı yerleştiren karakter 
 
 ### 20. Doktor bölümü: uzun ve her gücü isteyen
 - **Durum:** Yapıldı
-- **Nasıl/nerede:** `src/levels/doktor.js`, `r20` ile `r40` arasına 7 ekranlık **Güç yolu** etabı (`p1`-`p7`, yeni kontrol noktası; bölüm 19 → 26 ekran). Tavanlı tünellerde engeller tam boy, atlanamaz: `p1` KESİCİ ile kesilen ışınlar, `p2` sadece TAŞ'ın kırdığı testereler ve taş duvar (TAŞ KALDIR / BOMBA), `p3` ŞİMŞEK'in kırdığı buz kütlesi, `p4` BUZ'la dondurulacak 13 karo lav, `p5` BOMBA'yla açılan çatlak duvar, `p6` ATEŞ'in zincirleme patlattığı barut yığını ve bombacılar, `p7` silahlı uçan platformla çukur. Doktor 6 boss yenilince açıldığı için silahların hepsi elde. `tools/check-levels.mjs`: bölümde `allWeapons: true` varsa B, R, I kırılmış, lav donmuş sayılır.
+- **Nasıl/nerede:** `src/levels/doktor.js`, `r20` ile `r40` arasına 7 ekranlık **Güç yolu** etabı (`p1`-`p7`, yeni kontrol noktası; bölüm 19 → 26 ekran). Tavanlı tünellerde engeller tam boy, atlanamaz: `p1` KESİCİ ile kesilen ışınlar, `p2` sadece TAŞ'ın kırdığı testereler ve taş duvar (TAŞ KALDIR / BOMBA), `p3` ŞİMŞEK'in kırdığı buz kütlesi, `p4` BUZ'la dondurulacak 13 karo lav, `p5` BOMBA'yla açılan çatlak duvar, `p6` ATEŞ'in zincirleme patlattığı barut yığını ve bombacılar, `p7` silahlı uçan platformla çukur. Sonradan (v1.3.x) her ekrana güç istemeyen üst basamaklar eklendi; güçler alt geçitleri ve ödülleri açar, `check-levels` güç kullanmadan geçilebilirliği arar.
 - **Fikir:** Son bölüm diğerlerinden uzun olsun; her bossun gücüne özel bir engel/bölüm içersin,
   geçmek için hepsini kullanmak gereksin.
 
@@ -233,6 +233,25 @@ Harf: bölüm haritasında (`src/levels/*.js`) düşmanı yerleştiren karakter 
 - **Nasıl / nerede (v1.3.1):** `StageSelectScene` `powerTick`: bölümün güç kapısından yetenek alındıysa yenilen
   tikin altında sarı ikinci tik. Fareyle üstüne gelince ya da dokununca (`.show`, bölümü başlatmaz) yeteneğin adı
   (`ABILITIES[bölüm].name`) çıkar. Stil `menu.css` `.mission b.power`, `.power .tip`.
+
+### 28. Bölümleri iki katı uzat (Cemre, 13 Aralık)
+- **İstek:** Her bölüm yaklaşık iki katı uzun olsun. Tekrar yok: her ekran farklı bir olay
+  (atlama dizisi, platform türü, düşman yerleşimi). Yeni düşman türü yok, yeni platform olayı olabilir.
+  Bölüm bölüm yap, her bölüm bitince push et ve oyna linkini ver.
+- **Kurallar:** Ana yol özel güç istemez (`tools/check-levels.mjs` güçsüz arar). Güçler kestirme ve ödül açar.
+  Yeni etap = yeni kontrol noktası `C` + `sections` listesine ad. Ekran adları: bölümdeki eski adlarla çakışmasın.
+  `check-levels` artık `M`/`N` yürüyen güvertelerini, `V` asansörünü, `K` ve `Y`yi de basılabilir sayar.
+- **Kesici:** Yapıldı. 13 → 25 ekran. `r05`'ten sonra **Hurda bandı** (`h01`-`h06`: ters bantlar ve diken
+  aralıkları, testereli zemin + basamak platformlar, iki silahlı güverte arası atlama, basamak kulesi,
+  yanıp sönen bloklar, düşen platformlar). `r21`'den sonra **Pres hattı** (`p01`-`p06`: üstünde ikinci yol olan
+  testereli alçak tünel, basamaklı duvar, ters bant, biri yüksekte iki yürüyen güverte, asansörle duvar aşma,
+  bloklarla ödüle çıkış).
+- **Taş:** Yapılacak (14 ekran).
+- **Elektrik:** Yapılacak (18 ekran).
+- **Buz:** Yapılacak (14 ekran).
+- **Ateş:** Yapılacak (14 ekran).
+- **Bomba:** Yapılacak (12 ekran).
+- **Doktor:** Yapılacak (26 ekran; zaten en uzunu, diğerleri uzayınca yine en uzun kalsın).
 
 ---
 

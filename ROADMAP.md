@@ -246,7 +246,11 @@ Harf: bölüm haritasında (`src/levels/*.js`) düşmanı yerleştiren karakter 
   yanıp sönen bloklar, düşen platformlar). `r21`'den sonra **Pres hattı** (`p01`-`p06`: üstünde ikinci yol olan
   testereli alçak tünel, basamaklı duvar, ters bant, biri yüksekte iki yürüyen güverte, asansörle duvar aşma,
   bloklarla ödüle çıkış).
-- **Taş:** Yapılacak (14 ekran).
+- **Taş:** Yapıldı. 14 → 27 ekran. `r04`'ten sonra **Maden kuyusu** (`t01`-`t07`: moloz tepesi, düşen kayalarla
+  yukarı tırmanış, kuyu ağzından merdivenle yeraltına iniş (layout'a 3. satır eklendi), solda ödüllü yeraltı,
+  iki yürüyen güverteli yeraltı uçurumu, merdivenle çıkış, kaya rafları). `r23`'ten sonra **Heyelan**
+  (`v01`-`v06`: yanıp sönen bloklarla yamaç, iki asansör, diken üstünde sütun atlama, iki kat tek yönlü raf,
+  silahlı güverte + düşen kaya, alçak ve yüksek tavanlı sarkıt mağarası).
 - **Elektrik:** Yapılacak (18 ekran).
 - **Buz:** Yapılacak (14 ekran).
 - **Ateş:** Yapılacak (14 ekran).

@@ -135,6 +135,10 @@ function reachable(lv, origin) {
             }
         }
     }
+    if (process.env.DEBUG_SEEN) {
+        const xs = [...seen].map(k => k.split(',').map(Number)).filter(([x]) => x >= +process.env.DEBUG_SEEN);
+        console.log(xs.sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(p => p.join(',')).join(' '));
+    }
     if (process.env.DEBUG_LEVELS) console.log('   en uzak:', Math.max(...[...seen].map((k) => +k.split(',')[0])));
     return false;
 }

@@ -38,7 +38,8 @@ export function parseLevel(def) {
     const o = {
         player: null, boss: null,
         checkpoints: [], doors: [], enemies: [], pickups: [],
-        platforms: [], beams: [], pillars: [], rocks: [], breakables: [], ices: [], blinks: [], drops: []
+        platforms: [], beams: [], pillars: [], rocks: [], breakables: [], ices: [], blinks: [], drops: [],
+        steels: [], gates: [], switches: []
     };
     const beamCells = [];
     const doorCells = [];
@@ -63,6 +64,9 @@ export function parseLevel(def) {
                 case 'V': o.platforms.push({ ...cell, axis: 'y' }); break;
                 case 'Z': beamCells.push(cell); break;
                 case 'F': o.pillars.push(cell); break;
+                case 'S': o.steels.push(cell); break;
+                case 'G': o.gates.push(cell); break;
+                case 'L': o.switches.push(cell); break;
                 default:
                     if (ENEMY_CHARS[ch]) o.enemies.push({ ...cell, type: ENEMY_CHARS[ch] });
                     else if (PICKUP_CHARS[ch]) o.pickups.push({ ...cell, type: PICKUP_CHARS[ch] });

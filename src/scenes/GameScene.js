@@ -5,7 +5,7 @@
 import Phaser from 'phaser';
 import { TILE, GAME_WIDTH, SCREEN_ROWS, ENERGY_MAX, PLAYER } from '../config/game.js';
 import { BOSSES, DOKTOR } from '../config/bosses.js';
-import { ENEMY_DAMAGE, WEAPONS } from '../config/weapons.js';
+import { ENEMY_DAMAGE, WEAPONS, STAGE_WEAK, STAGE_WEAK_MULT } from '../config/weapons.js';
 import { ABILITIES } from '../config/abilities.js';
 import { TEXT } from '../config/texts.js';
 import { LEVELS } from '../levels/index.js';
@@ -28,6 +28,12 @@ import { WeaponPerks } from '../systems/WeaponPerks.js';
 import { BOSS_CLASSES } from '../bosses/index.js';
 import { Hud } from '../ui/Hud.js';
 import { Hints } from '../ui/Hints.js';
+
+/** Blok türü → görsel anahtarı. */
+const BLOCK_KEYS = {
+    rock: 'rock', ice: 'ice_block', frost: 'ice_block', icepath: 'ice_block', blink: 'blink_block',
+    breakable: 'breakable', steel: 'steel_block', gate: 'gate_block', switch: 'switch_block'
+};
 
 export class GameScene extends Phaser.Scene {
     constructor() { super('Game'); }
@@ -81,6 +87,9 @@ export class GameScene extends Phaser.Scene {
         for (const c of o.breakables) this.addBlock(c.x, c.y, 'breakable');
         for (const c of o.rocks) this.addBlock(c.x, c.y, 'rock');
         for (const c of o.ices) this.addBlock(c.x, c.y, 'ice');
+        for (const c of o.steels) this.addBlock(c.x, c.y, 'steel');
+        for (const c of o.gates) this.addBlock(c.x, c.y, 'gate');
+        for (const c of o.switches) this.addBlock(c.x, c.y, 'switch');
         for (const c of o.platforms) { const p = new MovingPlatform(this, c); this.platforms.add(p); p.setup(); }
         for (const c of o.drops) { const p = new DropPlatform(this, c); this.platforms.add(p); p.setup(); }
         this.blinks = BlinkChain.group(o.blinks).map((cells) => new BlinkChain(this, cells));
@@ -150,7 +159,7 @@ export class GameScene extends Phaser.Scene {
     //  KURULUM YARDIMCILARI
     // =================================================================
     addBlock(cx, cy, kind) {
-        const key = kind === 'rock' ? 'rock' : kind === 'ice' || kind === 'frost' || kind === 'icepath' ? 'ice_block' : kind === 'blink' ? 'blink_block' : 'breakable';
+        const key = BLOCK_KEYS[kind] ?? 'breakable';
         const b = this.blocks.create(cx * TILE + 16, cy * TILE + 16, key);
         b.setDisplaySize(TILE, TILE).refreshBody();
         b.kind = kind;
@@ -174,7 +183,7 @@ export class GameScene extends Phaser.Scene {
     breakBlock(b) {
         if (!b.active) return;
         const icy = b.kind === 'ice' || b.kind === 'frost' || b.kind === 'icepath';
-        this.fx.pop(b.x, b.y, b.kind === 'rock' ? 0x9a6b3c : icy ? 0xc8f4ff : 0xa07850);
+        this.fx.pop(b.x, b.y, b.kind === 'rock' ? 0x9a6b3c : icy ? 0xc8f4ff : b.kind === 'steel' ? 0xb8cce4 : b.kind === 'gate' ? 0x6a7a9a : 0xa07850);
         if (icy) Sfx.play('shatter');
         b.destroy();
     }
@@ -290,7 +299,8 @@ export class GameScene extends Phaser.Scene {
     //  ÇARPIŞMA SONUÇLARI
     // =================================================================
     damageEnemy(e, shot) {
-        const dmg = shot.damage ?? ENEMY_DAMAGE[shot.weapon] ?? 1;
+        let dmg = shot.damage ?? ENEMY_DAMAGE[shot.weapon] ?? 1;
+        if (shot.weapon && shot.weapon === STAGE_WEAK[this.stageId]) dmg *= STAGE_WEAK_MULT;
         return e.hurt(dmg, shot);
     }
 
@@ -322,7 +332,47 @@ export class GameScene extends Phaser.Scene {
         if (!s.active) return;
         // ŞİMŞEK buzu çatlatır (bölüm üstünlüğü, bkz. systems/WeaponPerks.js)
         if (s.weapon === 'elektrik' && (b.kind === 'ice' || b.kind === 'frost' || b.kind === 'icepath')) this.breakBlock(b);
+        // ŞARJLI VURUŞ çelik duvarı (bitişik çelik bloklarla birlikte) kırar
+        if (b.kind === 'steel' && s.charged) this.breakSteel(b);
+        // Fırlatılan düşman şalteri açar
+        if (b.kind === 'switch' && s.weapon === 'throw') this.hitSwitch(b);
         this.shotHitsWall(s);
+    }
+
+    /** Değen çelik bloğu ve ona bitişik tüm çelik blokları kırar. */
+    breakSteel(first) {
+        const steels = this.blocks.getChildren().filter((b) => b.active && b.kind === 'steel');
+        const key = (b) => Math.round(b.x / TILE) + ',' + Math.round(b.y / TILE);
+        const map = new Map(steels.map((b) => [key(b), b]));
+        const stack = [first], seen = new Set([key(first)]);
+        while (stack.length) {
+            const b = stack.pop();
+            const [cx, cy] = key(b).split(',').map(Number);
+            for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+                const k = (cx + dx) + ',' + (cy + dy);
+                if (map.has(k) && !seen.has(k)) { seen.add(k); stack.push(map.get(k)); }
+            }
+            this.breakBlock(b);
+        }
+        this.cameras.main.shake(120, 0.004);
+        Sfx.play('explode');
+    }
+
+    /** Şalter: en yakın şalteri bu olan G kapı bloklarını kaldırır. */
+    hitSwitch(sw) {
+        if (sw.on) return;
+        sw.on = true;
+        sw.setTint(0x6aff7a);
+        this.fx.pop(sw.x, sw.y, 0x6aff7a);
+        const switches = this.blocks.getChildren().filter((b) => b.active && b.kind === 'switch');
+        const d2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
+        const gates = this.blocks.getChildren().filter((g) => g.active && g.kind === 'gate' &&
+            switches.reduce((best, s) => (d2(s, g) < d2(best, g) ? s : best)) === sw);
+        gates.sort((a, b) => b.y - a.y).forEach((g, i) => {
+            g.body.enable = false;
+            this.tweens.add({ targets: g, y: g.y - TILE, alpha: 0, delay: i * 70, duration: 260, onComplete: () => g.destroy() });
+        });
+        Sfx.play('door');
     }
 
     enemyShotHitsPlayer(s) {
@@ -487,7 +537,7 @@ export class GameScene extends Phaser.Scene {
         }
         if (time > this.hintScanAt) { this.hintScanAt = time + 150; this.hintTarget = this.findObstacle(form); }
         const h = this.hintTarget;
-        if (h && h.alive() && !h.ok.includes(form)) H.show(h.x(), h.top(), h.need, GameState.hasWeapon(h.need) ? null : 'lock');
+        if (h && h.alive() && !h.ok.includes(form)) H.show(h.x(), h.top(), h.need, h.lock || !GameState.hasWeapon(h.need) ? 'lock' : null);
         else H.hide();
     }
 
@@ -503,7 +553,10 @@ export class GameScene extends Phaser.Scene {
             if (b.kind === 'rock') need = 'tas';
             else if (b.kind === 'ice') need = 'elektrik';
             else if (b.kind === 'breakable') { need = this.stageId === 'bomba' ? 'ates' : 'bomba'; ok = ['bomba', 'ates']; }
-            if (need) list.push({ need, ok: ok || [need], alive: () => b.active, x: () => b.x, top: () => b.y - 18 });
+            // yetenek isteyenler: çelik = ŞARJLI VURUŞ (Elektrik), şalter/kapı = TUT-AT (Taş); yetenek alınınca balon çıkmaz
+            else if (b.kind === 'steel' && !GameState.has('charge')) { need = 'elektrik'; ok = []; }
+            else if ((b.kind === 'switch' || (b.kind === 'gate' && b.body.enable)) && !GameState.has('grab')) { need = 'tas'; ok = []; }
+            if (need) list.push({ need, ok: ok || [need], lock: ok?.length === 0, alive: () => b.active, x: () => b.x, top: () => b.y - 18 });
         }
         for (const h of this.hazards) {
             if (h instanceof ElectricBeam && !h.cut) {

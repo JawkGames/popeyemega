@@ -200,6 +200,23 @@ Harf: bölüm haritasında (`src/levels/*.js`) düşmanı yerleştiren karakter 
   boyandı. Efekt sayfalarında parıltı kareden taşıp köşeli kesiliyordu: `effects.js` parıltıyı
   kareye sığdırır, ışın halesi ve lav parıltısının uçları söner (`hazards3d.js` `fadeEnds`).
 
+### 24. Silah gücü dengesi ve ŞİMŞEK atışı
+- **Durum:** Yapıldı
+- **Nasıl / nerede (v1.3.0):** `weapons.js` `ENEMY_DAMAGE` yeniden ölçeklendi (mermi 2, özel silahlar 2-5),
+  düşman canları `Enemy.js` `B` aynı ölçekte (küçükler 2, orta 5-10, kapı muhafızı 14). Böylece
+  KESİCİ her yerde tek vuruşta öldürmez. Bölüm üstünlüğü: bölüm bossunu en iyi yenen silah o bölümün
+  düşmanlarına 2 kat (`STAGE_WEAK`, `STAGE_WEAK_MULT`). Şarjlı vuruş düşmana 10 (`CHARGE.enemy`).
+  ŞİMŞEK: 2 ileri, 1 tam yukarı, 1 tam aşağı, sarı (`PlayerWeapons.js` FIRE.elektrik).
+
+### 25. Yetenek isteyen gizli odalar
+- **Durum:** Yapıldı
+- **Nasıl / nerede (v1.3.0):** Her bölümde boş duvar yuvasına `gizli` ekranı (layout'ta). Yeni karakterler:
+  `S` çelik duvar (`charged` mermi kırar, bitişikler birlikte, `GameScene.breakSteel`), `L` şalter ve `G`
+  kapı (fırlatılan düşman şaltere çarpınca en yakın kapılar kalkar, `hitSwitch`). Yakınına gelince yetenek
+  yoksa kilitli form kafası balonu çıkar. Odalar: Kesici şarj + yüksek çıkıntı, Taş atılma tüneli + şalter,
+  Elektrik jetpack çukuru + çelik, Buz şalter + yüksek çıkıntı (çift zıplama / buz yolu), Ateş atılma +
+  jetpack çukuru, Bomba çelik + atılma + şalter, Doktor atılma + yüksek çıkıntı + çelik. Ödül 1UP / büyük enerji.
+
 ### 20. Doktor bölümü: uzun ve her gücü isteyen
 - **Durum:** Yapılacak
 - **Fikir:** Son bölüm diğerlerinden uzun olsun; her bossun gücüne özel bir engel/bölüm içersin,

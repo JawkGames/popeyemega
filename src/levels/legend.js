@@ -19,6 +19,9 @@
 //   F  ateş sütunu (yerden belli aralıkla fışkırır)
 //   Y  yanıp sönen blok (yakın Y'ler zincir olur, sırayla belirir; zamanlayıp atla)
 //   K  düşen platform (2 karo; basınca kısa süre sonra düşer, sonra geri gelir)
+//   S  çelik duvar (sadece ŞARJLI VURUŞ kırar; bitişik S'ler birlikte kırılır)
+//   L  şalter (duvara gömülü; sadece fırlatılan düşman çarpınca açılır)
+//   G  şalter kapısı (en yakın L açılınca kalkar)
 //   C  kontrol noktası (ölünce buradan başlarsın)
 //   D  boss kapısı (üst üste D'ler tek kapı olur)
 //   P  oyuncu başlangıcı          X  boss

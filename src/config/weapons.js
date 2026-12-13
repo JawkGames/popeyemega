@@ -40,7 +40,20 @@ export const BOSS_DAMAGE = {
     bomba:    { kesici: 2, tas: 7, elektrik: 2, buz: 2, ates: 2, bomba: 0, doktor1: 6, doktor2: 1 }
 };
 
-/** Normal düşmanlara verilen hasar. */
+/**
+ * Normal düşmanlara verilen hasar (v1.3.0 dengesi).
+ * Küçük düşmanlar (2 can) her silahla tek vuruşta ölür; orta düşmanlar (5-10 can) MERMİ ile
+ * 3-5, özel silahlarla 2-3 vuruşta ölür. Hiçbir özel silah her şeyi tek vuruşta öldürmez.
+ */
 export const ENEMY_DAMAGE = {
-    buster: 1, kesici: 3, tas: 4, elektrik: 4, buz: 1, ates: 3, bomba: 4
+    buster: 2, kesici: 3, tas: 5, elektrik: 3, buz: 2, ates: 4, bomba: 5
 };
+
+/** Bölüm üstünlüğü: o bölümün bossunu yenen silah, o bölümün düşmanlarına bu kat vurur. */
+export const STAGE_WEAK_MULT = 2;
+
+/** Bölüm → o bölümün bossuna en çok vuran silah (BOSS_DAMAGE'den türetilir). */
+export const STAGE_WEAK = Object.fromEntries(
+    ['kesici', 'tas', 'elektrik', 'buz', 'ates', 'bomba'].map((stage) => [stage,
+        Object.keys(BOSS_DAMAGE).reduce((best, w) => (BOSS_DAMAGE[w][stage] > BOSS_DAMAGE[best][stage] ? w : best), 'buster')])
+);

@@ -95,7 +95,32 @@ export function surface(scene, img, type, theme) {
         rect(5,7,118,115,paint,'#253148','#101726');
         rect(11,14,106,98,'#00000060',paint,'#111a28');
         for(const x of [14,114]) for(const y of [16,110]) bolt(x,y);
-        if(type==='door'||type==='breakable') {
+        if(type==='steel_block') {
+            // Çelik duvar: kalın perçinli plaka, çapraz takviye, ortada şarj işareti
+            rect(11,14,106,98,'#c9d6e6','#7d8ea6','#3e4b60');
+            for(const i of [-1,1]) { line(14,64+i*46,114,64-i*46,18,ink); line(14,64+i*46,114,64-i*46,11,'#a9b8cc'); }
+            for(const x of [24,64,104]) for(const y of [26,64,102]) bolt(x,y);
+            ctx.fillStyle=ink; ctx.beginPath(); ctx.arc(64,64,22,0,Math.PI*2); ctx.fill();
+            ctx.fillStyle='#fff35c';
+            ctx.beginPath(); ctx.moveTo(68,46); ctx.lineTo(54,67); ctx.lineTo(63,67); ctx.lineTo(58,83); ctx.lineTo(74,59); ctx.lineTo(65,59); ctx.closePath(); ctx.fill();
+        } else if(type==='gate_block') {
+            // Şalter kapısı: sarı-siyah ikaz şeritli dikey parmaklık
+            rect(11,14,106,98,'#1a2232');
+            for(let x=18;x<116;x+=20) { rect(x,14,10,98,'#dfe9f7',steel,'#3b475d'); rect(x+3,14,2,98,'#ffffff55'); }
+            for(const y of [14,96]) {
+                rect(11,y,106,16,ink);
+                ctx.save(); ctx.beginPath(); ctx.rect(13,y+2,102,12); ctx.clip();
+                for(let x=-10;x<130;x+=16) line(x,y+16,x+12,y,7,'#ffc22e');
+                ctx.restore();
+            }
+        } else if(type==='switch_block') {
+            // Şalter: duvara gömülü hedef, kırmızı-beyaz halkalar, yeşil lamba
+            rect(11,14,106,98,'#283246','#141b29');
+            for(const [r,c] of [[38,ink],[34,'#f4f6fb'],[26,'#e2352b'],[18,'#f4f6fb'],[10,'#e2352b']]) {
+                ctx.fillStyle=c; ctx.beginPath(); ctx.arc(64,64,r,0,Math.PI*2); ctx.fill();
+            }
+            rect(54,100,20,8,ink); rect(57,102,14,4,'#5dff7a');
+        } else if(type==='door'||type==='breakable') {
             for(const i of [-1,1]) {
                 line(18,64+i*44,110,64-i*44,23,ink);
                 line(18,64+i*44,110,64-i*44,14,type==='door'?steel:trim);

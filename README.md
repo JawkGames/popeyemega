@@ -152,6 +152,11 @@ Bir bossu iyi yenen silah, o bossun bölümünde de işe yarar (`src/systems/Wea
 
 Hasar tablosu: `src/config/weapons.js` > `BOSS_DAMAGE`. Silah adı, renk ve enerji maliyeti de orada.
 
+Düşmana hasar (`ENEMY_DAMAGE`): MERMİ 2, KESİCİ 3, ŞİMŞEK 3, BUZ 2, ATEŞ 4, TAŞ 5, BOMBA 5, ŞARJLI VURUŞ 10.
+Küçük düşmanların canı 2 (her silah tek vurur); orta düşmanlar 5-10 can (mermi 3-5, özel silah 2-4 vuruş).
+Bir bölümde o bölüm bossunu en iyi yenen silah o bölümün düşmanlarına 2 kat vurur (`STAGE_WEAK`).
+ŞİMŞEK 4 atış yapar: 2 ileri, 1 tam yukarı, 1 tam aşağı (sarı).
+
 ## Nereyi değiştiririm?
 
 | Ne | Dosya |
@@ -228,6 +233,7 @@ screens: {
 Karakterler (tam liste `src/levels/legend.js`):
 `#` zemin, `=` buz, `-` tek yönlü platform, `<` `>` bant, `H` merdiven, `^` diken, `~` lav,
 `B` kırılabilir blok, `R` taş, `I` buz kütlesi, `M` `V` hareketli platform, `Z` elektrik ışını, `F` ateş sütunu,
+`S` çelik duvar (şarjlı vuruş kırar), `L` şalter (fırlatılan düşman açar), `G` şalter kapısı,
 `C` kontrol noktası, `D` boss kapısı, `P` oyuncu, `X` boss,
 `J` büyük kapı muhafızı, `w` `f` `t` `j` `b` `s` diğer düşmanlar, `h` `+` `e` `E` `1` toplanabilirler.
 

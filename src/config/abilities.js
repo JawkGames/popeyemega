@@ -21,7 +21,7 @@ export const ABILITIES = {
 };
 
 /** Şarjlı vuruş: ne kadar basılı tutulur, hasarı. Tutup atılan düşman da bu kadar vurur (dev 2 kat). */
-export const CHARGE = { time: 750, show: 260, enemy: 6, boss: 3, speed: 430 };
+export const CHARGE = { time: 750, show: 260, enemy: 10, boss: 3, speed: 430 };
 export const DASH = { speed: 380, ms: 230 };
 export const JET = { fuel: 0.85, lift: -110, accel: 1700, glide: 70 };
 export const ICE_PATH = { max: 10 };

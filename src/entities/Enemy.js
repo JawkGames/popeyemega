@@ -17,30 +17,30 @@ import { spawnShot } from './Projectile.js';
 import { rollDrop } from './Pickup.js';
 import { Sfx } from '../systems/Sfx.js';
 
-/** Düşman ayarları (hız px/s, süre ms). */
+/** Düşman ayarları (hız px/s, süre ms). Canlar ENEMY_DAMAGE ölçeğinde (mermi 2 vurur). */
 export const B = {
-    walker:  { hp: 1, see: 7 * TILE, rise: 220, aim: 330, open: 950, walk: 60, hidden: 1100, shot: 200, spread: 0.42 },
-    flyer:   { hp: 1, cruise: 85, dive: 210, diveRange: 76, diveTime: 950, climb: 95, rest: 650 },
-    turret:  { hp: 3, see: 8 * TILE, hidden: 1300, up: 300, open: 1000, down: 300, volleys: [140, 560], shot: 170 },
-    jumper:  { hp: 1, wait: 260, vx: 105, low: -300, high: -500 },
+    walker:  { hp: 2, see: 7 * TILE, rise: 220, aim: 330, open: 950, walk: 60, hidden: 1100, shot: 200, spread: 0.42 },
+    flyer:   { hp: 2, cruise: 85, dive: 210, diveRange: 76, diveTime: 950, climb: 95, rest: 650 },
+    turret:  { hp: 8, see: 8 * TILE, hidden: 1300, up: 300, open: 1000, down: 300, volleys: [140, 560], shot: 170 },
+    jumper:  { hp: 2, wait: 260, vx: 105, low: -300, high: -500 },
     guard:   { wait: 720, vx: 95, low: -360, high: -560 },
-    bomber:  { hp: 3, range: 10 * TILE, first: 900, every: 2100, shards: 4 },
+    bomber:  { hp: 6, range: 10 * TILE, first: 900, every: 2100, shards: 4 },
     saw:     { slow: 55, fast: 175, row: 22 },
     // ROADMAP 6: kapağını açıp 8 yöne saçan
-    hatch:   { hp: 3, see: 7 * TILE, closed: 1500, opening: 220, open: 900, closing: 220, shot: 150 },
+    hatch:   { hp: 8, see: 7 * TILE, closed: 1500, opening: 220, open: 900, closing: 220, shot: 150 },
     // ROADMAP 16 (dikey) ve 15 (yatay geçen): kapaklı uçanlar
-    clamV:   { hp: 2, see: 7 * TILE, amp: 2.5 * TILE, period: 2600, closed: 1300, opening: 200, open: 750, closing: 200, shot: 170 },
-    clamH:   { hp: 2, speed: 80, attack: 3 * TILE, turn: 7 * TILE, open: 800, shot: 170 },
+    clamV:   { hp: 5, see: 7 * TILE, amp: 2.5 * TILE, period: 2600, closed: 1300, opening: 200, open: 750, closing: 200, shot: 170 },
+    clamH:   { hp: 5, speed: 80, attack: 3 * TILE, turn: 7 * TILE, open: 800, shot: 170 },
     // ROADMAP 8/12/13: kalkanlı adam (bölüme göre bıçak, kazma, buz, ateş...)
-    shielder:{ hp: 4, see: 8 * TILE, guard: 1500, windup: 260, attack: 1100, throws: 2, gap: 420, shot: 190 },
+    shielder:{ hp: 10, see: 8 * TILE, guard: 1500, windup: 260, attack: 1100, throws: 2, gap: 420, shot: 190 },
     // ROADMAP 14: göz açıkken yürür
-    eye:     { hp: 3, closed: 1400, opening: 200, open: 1900, closing: 200, walk: 70 },
+    eye:     { hp: 8, closed: 1400, opening: 200, open: 1900, closing: 200, walk: 70 },
     // ROADMAP 4: lavdan fırlayan ateş (silahla ölmez, BUZ tek vuruşta söndürür)
     lava:    { wait: 1700, jump: 520, gravity: 900, sink: 26 },
     // ROADMAP 5: yerden (ya da tavandan) çıkan
-    popper:  { hp: 2, see: 5 * TILE, closed: 900, opening: 260, open: 1100, closing: 260, shot: 180 },
+    popper:  { hp: 5, see: 5 * TILE, closed: 900, opening: 260, open: 1100, closing: 260, shot: 180 },
     // ROADMAP 3: sürünen, oyuncu aynı zemine inince hızlanan
-    crawler: { hp: 2, slow: 28, fast: 190, see: 7 * TILE, row: 20 }
+    crawler: { hp: 5, slow: 28, fast: 190, see: 7 * TILE, row: 20 }
 };
 
 /**
@@ -358,7 +358,7 @@ class GateGuard extends Jumper {
         super.onSetup();
         this.setDisplaySize(48, 48);
         setBodyWorldSize(this, 43, 44);
-        this.hp = 6;
+        this.hp = 14;
         this.contactDamage = 7;
         this.pauseUntil = 0;
         this.resumeAt = 0;
@@ -553,7 +553,7 @@ class EyeBot extends Enemy {
 class LavaJumper extends Enemy {
     // ROADMAP 4: lavın içinde saklanır, belli aralıkla yukarı fırlayıp geri düşer.
     // Silahlar işlemez; BUZ tek vuruşta söndürür (zayıflık zinciri: buz > ateş).
-    constructor(s, x, y) { super(s, x, y, 'enemy_lava', { hp: 1, contact: 4, gravity: false, weak: 'buz' }); }
+    constructor(s, x, y) { super(s, x, y, 'enemy_lava', { hp: 2, contact: 4, gravity: false, weak: 'buz' }); }
     onSetup() {
         // Doğduğu hücrenin altındaki lavın içine gir
         this.baseY = Math.floor(this.y / TILE) * TILE + TILE + B.lava.sink;

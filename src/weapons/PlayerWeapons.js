@@ -2,7 +2,7 @@
 //  OYUNCU SİLAHLARI — her silahın nasıl ateşlendiği burada.
 //  Yeni silah: config/weapons.js'e ekle + burada FIRE[id] fonksiyonu yaz.
 // =====================================================================
-import { WEAPONS, WEAPON_ORDER } from '../config/weapons.js';
+import { WEAPONS, WEAPON_ORDER, ENEMY_DAMAGE } from '../config/weapons.js';
 import { PLAYER, TILE } from '../config/game.js';
 import { GameState } from '../systems/GameState.js';
 import { spawnShot } from '../entities/Projectile.js';
@@ -132,7 +132,7 @@ export class PlayerWeapons {
     fireCharge() {
         const p = this.player;
         this.shot('charge_shot', {
-            weapon: 'buster', damage: CHARGE.enemy, bossDamage: CHARGE.boss, pierce: true,
+            weapon: 'buster', damage: CHARGE.enemy, bossDamage: CHARGE.boss, pierce: true, charged: true,
             vx: p.facing * CHARGE.speed, life: 1800, body: [20, 18]
         });
         this.scene.fx.pop(p.x + p.facing * 18, p.y - 2, 0xfff07a);
@@ -254,9 +254,10 @@ export class PlayerWeapons {
         return { x: p.x + p.facing * offset, y: p.y - 2 };
     }
 
-    shot(key, opts) {
-        const f = this.front();
-        return spawnShot(this.scene, this.scene.playerShots, f.x, f.y, key, { owner: 'player', ...opts });
+    /** Oyuncu mermisi. dx/dy: çıkış noktasından kayma; from: 'body' ise silahtan değil gövdeden çıkar. */
+    shot(key, { dx = 0, dy = 0, from, ...opts }) {
+        const f = from === 'body' ? { x: this.player.x, y: this.player.y } : this.front();
+        return spawnShot(this.scene, this.scene.playerShots, f.x + dx, f.y + dy, key, { owner: 'player', ...opts });
     }
 }
 
@@ -316,15 +317,22 @@ const FIRE = {
         return false; // kaldırmak "atış" sayılmaz
     },
 
-    // Şimşek: üç yöne delici ışın.
+    // Şimşek: iki paralel ışın ileri, biri tam yukarı, biri tam aşağı (hepsi delici, sarı).
     elektrik(p) {
         if (this.count('elektrik') > 0 || !this.useEnergy(WEAPONS.elektrik.cost)) return false;
-        for (const a of [-0.38, 0, 0.38]) {
+        const speed = 440, color = WEAPONS.elektrik.color;
+        const bolts = [
+            { dx: 0, dy: -7, vx: p.facing * speed, vy: 0, rot: 0, body: [22, 10] },
+            { dx: 0, dy: 7, vx: p.facing * speed, vy: 0, rot: 0, body: [22, 10] },
+            { dx: 0, dy: -20, vx: 0, vy: -speed, rot: -Math.PI / 2, body: [10, 22], from: 'body' },
+            { dx: 0, dy: 14, vx: 0, vy: speed, rot: Math.PI / 2, body: [10, 22], from: 'body' }
+        ];
+        for (const b of bolts) {
             const s = this.shot('bolt', {
-                weapon: 'elektrik', pierce: true, life: 1500, body: [22, 10],
-                vx: Math.cos(a) * 440 * p.facing, vy: Math.sin(a) * 440
+                weapon: 'elektrik', pierce: true, life: 1500, body: b.body,
+                vx: b.vx, vy: b.vy, dx: b.dx, dy: b.dy, from: b.from
             });
-            s.setRotation(p.facing > 0 ? a : Math.PI - a).setFlipX(false);
+            s.setRotation(b.vx < 0 ? Math.PI : b.rot).setFlipX(false).setTint(color);
         }
         Sfx.play('special');
         return true;
@@ -377,7 +385,7 @@ const FIRE = {
     bomba(p) {
         if (this.count('bomba') >= 1 || !this.useEnergy(WEAPONS.bomba.cost)) return false;
         this.scene.attacks.lobBomb(p, p.x + p.facing * 150, {
-            owner: 'player', weapon: 'bomba', damage: 4, radius: 56, flight: 0.6, fuse: 450, breakBlocks: true
+            owner: 'player', weapon: 'bomba', damage: ENEMY_DAMAGE.bomba, radius: 56, flight: 0.6, fuse: 450, breakBlocks: true
         });
         Sfx.play('special');
         return true;

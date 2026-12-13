@@ -9,9 +9,17 @@
 //    Özel (tut-at, buz yolu): C / L
 //    Silah değiştir: Q / E  (veya PageUp / PageDown)
 //    Duraklat / Silah menüsü: Enter / Esc / P
+//    Hile (sadece PC): P-O-P-O yaz → bütün yetenekler ve formlar açılır
 // =====================================================================
 
+import { GameState } from './GameState.js';
+import { Sfx } from './Sfx.js';
+
 export const ACTIONS = ['left', 'right', 'up', 'down', 'jump', 'shoot', 'grab', 'prev', 'next', 'pause'];
+
+/** Klavyeyle sırayla yazılınca çalışan hileler: harfler → çağrılacak iş. */
+const CHEATS = { popo: () => { GameState.unlockAll(); Sfx.play('victory'); } };
+const CHEAT_LEN = Math.max(...Object.keys(CHEATS).map((w) => w.length));
 
 const KEYMAP = {
     ArrowLeft: 'left', KeyA: 'left',
@@ -50,7 +58,12 @@ class ControlsImpl {
     /** main.js tarafından bir kez çağrılır. */
     attach(game) {
         this.game = game;
+        let typed = '';
         window.addEventListener('keydown', (e) => {
+            if (!e.repeat && /^[a-z]$/i.test(e.key)) {
+                typed = (typed + e.key.toLowerCase()).slice(-CHEAT_LEN);
+                for (const [word, run] of Object.entries(CHEATS)) if (typed.endsWith(word)) { typed = ''; run(); }
+            }
             const a = KEYMAP[e.code];
             if (a) {
                 // Tuş bırakılıp tekrar basıldığında arada bir kare çizilmemiş olabilir.

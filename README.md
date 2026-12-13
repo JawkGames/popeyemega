@@ -114,6 +114,7 @@ Her modelin önizleme resmi `models-export/onizleme/` içinde, hepsi bir arada `
 | Atılma | Aynı yöne iki kez seri | Yön tuşunda ileriye iki kez seri |
 | Çift zıplama / jetpack | Havada zıpla / basılı tut | ZIPLA |
 | Güç kapısına gir | Kapının önünde yukarı | Yukarı |
+| Hile: bütün yetenek ve formlar | P-O-P-O yaz (her ekranda) | yok |
 
 Yetenekler her bölümdeki güç kapısından açılır (o bölümün bossunun formuyla girilir), sonra her formda çalışır.
 

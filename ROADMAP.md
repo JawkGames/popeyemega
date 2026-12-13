@@ -269,6 +269,15 @@ Harf: bölüm haritasında (`src/levels/*.js`) düşmanı yerleştiren karakter 
 - **Bomba:** Yapılacak (12 ekran).
 - **Doktor:** Yapılacak (26 ekran; zaten en uzunu, diğerleri uzayınca yine en uzun kalsın).
 
+### 28. Ateş bölümü 2 katı ve POPO hilesi
+- **Durum:** Yapıldı
+- **Nasıl / nerede (v1.3.3):** `levels/ates.js` 14 → 28 ekran. Yeni etaplar (ikisi de C ile başlar):
+  Lav nehri (a01-a07: sütundan sütuna, yürüyen sal, çöken taşlar, ateş sütunlu ada, sırayla yanan
+  basamaklar, lav fışkıran merdiven, silahlı sal) ve Erime kulesi (t01-t07: ters bantlar, merdivenle
+  kuleye çıkış, asansör, düşen kalıplar, yürüyen köprü, delikten erime havuzuna iniş). Yeni düşman yok;
+  her boşluğun altı lav ya da diken. Hile: `Controls.js` `CHEATS` (klavyeyle sırayla yazılan kelime →
+  iş), `popo` → `GameState.unlockAll()` (bütün yetenekler + `allWeapons`, bosslar yenilmiş sayılmaz).
+
 ---
 
 ## 3. Uygulama notları (sonraki geliştirici için)

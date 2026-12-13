@@ -2,7 +2,7 @@
 // - Her ekran 20x12 mi, bilinmeyen karakter var mı
 // - P (oyuncu), D (kapı), X (boss) var mı
 // - Yaklaşık "oynanabilirlik" testi: oyuncu başlangıçtan kapıya ulaşabiliyor mu?
-//   (zıplama ~3 karo yukarı, ~3-4 karo ileri varsayılır; özel güçlere veya geçici platformlara güvenilmez)
+//   (zıplama ~3 karo yukarı, ~3-4 karo ileri varsayılır; özel güç kullanılmaz, yatay güvertede beklenebilir)
 import { LEVELS } from '../src/levels/index.js';
 import { parseLevel } from '../src/systems/LevelBuilder.js';
 import { TILE, PHYS, PLAYER, SCREEN_COLS, SCREEN_ROWS } from '../src/config/game.js';
@@ -52,10 +52,21 @@ function reachable(lv, origin) {
     const solid = (c) => '#=<>BRISGL'.includes(c);
     const free = (c) => !solid(c) && !['^', '~', 'pit'].includes(c);
     const ground = (c) => solid(c) || c === '-' || c === 'H';
+    // İki karoluk güverte iki uç arasında oyuncuyu taşır. Yalnızca açık
+    // koridorlarda ve gerçek dönüş noktalarında binip inmeyi varsay.
+    const ferries = new Map();
+    for (const p of lv.objects.platforms.filter(p => p.gun)) {
+        const y = p.y - 1;
+        const ends = [p.x - 3, p.x - 2, p.x + 3, p.x + 4];
+        const clear = Array.from({ length: 8 }, (_, i) => p.x - 3 + i)
+            .every(x => free(at(x, y)) && free(at(x, y + 1)));
+        if (clear) for (const x of ends) ferries.set(x + ',' + y, ends);
+    }
+    const support = (x, y) => ground(at(x, y)) || ferries.has(x + ',' + (y - 1));
     const standable = (x, y) => {
         if (!free(at(x, y))) return false;
         if (at(x, y) === 'H') return true;
-        return ground(at(x, y + 1));
+        return support(x, y + 1);
     };
     const fall = (x, y) => {
         while (y < Hh) {
@@ -74,6 +85,7 @@ function reachable(lv, origin) {
     while (q.length) {
         const [x, y] = q.shift();
         if (x === door.x - 1 && y >= door.y && y <= door.y2) return true;
+        for (const end of ferries.get(x + ',' + y) || []) push([end, y]);
         // yürü / düş
         for (const dx of [-1, 1]) if (free(at(x + dx, y))) push(fall(x + dx, y));
         // merdiven
@@ -97,7 +109,7 @@ function reachable(lv, origin) {
                         feet += vy / 60;
                         const bottom = Math.floor(feet / TILE);
                         if (vy > 0 && prev <= bottom * TILE &&
-                            [left, right].some(col => ground(at(col, bottom)))) {
+                            [left, right].some(col => support(col, bottom))) {
                             const col = Math.floor(cx / TILE);
                             if (standable(col, bottom - 1)) push([col, bottom - 1]);
                             break;

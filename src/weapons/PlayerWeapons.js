@@ -351,11 +351,13 @@ const FIRE = {
         const scene = this.scene;
         if (this.shieldOrbs.length) {
             const dir = p.facing;
-            for (const o of this.shieldOrbs) {
+            const muzzle = this.front();
+            for (const [i, o] of this.shieldOrbs.entries()) {
                 o.behavior = null;
                 o.shield = false;
                 o.wall = 'destroy';
-                o.body.setVelocity(dir * 320, (o.y - p.y) * 1.5);
+                o.body.reset(muzzle.x - dir * i * 10, muzzle.y);
+                o.body.setVelocity(dir * 400, 0);
                 o.born = scene.time.now;
                 o.life = 1600;
                 o.offscreenKill = true;

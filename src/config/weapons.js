@@ -15,11 +15,11 @@
 export const WEAPONS = {
     buster:   { id: 'buster',   name: 'MERMİ',        short: 'M', color: 0xffffaa, cost: 0 },
     kesici:   { id: 'kesici',   name: 'KESİCİ BIÇAK', short: 'K', color: 0xe8eef8, cost: 1 },
-    tas:      { id: 'tas',      name: 'TAŞ KALDIR',   short: 'T', color: 0x9a6b3c, cost: 2 },
+    tas:      { id: 'tas',      name: 'TAŞ KALDIR',   short: 'T', color: 0x9a6b3c, cost: 1 },
     elektrik: { id: 'elektrik', name: 'ŞİMŞEK',       short: 'Ş', color: 0xfff35c, cost: 1 },
     buz:      { id: 'buz',      name: 'BUZ IŞINI',    short: 'B', color: 0xc8f4ff, cost: 1 },
-    ates:     { id: 'ates',     name: 'ATEŞ KALKANI', short: 'A', color: 0xff7a1a, cost: 4 },
-    bomba:    { id: 'bomba',    name: 'BOMBA',        short: 'O', color: 0x9090a0, cost: 2 }
+    ates:     { id: 'ates',     name: 'ATEŞ KALKANI', short: 'A', color: 0xff7a1a, cost: 1 },
+    bomba:    { id: 'bomba',    name: 'BOMBA',        short: 'O', color: 0x9090a0, cost: 1 }
 };
 
 /** Silah değiştirme sırası. */

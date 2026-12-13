@@ -717,7 +717,7 @@ export class GameScene extends Phaser.Scene {
         for (const h of this.hazards) {
             const x = (h.cell || h.cells[0]).x * TILE;
             h.gfx.visible = x >= view.left - TILE && x <= view.right + TILE;
-            if (h.gfx.visible) h.update(time);
+            if (h.gfx.visible || h.frozen) h.update(time);
         }
 
         // kontrol noktası

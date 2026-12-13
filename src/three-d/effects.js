@@ -109,7 +109,7 @@ export function atmosphere(element, stage) {
 // Mermi ve patlama ışığı. Aynı renk için aynı malzemeyi kullan.
 export function lightHalos(scene) {
     const keys={bullet:0x53deff,enemy_bullet:0xff5924,explosion:0xffa839,
-        charge_shot:0x6deeff,fireball:0xff6117,bolt:0xffef42};
+        ice_shard:0x64efff,enemy_lava:0xff6a18,charge_shot:0x6deeff,fireball:0xff6117,bolt:0xffef42};
     const materials=new Map();
     const tex=new DynamicTexture('aura',64,scene,false);
     const ctx=tex.getContext();

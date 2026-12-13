@@ -1,3 +1,4 @@
+import { fireSheet } from './combustion.js';
 // =====================================================================
 //  TEHLİKE EFEKTLERİ (3D) — ateş sütunu, elektrik ışını ve lav.
 //  Oyun kuralları entities/Hazards.js'de kalır; burası sadece görüntü:
@@ -149,7 +150,9 @@ const c4 = (r, g, b, a) => new Color4(r, g, b, a);
 function pillarFx(scene, root, h, tx) {
     const x = (h.cell.x * TILE + 16) * U;
     const y = -((h.cell.y + 1) * TILE) * U;
-    const ps = particles(scene, 'flame', 420, tx.soft, new Vector3(x, y + 0.08, FRONT));
+    const fire = fireSheet(scene);
+    fire.plane.parent = root;
+    const ps = particles(scene, 'flame', 96, tx.soft, new Vector3(x, y + 0.08, FRONT));
     ps.minEmitBox = new Vector3(-0.26, 0, -0.08);
     ps.maxEmitBox = new Vector3(0.26, 0, 0.08);
     ps.direction1 = new Vector3(-0.12, 1, 0);
@@ -189,7 +192,14 @@ function pillarFx(scene, root, h, tx) {
             const on = vis && h.phase === 'active' && !h.frozen;
             const height = Math.max(0.2, h.flameH * U);
             const warn = vis && h.phase === 'warn' && !h.frozen;
-            ps.emitRate = on ? 250 : warn ? 60 : 0;
+            fire.plane.isVisible = on || warn;
+            if (on || warn) {
+                const length=on ? height*1.04 : .37;
+                fire.plane.position.set(x,y+length/2,FRONT);
+                fire.plane.scaling.set(on?1.22:.76,length,1);
+                fire.update(t);
+            }
+            ps.emitRate = on ? 38 : warn ? 13 : 0;
             const pow = on ? height / 0.5 * 1.15 : 0.9;
             ps.minEmitPower = pow * 0.8; ps.maxEmitPower = pow * 1.1;
             sp.emitRate = on ? 18 : warn ? 6 : 0;
@@ -199,7 +209,7 @@ function pillarFx(scene, root, h, tx) {
             glow.scaling.set(1.5, (on ? height : 0.6) + 0.8, 1);
             glow.position.y = y + glow.scaling.y / 2 - 0.15;
         },
-        dispose() { ps.dispose(); sp.dispose(); }
+        dispose() { fire.plane.dispose(); ps.dispose(); sp.dispose(); }
     };
 }
 

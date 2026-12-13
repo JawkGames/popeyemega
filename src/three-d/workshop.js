@@ -231,3 +231,31 @@ export function stroke(n,key,path,width,color,steps=16) {
         return p.add(a.scale(radius*Math.cos(2*PI*v))).add(b.scale(radius*Math.sin(2*PI*v))).asArray();
     },color);
 }
+
+// Flat cut faces keep the edge highlights sharp even on small game models.
+export function facets(n, points, faces, palette, type=metal) {
+    const key='facets:'+JSON.stringify([points,faces,palette]);
+    stamp(n,key,()=>{
+        const positions=[],indices=[],normals=[],tints=[];
+        faces.forEach(([a,b,c],j)=>{
+            for(const k of [a,b,c]) {
+                indices.push(indices.length);
+                positions.push(...points[k]);
+                tints.push(palette[j%palette.length]);
+            }
+        });
+        VertexData.ComputeNormals(positions,indices,normals);
+        return {positions,indices,normals,tints};
+    },0,0,0,1,1,1,0xffffff,type);
+}
+
+export function crystal(n,x,y,z,h,r,lean=0) {
+    const points=[[x+lean,y+h,z],[x,y-.4*r,z]], faces=[];
+    for(let j=0;j<6;j++) {
+        const a=j*PI/3, b=2+j, c=2+(j+1)%6;
+        points.push([x+r*Math.cos(a)+lean*.39,y+h*(.38+.08*Math.sin(a)),z+r*Math.sin(a)]);
+        faces.push([0,b,c],[1,c,b]);
+    }
+    facets(n,points,faces,[0xc6ffff,0x267ac3,0x56cdfd,0x16469d,0xf3ffff,0x5bcafb,0x52c8fc,0x225ec6,0xb0faff,0x1a85c8,0x79edff,0x37bff5]);
+    rod(n,points[6],points[0],.14,0xeaffff,lit,.03,4);
+}

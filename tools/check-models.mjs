@@ -6,7 +6,7 @@ import { piers } from '../src/three-d/backdrop.js';
 import { LEVELS } from '../src/levels/index.js';
 import { assembleGrid } from '../src/systems/LevelBuilder.js';
 import { ASSETS } from '../src/config/assets.js';
-import { WEAPON_ORDER } from '../src/config/weapons.js';
+import { WEAPON_ORDER, BOSS_DAMAGE } from '../src/config/weapons.js';
 import { BOSSES } from '../src/config/bosses.js';
 import { suit, suitName, photo } from '../src/ui/menu.js';
 
@@ -22,6 +22,11 @@ for (const id of WEAPON_ORDER) {
     if (id !== 'buster') assert(Object.values(BOSSES).some(b => b.weapon === id), id);
 }
 
+assert.equal(BOSS_DAMAGE.kesici.kesici, BOSS_DAMAGE.buster.kesici);
+const rigCounts = {
+    enemy_flyer: { wing: 2, visor: 0 }, enemy_crawler: { wheel: 6, 'drv_rush_sa_0.08': 1 },
+    saw: { spin: 1 }, cutter: { spin: 1 }
+};
 for (const [key, build] of Object.entries(BUILDERS)) {
     const root = build();
     const { min, max } = root.getHierarchyBoundingVectors(true);
@@ -32,6 +37,9 @@ for (const [key, build] of Object.entries(BUILDERS)) {
             const joints = root.getDescendants().map(p => p.name);
             for (const part of ['legL','legR','armF','armB','head','chest']) assert(joints.includes(part), key+' '+part);
         }
+    }
+    for (const [name, count] of Object.entries(rigCounts[key] || {})) {
+        assert.equal(root.getDescendants().filter(n => n.name === name).length, count, key+' '+name);
     }
     const file = readFileSync('models-export/'+key+'.glb');
     assert.equal(file.toString('ascii',0,4),'glTF');

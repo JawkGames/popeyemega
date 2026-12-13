@@ -1,5 +1,5 @@
-import { joint, oval, block, drum, ring, arc, rod, metal, lit, roll, PI } from './workshop.js';
-import { blade } from './crew.js';
+import { crystal, joint, oval, block, drum, ring, arc, rod, metal, lit, roll, PI } from './workshop.js';
+import { blade, flame } from './crew.js';
 import { sailorHead } from './sailor.js';
 
 const hull=0x23334e, steel=0xa9c6dd, black=0x080d21, gold=0xffb024, mint=0x66ffeb;
@@ -28,11 +28,31 @@ function bomb(n,x=0,y=-1,z=0,k=1) {
     arc(b,[[0,7,0],[.8,8.3,0],[2.8,8.4,0]],.91,steel);
     oval(joint(b,'flame',3,8.5,0),0,0,0,3,3,3,0xfff185,lit);
 }
+// Hinged swept wings, an enclosed turbine and a single forward optic.
+function hornet(n) {
+    oval(n,-3,0,0,17,12,12,0x7921ac,metal);
+    oval(n,4,0,0,13,13,14,hull,metal);
+    lens(n,8.4,.2,-1,9,0xff3753);
+    for(let j=0;j<3;j++) ring(n,-4-j*2.5,0,0,11.9-j*1.15,1.23,j===1?black:gold,metal,front);
+    rod(n,[-10,0,0],[-16,-1,0],4.8,steel,metal,0);
+    for(const i of [-1,1]) {
+        drum(n,1,2,i*6,5,5,2,gold,metal,side);
+        drum(n,1,2,i*7,3,3,.7,mint,lit,side);
+        const w=joint(n,'wing',0,4,i*4);
+        rod(w,[0,0,0],[-9,6,i*6],2.3,hull,metal,.55);
+        oval(w,-5,2.85,i*3,14,1.7,6.6,0x71c9ff,metal,roll(i*.23,i*.52,-.48));
+        rod(w,[0,.42,0],[-9.8,6.67,i*6],.84,mint,lit,.29);
+        rod(n,[3,-3,i*4],[1,-7,i*6],1.5,gold,metal);
+        rod(n,[1,-7,i*6],[6,-8,i*5],1.8,steel,metal,0);
+        rod(n,[4,4.6,i*3],[10,3,i*5],1.8,0xed47af,metal,.64);
+    }
+}
+
 function bot(n,kind,c) {
-    const jump=kind==='jumper', fly=kind==='flyer', gun=kind==='turret', bomber=kind==='bomber';
+    const jump=kind==='jumper', gun=kind==='turret', bomber=kind==='bomber';
     const top=jump?joint(n,'spin_y'):gun?joint(n,'pop'):n;
     const shell=joint(top,'shell',0,jump?5:bomber?-1:0,0);
-    const d=fly?12:bomber?16:20;
+    const d=bomber?17:20;
     oval(shell,0,0,0,d,d*.86,d,c,metal,0,7);
     ring(shell,0,d*.265,0,d*.791,.35,steel,metal);
     for(let i=-2;i<=2;i++) {
@@ -44,23 +64,37 @@ function bot(n,kind,c) {
         ring(shell,0,-.85+i*2.51,0,d*(i>0?1.03:.94),.87,steel,metal);
         drum(shell,0,-.8,i*d*.49,5,5,1.31,hull,metal,side,8);
         drum(shell,0,-.8,i*d*.54,2.94,2.94,.77,gold,metal,side,6);
-        if (fly) {
-            const w=joint(shell,'flap',i*4,1,0);
-            oval(w,i*5,1,0,13,1.75,7,0xff94df,metal,i*.25,5);
-            oval(w,i*4,0,3,12,1.2,4,0xc688ff,metal,i*.16,5);
-        } else if (!jump&&!gun) {
+        if (!jump&&!gun) {
             const foot=joint(n,i>0?'legL':'legR',i*3,-4,i*3);
             drum(foot,0,-3,0,4,4,5,steel,metal);
             oval(foot,1,-5.26,0,8.95,5.41,6,hull,metal,0,6);
             ring(foot,0,-3.63,0,4.64,.71,gold,metal);
         }
     }
-    lens(shell,d*.48,-.4,-2,5.8,bomber?mint:0xff4a2b);
+    lens(shell,d*.46,-.4,-2,jump?8.2:6.8,bomber?mint:0xff4a2b);
+    for(const i of [-1,1]){
+        for(let j=0;j<3;j++) block(shell,-3+j*1.7,3.24,i*d*.414,.87,1.97,.73,black,metal,-.3);
+        rod(shell,[-5,-3.9,i*5],[4,-4,i*5],1.24,steel,metal);
+        if(jump){
+            rod(shell,[-3,4,i*5],[-6,8,i*7],3.64,hull,metal,.68);
+            ring(shell,0,-.8,i*10,5.32,.52,0xff7023,lit,side);
+        }
+        if(gun) {
+            drum(shell,0,1,i*8,6,6,3,hull,metal,side);
+            ring(shell,0,1,i*9.7,5,.78,mint,lit,side);
+        }
+    }
     if(gun) {
+        // Rangefinder and paired cooling fins behind the barrel.
+        for (const i of [-1,1]) {
+            block(shell,-2,6,4*i,9,2.3,1.7,hull,metal,.19);
+            block(shell,-2,7.25,4*i,6,.36,1.29,mint,lit,.19);
+        }
         drum(top,0,-8,0,20,26,6,hull,metal,0,8);
         ring(top,0,-7.1,0,22,.89,mint,lit);
         const a=joint(top,'armF',6,0,3.5);
         drum(a,4,0,0,5,7,10,hull,metal,front);
+        for(let j=0;j<4;j++) ring(a,1.2+j*1.37,0,0,6.7-j*.3,.68,steel,metal,front);
         ring(a,8,0,0,6,.84,gold,metal,front);
         lens(a,9,0,0,5,0xff481c);
         // Yerdeki kapak: ön ve arka yarım, kameraya yakın ve uzak kenarlarından menteşeli;
@@ -78,12 +112,23 @@ function bot(n,kind,c) {
         const spring=joint(n,'spring',0,-9,0);
         const points=Array.from({length:37},(_,i)=>[3.4*Math.cos(i*.6),i*.3,3.4*Math.sin(i*.6)]);
         arc(spring,points,1.33,steel,metal);
+        drum(spring,0,5,0,3.6,4.5,11,black,metal);
+        for(let j=0;j<4;j++) ring(spring,0,j*2.4,0,4.4,.63,0xff8221,lit);
+        for(let i=-1;i<=1;i++) block(n,i*3.5,-10,-7,2,1.7,1.2,gold,metal,-.4);
         drum(n,0,-10,0,12,16,4,hull,metal);
         ring(n,0,-9.77,0,14,1,gold,metal);
     } else if(bomber) {
         const a=joint(n,'armF',5,0,3);
         rod(a,[0,0,0],[1,9,0],3,steel,metal);
-        bomb(a,1,10,0,.7);
+        bomb(a,1,10,0,.72);
+        oval(shell,-1,5,0,17,5.8,17,0xff6a19,metal);
+        ring(shell,-1,4,0,16.77,1,gold,metal);
+        for(let j=-1;j<=1;j++) block(shell,-1,7.55,j*3,11,.89,1.53,black,metal,-.09);
+        for(const i of [-1,1]) {
+            rod(a,[0,5,0],[1,9,i*4.9],2.2,gold,metal,1.17);
+            drum(shell,-6,1,i*6,4,5,11,0xb72728,metal);
+            ring(shell,-6,4,i*6,4.76,.81,gold,metal);
+        }
     } else {
         // Denizci kepi: düşman saklanırken kepini gözüne kadar indirir (View3D, o.hide).
         const cap=joint(shell,'visor',0,d*.36,0);
@@ -91,8 +136,14 @@ function bot(n,kind,c) {
         ring(cap,0,-.3,0,13.2,1.7,0xf4f7ff,undefined);
         ring(cap,0,1.3,0,12,.75,hull,metal);
         oval(cap,5.7,1.6,0,1.6,2.4,2.4,gold,metal,0,5);
-        rod(cap,[0,3.4,0],[-2,6.6,0],.9,hull,metal);
-        oval(cap,-2,6.6,0,2,2,2,mint,lit);
+        oval(cap,0,3.2,0,10.5,2.92,11,0xf4f7ff);
+        oval(cap,5.9,.5,0,6,.88,10,hull,metal,-.12);
+        for(const i of [-1,1]) {
+            drum(cap,-1,.48,i*6.12,3,3,.94,hull,metal,side);
+            drum(cap,-1,.48,i*6.74,1.98,1.98,.48,gold,metal,side,6);
+            rod(shell,[-3,-4,i*6.2],[.4,-6.9,i*8.1],2.24,hull,metal);
+            oval(shell,.5,-6.63,i*8,4.8,3.7,3.4,c,metal);
+        }
     }
 }
 
@@ -121,6 +172,17 @@ function doctor(n,walk) {
     rivets(cabin,d*.491,-1,20);
     ring(cabin,0,-5,0,d*.96,1.44,neon,lit);
     lens(cabin,d*.49,1,0,d*.43,neon);
+    for(let j=0;j<14;j++){
+        const a=j*PI/7;
+        block(cabin,d*.475*Math.sin(a),4,d*.475*Math.cos(a),3.8,4,2.2,hull,metal,roll(0,a));
+        block(cabin,d*.505*Math.sin(a),4,d*.505*Math.cos(a),2.48,1.06,.5,mint,lit,roll(0,a));
+    }
+    for(const i of [-1,1]){
+        arc(doc,[[-9,0,i*13],[-10,6,i*13],[-9,15,i*10],[-6,20,i*4]],1.5,hull,metal);
+        drum(cabin,-6,1,i*d*.47,11,11,4,hull,metal,side);
+        ring(cabin,-6,1,i*d*.511,9,1.05,mint,lit,side);
+        drum(cabin,-6,1,i*d*.52,5,5,3,gold,metal,side,6);
+    }
     for (const i of [-1,1]) {
         if(walk) {
             const leg=joint(n,i===1?'legL':'legR',i*25,-9,0);
@@ -167,8 +229,8 @@ function stone(n,d) {
     }
 }
 function pulse(n,c) {
-    oval(n,0,0,0,8,8,8,c,lit,0,5);
-    oval(n,1,0,-1.67,5.76,5.76,5.76,0xffffff,lit,0,5);
+    oval(n,0,0,0,8,8,8,c,lit,0,12);
+    oval(n,1,0,-1.67,5.76,5.76,5.76,0xffffff,lit,0,10);
 }
 
 // ---------------------------------------------------------------------
@@ -182,6 +244,11 @@ function hatchPod(n) {
     drum(n,0,-7,0,26,30,8,hull,metal,0,16);
     ring(n,0,-3.2,0,25,1.1,gold,metal);
     rivets(n,13.2,-7,12);
+    for(let j=0;j<10;j++){
+        const t=j*PI/5;
+        block(n,14*Math.sin(t),-8,14*Math.cos(t),4,2.8,1.2,black,metal,roll(0,t));
+        block(n,14.6*Math.sin(t),-8,14.6*Math.cos(t),2.6,1,.61,mint,lit,roll(0,t));
+    }
     drum(n,0,-1,0,18,22,5,black,metal,0,16);
     const core=joint(n,'core',0,1,0);
     oval(core,0,0,0,15,11,15,0x1b2a44,metal,0,8);
@@ -193,6 +260,15 @@ function hatchPod(n) {
     ring(st,0,1.6,0,23.5,1.5,white,metal);
     oval(st,0,5.2,0,9,3.6,9,white,'paint',0,8);
     drum(lid,1.3,0,0,3,3,24,gold,metal,roll(PI/2),8);
+    for(let j=0;j<8;j++){
+        const t=j*PI/4;
+        const x=Math.sin(t), z=Math.cos(t);
+        rod(lid,[x*4+12,5.68,z*4],[x*11.6+12,2.4,z*11.6],1.6,hull,metal,2.26,6);
+        oval(lid,x*10+12,3.57,z*10,1.76,1.46,1.76,gold,metal);
+    }
+    drum(lid,12,6.29,0,7,9,2,hull,metal,0,8);
+    ring(lid,12,7.14,0,5,.86,0xff5932,lit);
+    oval(lid,12,7,0,4,2.85,4,0xffb729,metal);
 }
 function clam(n) {
     // Kapaklı uçan (ROADMAP 15/16): iki yarım kabuk, arkadan menteşeli; kapalıyken göz görünmez.
@@ -200,6 +276,21 @@ function clam(n) {
     oval(top,9,1.5,0,22,9,18,steel,metal,0,10);
     const st=joint(top,'stage',9,1.5,0);
     for(const k of [-1,1]) rod(st,[-6,4.2,k*4],[7,3.2,k*3],1.6,white,'paint');
+    for(const i of [-1,1]){
+        drum(n,-8,0,i*6,5,5,3,hull,metal,side);
+        ring(n,-8,0,i*7.5,4,.81,gold,metal,side);
+        rod(top,[4,3,i*6],[14,2,i*7],1.85,hull,metal);
+        rod(top,[4,3,i*6.8],[14,2,i*7.8],.71,mint,lit);
+    }
+    for(let j=-2;j<=2;j++) {
+        const z=j*3;
+        rod(top,[2,4.3,z*.46],[10,6.03-.19*j*j,z],1.42,hull,metal,1.1);
+        rod(top,[10,6.03-.19*j*j,z],[18,4.4-.27*j*j,z],1.1,hull,metal,.71);
+    }
+    for(const i of [-1,1]){
+        oval(top,4,3.5,i*7.48,13,2.12,3.92,0x167cbe,metal,-.41);
+        rod(top,[8,2,i*7],[-2,6,i*9],1.23,0x89edff,lit,.4);
+    }
     const bot=joint(n,'drv_open_rz_-0.55',-9,0,0);
     oval(bot,9,-1.5,0,22,9,18,hull,metal,0,10);
     ring(bot,9,-1.2,0,20,.9,gold,metal,roll(0,0,0));
@@ -234,6 +325,15 @@ function shieldBot(n) {
     const plate=joint(sh,'plate',0,0,0);
     block(plate,7,-5,0,3,20,14,steel,metal);
     block(plate,8.7,-5,0,.8,17,11.5,hull,metal);
+    for(const i of [-1,1]){
+        drum(body,0,3,i*7.2,7,7,3,steel,metal,side);
+        ring(body,0,3,i*8.92,5,1,gold,metal,side);
+        for(const j of [-1,1]) {
+            block(plate,9,-5+i*8,j*5,1.9,3,3.3,gold,metal);
+            drum(plate,10,-5+i*8,j*5,1.6,1.6,.51,black,metal,front,6);
+        }
+    }
+    for(let j=-1;j<2;j++) block(body,5.9,-1+j*2,-3,1.5,.81,6,mint,lit);
     const em=joint(plate,'stage',9.4,-5,0);
     oval(em,0,0,0,1.4,8,8,white,'paint',0,8);
     ring(plate,8.9,-5,0,12,.8,gold,metal,roll(0,0,PI/2));
@@ -244,10 +344,20 @@ function eyeBot(n) {
     ring(n,0,-4,0,21,1,gold,metal);
     oval(n,7.6,2,-1,8,11,11,0xffffff,'paint',0,10);
     lens(n,10.4,2,-1,5.2,0x17d1ff);
-    const lid=joint(n,'drv_open_py_8.5',0,0,0);
+    const lid=joint(n,'drv_open_rz_1.15',0,0,0);
+    for(let j=-1;j<=1;j++) {
+        block(lid,12.79,2.4+j*1.55,-1,.67,.76,6.8,black,metal);
+        block(lid,13.11,2.4+j*1.55,-1,.24,.42,j===0?5:3,0xff6011,lit);
+    }
     oval(lid,8.2,2.4,-1,9.6,13,13.5,steel,metal,0,10);
     const st=joint(lid,'stage',8.2,2.4,-1);
     ring(st,1.4,0,0,12,1.3,white,'paint',roll(0,0,PI/2));
+    for(const i of [-1,1]){
+        drum(n,-1,1,i*9,8,8,3,steel,metal,side);
+        ring(n,-1,1,i*10.7,6,.8,hull,metal,side);
+        drum(n,-1,1,i*10.9,4,4,.95,mint,lit,side,6);
+        rod(n,[-7,-4,i*5],[-3,-8,i*5],2.4,gold,metal);
+    }
     const ant=joint(n,'stage',0,12,0);
     rod(ant,[0,-2,0],[-2,5,0],1.3,white,'paint');
     oval(n,-2,17,0,3,3,3,mint,lit,0,5);
@@ -259,37 +369,66 @@ function eyeBot(n) {
 }
 function lavaImp(n) {
     // Lav ateşi (ROADMAP 4): alevden kafa, iki göz, arkasında alev kuyruğu.
-    oval(n,0,0,0,20,19,19,0xff4111,lit,0,10);
-    oval(n,2,1,-2,14,13,14,0xffa21b,lit,0,8);
-    for(const i of [-1,1]) {
-        oval(n,7.6,3,i*4,4.4,5.6,3,0xffffff,lit,0,6);
-        oval(n,9.2,3,i*4,2.2,3,2,0x2a0800,lit,0,5);
+    oval(n,0,0,0,19,18,18,0x691f22,metal);
+    for(let j=0;j<8;j++){
+        const a=j*PI/4;
+        oval(n,7*Math.cos(a),-2,7*Math.sin(a),5.2,10,5.3,0x291727,metal);
+        rod(n,[8*Math.cos(a),-5,8*Math.sin(a)],[9*Math.cos(a),2,9*Math.sin(a)],1.44,0xff7813,lit,.28);
     }
-    const fl=joint(n,'flame',-4,6,0);
-    for(let j=0;j<3;j++) rod(fl,[j*3-3,0,(j-1)*4],[j*2-6,9-j,(j-1)*5],5-j,j===1?0xfff185:0xff6914,lit,0,6);
+    for(const i of [-1,1]) {
+        oval(n,7.96,2,i*4,3.4,5,4.6,0xffcb46,lit);
+        oval(n,9.42,2,i*4,1.6,3.5,2,0x230c18);
+        rod(n,[10,3,i],[6,6,i*7],2.85,black,metal);
+        flame(n,-2,3,i*4,9);
+    }
+    flame(n,-3,5,0,13);
 }
 function popper(n) {
     // Yerden çıkan (ROADMAP 5): zemindeki çember yerinde kalır, gövde 'open' ile yükselir.
     drum(n,0,-12.2,0,22,24,2.4,black,metal,0,14);
     ring(n,0,-11,0,22,1.2,gold,metal);
-    const up=joint(n,'drv_open_py_18',0,-32,0);
+    const up=joint(n,'drv_open_py_18',0,-30,0);
+    drum(up,0,.4,0,11,13,8,hull,metal);
+    for(let j=0;j<4;j++) ring(up,0,-1-j*1.77,0,12-j*.65,.76,steel,metal);
     drum(up,0,6,0,15,17,12,0x3a6a30,metal,0,12);
     const st=joint(up,'stage',0,12,0);
     oval(st,0,0,0,18,10,18,white,'paint',0,10);
+    ring(up,0,12,0,18,1.1,hull,metal);
+    for(let j=0;j<5;j++) {
+        const a=j*2*PI/5;
+        rod(up,[3*Math.cos(a),14,3*Math.sin(a)],[10*Math.cos(a),16,10*Math.sin(a)],3.63,0xff6634,metal,.06);
+    }
     for(let j=0;j<6;j++) { const a=j*PI/3; oval(st,Math.cos(a)*7,3,Math.sin(a)*7,3,4,3,white,'paint',0,5); }
-    lens(up,7.6,7,-1,6,0xff3d2a);
+    for(let j=0;j<3;j++) ring(up,0,2+j*2,0,16.5-j*.37,.86,j===1?mint:hull,metal);
+    for(const i of [-1,1]) rod(up,[0,11,i*6],[-4,17,i*9],3.8,gold,metal,0);
+    lens(up,7.6,7,-1,8,0xff3d2a);
 }
 function crawler(n) {
-    // Sürünen (ROADMAP 3): alçak kabuklu böcek robot, altında tekerlekler.
-    const st=joint(n,'stage',0,0,0);
-    oval(st,-1,2,0,28,13,20,white,'paint',0,10);
-    for(const x of [-6,2]) ring(n,x,3,0,13,1,hull,metal,roll(0,0,PI/2));
-    oval(n,10,0,0,9,8,12,hull,metal,0,8);
-    lens(n,13,0,-2,4.4,0xffd21f);
-    for(const i of [-1,1]) for(const x of [-8,0,8]) {
-        const w=joint(n,'spin',x,-5,i*9);
-        drum(w,0,0,0,6,6,3,black,metal,side,10);
-        drum(w,0,0,0,2.6,2.6,3.4,steel,metal,side,6);
+    // A low tracked ram. The fins lift and the jet extends with acceleration.
+    block(n,-1,-1,0,22,6,14,black,metal);
+    const st=joint(n,'stage');
+    oval(st,-2,1,0,23,12,15,white,metal);
+    for(const j of [-1,0,1]) block(n,-3+2.56*j,6.76,0,1.55,1.44,5.7,hull,metal,-.31);
+    oval(n,7,1,0,12,10,14,hull,metal);
+    lens(n,11,1,-2,7,0xff3b18);
+    drum(n,-11,1,0,6,8,5,hull,metal,PI/2);
+    ring(n,-13,1,0,5.8,1,gold,metal,front);
+    const jet=joint(n,'drv_rush_sa_0.08',-13,1,0);
+    rod(jet,[0,0,0],[-9,0,0],4.5,0xff5211,lit,0);
+    rod(jet,[0,0,-1],[-6,0,-1],3.2,0xffeb71,lit,0);
+    for(const i of [-1,1]) {
+        const fin=joint(n,'drv_rush_rz_-0.46',4,4,4*i);
+        oval(fin,-6,0,0,16,3.62,6.71,0xf05c1c,metal,-.13);
+        for(let j=0;j<3;j++) block(fin,-3-j*2,1,i*2.29,1.2,1.33,1.55,hull,metal,-.38);
+        block(n,-1,-4,7*i,20,6,4,black,metal);
+        rod(n,[6,-1,i*7],[15,1,i*7],4.6,gold,metal,1.2);
+        for(const x of [-9,-1,7]) {
+            const w=joint(n,'wheel',x,-4,i*8);
+            drum(w,0,0,0,8,8,4,black,metal,side,16);
+            ring(w,0,0,i*2,6.53,.8,steel,metal,side);
+            drum(w,0,0,i*2,4.2,4.2,1,gold,metal,side,6);
+            block(w,1,0,i*2.63,2,.84,.26,black,metal);
+        }
     }
 }
 function blinkBlock(n) {
@@ -347,7 +486,7 @@ export const machines = {
         for (const j of [-1,1]) rod(n,[-2,j*4,0],[-16,j*7,0],6,0xffb700,lit,0,6);
     },
     boss_doktor1:n=>doctor(n,true), boss_doktor2:n=>doctor(n,false),
-    enemy_walker:n=>bot(n,'walker',0xfe3534), enemy_flyer:n=>bot(n,'flyer',0xc1419e),
+    enemy_walker:n=>bot(n,'walker',0xfe3534), enemy_flyer:hornet,
     enemy_turret:n=>bot(n,'turret',0x11c684), enemy_jumper:n=>bot(n,'jumper',gold),
     enemy_bomber:n=>bot(n,'bomber',0x50648c),
     enemy_hatch:hatchPod, enemy_clam:clam, enemy_shielder:shieldBot, enemy_eye:eyeBot, pickaxe,
@@ -357,13 +496,18 @@ export const machines = {
     bomb, bullet:n=>pulse(n,0x37edff), enemy_bullet:n=>pulse(n,0xff2643),
     rock:n=>stone(n,29), rock_frag:n=>stone(n,11),
     ice_shard(n) {
-        for(let j=-1;j<=1;j++) rod(n,[-8,j*3,0],[10-Math.abs(j)*5,0,0],6,j?0x2deaff:0xf6ffff,j?metal:lit,0,4);
+        const spear=joint(n,'spear',-8,0,0);
+        spear.rotation.z=-PI/2;
+        crystal(spear,0,0,0,19,5);
+        for(const i of [-1,1]) crystal(spear,i*3.2,-1,i*2,11,2.42,-i*2);
     },
     fireball(n) {
-        oval(n,0,0,0,15,15,15,0xff4111,lit);
-        oval(n,2,0,-3,11,11,11,0xffc61b,lit);
-        oval(n,3,0,-5,7,7,7,0xfffcc0,lit);
-        for(let j=-1;j<=1;j++) rod(n,[0,j*3,0],[-13+Math.abs(j)*4,j*6,0],7,0xff6914,lit,0);
+        oval(n,0,0,0,13,13,13,0xfa360b,metal);
+        oval(n,1,1,-2,12,12,12,0xff9312,lit);
+        oval(n,2,1,-4,9,9,9,0xffef88,lit);
+        const tail=joint(n,'tail',1,0,0);
+        tail.rotation.z=PI/2;
+        for(let j=-1;j<=1;j++) flame(tail,j*3,1,-4,16-Math.abs(j)*5);
     },
     missile(n) {
         drum(n,0,0,0,6,6,13,0xff2954,metal,front);

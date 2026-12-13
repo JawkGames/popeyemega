@@ -82,6 +82,9 @@ export function surface(scene, img, type, theme) {
             line(x,0,x+4,random()*35,4,'#efffff7a');
         }
         rect(0,0,128,6,'white','#b9ffff');
+    } else if(type===T.LAVA && img) {
+        ctx.drawImage(img,0,0,128,128);
+        rect(0,0,128,12,'#fffebb','#ffb62000');
     } else if(type===T.LAVA) {
         rect(0,0,128,128,'#fffbc0','#ffba13','#f6430b','#93102b','#491331');
         for(let i=0;i<130;i++) {
@@ -258,17 +261,33 @@ function iceTop(ctx, x0, y0) {
     ctx.fillRect(x0, y0 + S - 12, S, 12);
 }
 
-export function iceSurface(scene, inner) {
+export function iceSurface(scene, inner, image, shelf = false) {
+    const width = shelf ? 512 : 128;
+    const body = ctx => {
+        if (!image) return iceBody(ctx,0,0);
+        ctx.drawImage(image,0,0,width,128,0,0,128,128);
+        const scatter=ctx.createLinearGradient(0,0,0,128);
+        scatter.addColorStop(0,'#b8ffff88');
+        scatter.addColorStop(.24,'#77e9ff55');
+        scatter.addColorStop(.78,'#0d41872a');
+        scatter.addColorStop(1,'#092a5e92');
+        ctx.fillStyle=scatter;
+        ctx.fillRect(0,0,128,128);
+    };
     if (inner) {
-        const tex = new DynamicTexture('deck-ice-inner', 128, scene, true, Texture.TRILINEAR_SAMPLINGMODE);
-        iceBody(tex.getContext(), 0, 0);
+        const tex = new DynamicTexture('deck-ice-inner', { width, height:128 }, scene, true, Texture.TRILINEAR_SAMPLINGMODE);
+        tex.wrapU=Texture.WRAP_ADDRESSMODE;
+        tex.getContext().scale(width/128,1);
+        body(tex.getContext());
         tex.update();
         return tex;
     }
-    const tex = new DynamicTexture('deck-ice', { width: 128, height: 256 }, scene, true, Texture.TRILINEAR_SAMPLINGMODE);
+    const tex = new DynamicTexture('deck-ice', { width, height: 256 }, scene, true, Texture.TRILINEAR_SAMPLINGMODE);
     const ctx = tex.getContext();
+    tex.wrapU=Texture.WRAP_ADDRESSMODE;
+    ctx.scale(width/128,1);
     // yan yüz (satır 0-127; satır 0 blokun üst kenarı)
-    iceBody(ctx, 0, 0);
+    body(ctx);
     const lip = ctx.createLinearGradient(0, 0, 0, 30);
     lip.addColorStop(0, ICE.rim);
     lip.addColorStop(.12, ICE.lip);
@@ -285,6 +304,11 @@ export function iceSurface(scene, inner) {
     ctx.fill();
     // üst yüz (satır 128-255; satır 255 ön kenar)
     iceTop(ctx, 0, 128);
+    if(image) {
+        ctx.globalAlpha=.37;
+        ctx.drawImage(image,0,128,128,128);
+        ctx.globalAlpha=1;
+    }
     tex.update();
     return tex;
 }

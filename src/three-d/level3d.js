@@ -179,14 +179,15 @@ export function buildLevel(scene, gs) {
     }
     const bases = new Map();
     for (const {type, points: pts} of chunks.values()) {
-        let mesh = bases.get(type);
-        if (mesh) {
-            mesh = mesh.clone(mesh.name, root, true);
-            mesh.makeGeometryUnique();
-        } else {
-            mesh = makeBase(type);
-            bases.set(type, mesh);
+        // Clone pristine geometry. A previously populated chunk carries
+        // instance buffers and aggregate bounds that belong to that chunk.
+        let template = bases.get(type);
+        if (!template) {
+            template = makeBase(type);
+            bases.set(type, template);
         }
+        const mesh = template.clone(template.name, root, true);
+        mesh.makeGeometryUnique();
         const n = pts.length / 3, buf = new Float32Array(n * 16);
         for (let i = 0; i < n; i++) {
             Matrix.Translation(pts[i * 3], pts[i * 3 + 1], pts[i * 3 + 2]).copyToArray(buf, i * 16);
@@ -194,6 +195,8 @@ export function buildLevel(scene, gs) {
         mesh.thinInstanceSetBuffer('matrix', buf, 16, true);
         mesh.thinInstanceRefreshBoundingInfo(false);
     }
+
+    for (const template of bases.values()) template.dispose();
 
     const columns = VIEW3D.backdrop && !['doktor','bomba','tas'].includes(gs.stageId) ? piers(cols, rows, gs.stageId, theme) : null;
     if (columns) columns.parent = root;

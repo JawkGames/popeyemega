@@ -68,13 +68,6 @@ export function effects(ctx,key,asset) {
                 ctx.moveTo(Math.cos(a)*d*.64,Math.sin(a)*d*.64);
                 ctx.lineTo(Math.cos(a)*d,Math.sin(a)*d);ctx.stroke();
             }
-        } else if(key==='flame') {
-            // alev dili: alttan yukarı küçülen, titreyen parıltılar
-            for(let j=0;j<7;j++) {
-                const f=j/6;
-                blob(ctx,Math.sin(f*5+i*2.1)*2.5*f,h/2-9-f*(h-17),(w/2-1)*(1-f*.68),.85-f*.35);
-            }
-            blob(ctx,0,h/2-9,w*.2,1);
         } else if(key==='bolt') {
             // yatay şerit kareye oval parıltı: kenarlara değmeden söner
             ctx.save(); ctx.scale(1,(h/2-.5)/(w/2-.5)); glow(ctx,0,0,w/2-.5,.35); ctx.restore();

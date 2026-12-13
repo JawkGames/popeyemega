@@ -1,33 +1,82 @@
-import { MeshBuilder, StandardMaterial, Texture, Color3, VertexBuffer } from '@babylonjs/core';
+import { Mesh, VertexBuffer, StandardMaterial, Color3 } from '@babylonjs/core';
 
-// One atlas per scene. Vary the frame per emitter without cloning the material.
+// A plume is a bundle of tapered 3D tubes. The radius, axis and temperature
+// travel up each tongue together. All tongues share one draw call.
 const materials = new WeakMap();
-export function fireSheet(scene, mesh = null) {
-    let material = materials.get(scene);
-    if (!material) {
-        material = new StandardMaterial('combustion', scene);
-        const atlas = new Texture('assets/materials/combustion.webp', scene, true, true, Texture.BILINEAR_SAMPLINGMODE);
-        atlas.hasAlpha = true;
-        material.diffuseTexture = atlas;
-        material.useAlphaFromDiffuseTexture = true;
-        material.disableLighting = true;
-        material.emissiveColor = Color3.White();
-        material.backFaceCulling = false;
-        material.disableDepthWrite = true;
-        materials.set(scene, material);
+export function fireVolume(scene, small = false) {
+    let mat = materials.get(scene);
+    if (!mat) {
+        mat = new StandardMaterial('incandescence', scene);
+        mat.disableLighting = true;
+        mat.emissiveColor = Color3.White();
+        mat.disableDepthWrite = true;
+        mat.backFaceCulling = false;
+        materials.set(scene, mat);
     }
-    const plane = mesh || MeshBuilder.CreatePlane('fire', { size: 1, updatable: true }, scene);
-    plane.isPickable = false;
-    plane.material = material;
-    const uv = new Float32Array(8);
-    let previous = -1;
-    return { plane, update(time) {
-        const frame = (Math.floor(time*28) + plane.uniqueId*7) & 31;
-        if (previous === frame) return;
-        previous = frame;
-        const u = (frame%8)/8, v = .75 - (frame>>3)/4;
-        const l=u+.001, r=u+.124, b=v+.001, t=v+.249;
-        uv.set([l,b,r,b,r,t,l,t]);
-        plane.updateVerticesData(VertexBuffer.UVKind, uv);
+    const mesh = new Mesh('fireVolume', scene);
+    mesh.material = mat;
+    mesh.hasVertexAlpha = true;
+    mesh.isPickable = false;
+    const count = small ? 6 : 13, sides = small ? 6 : 9, steps = small ? 10 : 23;
+    const vertices = count * (steps + 1) * sides;
+    const positions = new Float32Array(vertices * 3), colors = new Float32Array(vertices * 4);
+    const indices = [], circle = [], tongues = [];
+    for (let j=0; j<sides; j++) {
+        const a = j*2*Math.PI/sides;
+        circle.push([Math.cos(a), Math.sin(a)]);
+    }
+    for (let k=0; k<count; k++) {
+        const core = k === count-1;
+        const a = k*2.4, phase = mesh.uniqueId*.31 + k*3.76;
+        const r = core || !k ? 0 : .32 + .054*Math.sin(k*1.28);
+        tongues.push({ x:r*Math.cos(a), z:r*Math.sin(a), phase, outer: !core && k>0,
+            width:core ? .21 : !k ? .31 : .095+.053*Math.sin(k*1.71),
+            height:core ? .66 : !k ? .98 : .46+.39*(.5+.5*Math.cos(a)),
+            heat:core ? 1 : !k ? .56 : .54+.25*Math.cos(k),
+            alpha:core ? .97 : !k ? .68 : .51 });
+        for (let i=0; i<steps; i++) {
+            const base = (k*(steps+1)+i)*sides;
+            for (let j=0; j<sides; j++) {
+                const l=base+j, h=base+(j+1)%sides;
+                indices.push(l,h,l+sides,h,h+sides,l+sides);
+            }
+        }
+    }
+    function shape(time) {
+        let p=0, c=0;
+        const wind=time*7.2 + mesh.uniqueId;
+        for (const f of tongues) {
+            const t = wind + f.phase + .94*Math.sin(time*3.1+f.phase);
+            const height = f.height*(.936 + .065*Math.sin(t) + .041*Math.sin(1.74*t));
+            for (let i=0; i<=steps; i++) {
+                const u=i/steps, y=u*height, wave=t-11*y;
+                const ripple = Math.sin(2.37*wave+f.phase);
+                const curl = Math.sin(wave) + .41*ripple + .18*Math.sin(4.2*wave);
+                const x=f.x*(1-.22*u) + y*(.105*Math.sin(wind-7*y) + (f.outer ? .21 : .125)*curl);
+                const z=f.z + y*.11*Math.cos(wave);
+                const eddy = f.outer ? .6+.4*Math.sin(22*y-2*t) : 1;
+                const radius=f.width*(1-u)**.72*(1+.22*curl+.16*ripple)*eddy;
+                const heat=Math.max(0, f.heat*(1-u*.87) + .083*curl);
+                const alpha=f.alpha*Math.min(1,(1-u)*5)*eddy;
+                for (const [cx,cz] of circle) {
+                    positions[p++]=x+radius*cx;
+                    positions[p++]=y-.5;
+                    positions[p++]=z+radius*cz;
+                    colors[c++]=1;
+                    colors[c++]=Math.min(1,.065+1.24*heat);
+                    colors[c++]=.012+.77*heat**3;
+                    colors[c++]=alpha*(.44+.56*Math.abs(cz));
+                }
+            }
+        }
+    }
+    shape(0);
+    mesh.setVerticesData(VertexBuffer.PositionKind, positions, true);
+    mesh.setVerticesData(VertexBuffer.ColorKind, colors, true);
+    mesh.setIndices(indices);
+    return { mesh, update(time) {
+        shape(time);
+        mesh.updateVerticesData(VertexBuffer.PositionKind, positions);
+        mesh.updateVerticesData(VertexBuffer.ColorKind, colors);
     }};
 }

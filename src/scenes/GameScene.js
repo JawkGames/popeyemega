@@ -257,7 +257,9 @@ export class GameScene extends Phaser.Scene {
         P.add.overlap(p, this.enemies, (pl, e) => { if (e.harmful) pl.hurt(e.contactDamage, e.x); });
 
         const shotTile = (s, tile) => s.wall !== 'pass' && tile.index !== T.LADDER && tile.index !== T.ONEWAY;
-        P.add.overlap(this.playerShots, this.enemies, (s, e) => this.shotHitsEnemy(s, e));
+        // Saklı hedef mermiyi tüketmez, delici atışın isabet sayacına da girmez.
+        P.add.overlap(this.playerShots, this.enemies, (s, e) => this.shotHitsEnemy(s, e),
+            (s, e) => !e.retracted);
         P.add.collider(this.playerShots, this.layer, (s, t) => this.shotHitsWall(s, t), shotTile);
         P.add.collider(this.playerShots, this.blocks, (s, b) => this.shotHitsBlock(s, b), (s) => s.wall !== 'pass');
         P.add.collider(this.playerShots, this.doors, (s) => this.shotHitsWall(s), (s) => s.wall !== 'pass');

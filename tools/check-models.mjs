@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { NullEngine, Scene } from '@babylonjs/core';
 import { BUILDERS, setModelScene, GLOW_CARDS, TEXTURED_BOXES } from '../src/three-d/models.js';
+import { fireVolume } from '../src/three-d/combustion.js';
 import { piers } from '../src/three-d/backdrop.js';
 import { LEVELS } from '../src/levels/index.js';
 import { assembleGrid } from '../src/systems/LevelBuilder.js';
@@ -14,7 +15,18 @@ const engine = new NullEngine();
 const scene = new Scene(engine);
 setModelScene(scene);
 
+for (const small of [false, true]) {
+    const fire = fireVolume(scene, small);
+    assert.equal(fire.mesh.material.getActiveTextures().length, 0);
+    const start = fire.mesh.getVerticesData('position').slice();
+    fire.update(.15);
+    const end = fire.mesh.getVerticesData('position');
+    assert(end.every(Number.isFinite));
+    assert(end.some((v, i) => i % 3 === 2 && Math.abs(v - start[i]) > .001));
+    fire.mesh.dispose();
+}
 for (const key of Object.keys(ASSETS)) {
+    if (key === 'flame') continue; // dynamic volume checked above
     assert(BUILDERS[key] || TEXTURED_BOXES[key] || GLOW_CARDS.has(key), '3D görünüm eksik: ' + key);
 }
 for (const id of WEAPON_ORDER) {

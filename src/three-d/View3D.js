@@ -1,4 +1,4 @@
-import { fireSheet } from './combustion.js';
+import { fireVolume } from './combustion.js';
 import { serviceDeck } from './serviceDeck.js';
 import { brickWall } from './backdrop.js';
 import { vista, horizon } from './vista.js';
@@ -352,21 +352,23 @@ export class View3D {
             if (!e) {
                 if (BUILDERS[key] || this.templates[key]) e = this.instantiate(key);
                 else if (TEXTURED_BOXES[key]) e = this.makeBox(o);
-                else e = this.makeCard(o);
+                else if (key === 'flame') {
+                    const fire = fireVolume(this.scene, true);
+                    e = { node:fire.mesh, fire };
+                } else e = this.makeCard(o);
                 if (e.parts && !e.tpl.glb && (e.parts.chest || key.startsWith('enemy_') && !o.owner)) {
                     e.shadow = this.shadow(e.node,o.displayWidth * 1.62,24,-o.displayHeight/2+.51);
                 }
-                if (key === 'flame') e.fire = fireSheet(this.scene, e.node);
                 if (key === 'fireball' || key === 'enemy_lava') {
-                    e.fire = fireSheet(this.scene);
-                    const plume = e.fire.plane;
+                    e.fire = fireVolume(this.scene, true);
+                    const plume = e.fire.mesh;
                     plume.parent = e.node;
                     if (key === 'fireball') {
-                        plume.scaling.set(17,28,1);
+                        plume.scaling.set(17,28,14);
                         plume.position.set(-10,0,-2);
                         plume.rotation.z = Math.PI/2;
                     } else {
-                        plume.scaling.set(22,23,1);
+                        plume.scaling.set(22,23,16);
                         plume.position.set(-2,10,1);
                     }
                 }
@@ -398,13 +400,15 @@ export class View3D {
 
         if (e.fire) {
             e.fire.update(t);
-            e.fire.plane.visibility = o.alpha;
+            e.fire.mesh.visibility = o.alpha;
+            if (n === e.fire.mesh) {
+                n.scaling.set(o.displayWidth*U, o.displayHeight*U, o.displayWidth*U);
+                return;
+            }
         }
         if (e.card) {
-            if (!e.fire) {
-                this.updateCardUV(e, o);
-                n.material = this.cardMaterial(o, e.glow);
-            }
+            this.updateCardUV(e, o);
+            n.material = this.cardMaterial(o, e.glow);
             n.scaling.set(o.displayWidth * U * dir, o.displayHeight * U, 1);
             n.rotation.z = -o.rotation;
             n.position.z = PLANE_Z - 0.6;            // kartlar modellerin önünde

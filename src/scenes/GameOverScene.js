@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { GAME_WIDTH } from '../config/game.js';
+import { icon, screen } from '../ui/menu.js';
 import { TEXT } from '../config/texts.js';
 import { Controls } from '../systems/Controls.js';
 import { GameState } from '../systems/GameState.js';

@@ -147,3 +147,12 @@ h2 {font:400 3.65cqw/1.05 Anton,sans-serif;letter-spacing:.08cqw;position:relati
 }
 #scenery {container-type:inline-size}
 @media (prefers-reduced-motion:reduce) { .panorama i {display:none} }
+
+.route {position:absolute;top:4.8%;right:2.4%;border:.1cqw solid #92c6e255;border-radius:.65cqw;
+    padding:.62cqw .88cqw;background:#031325df;min-width:15cqw;color:#fff;font:800 1.38cqw/1 'Barlow Condensed',sans-serif}
+.route div {display:flex;align-items:center;gap:.55cqw}
+.route b {margin-left:auto;padding-left:.45cqw}
+.route svg,.route b {color:#ffda76}
+.route .stops {gap:.23cqw;margin-top:.42cqw}
+.stops i {flex:1;height:.34cqw;background:#40566c;border-radius:.2cqw}
+.stops .reached {background:#6af2c3}

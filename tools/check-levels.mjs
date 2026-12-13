@@ -4,10 +4,10 @@
 // - Yaklaşık "oynanabilirlik" testi: oyuncu başlangıçtan kapıya ulaşabiliyor mu?
 //   (zıplama ~3 karo yukarı, ~3-4 karo ileri varsayılır; hareketli platformlar kabaca hesaplanır)
 import { LEVELS } from '../src/levels/index.js';
-import { assembleGrid, parseLevel } from '../src/systems/LevelBuilder.js';
+import { parseLevel } from '../src/systems/LevelBuilder.js';
 import { SCREEN_COLS, SCREEN_ROWS } from '../src/config/game.js';
 
-const KNOWN = new Set('.#=<>-H^~BRMVZFCDPXwfjtbshe+E1'.split(''));
+const KNOWN = new Set('.#=<>-H^~BRMVZFCDPXwfjJtbshe+E1'.split(''));
 let failed = false;
 
 for (const [id, def] of Object.entries(LEVELS)) {
@@ -26,15 +26,26 @@ for (const [id, def] of Object.entries(LEVELS)) {
     if (!o.doors.length) errs.push('D yok');
 
     if (!errs.length) {
-        const ok = reachable(lv);
-        if (!ok) errs.push('Başlangıçtan boss kapısına yol bulunamadı (yaklaşık test)');
+        if (def.sections && def.sections.length !== o.checkpoints.length + 1) errs.push('Etap sayısı kontrol noktalarıyla uyuşmuyor');
+        if (!reachable(lv, o.player)) errs.push('Başlangıçtan boss kapısına yol bulunamadı (yaklaşık test)');
+        for (const cp of o.checkpoints) {
+            if (!'#=<>'.includes(lv.grid[cp.y + 1]?.[cp.x]) || !reachable(lv, cp)) {
+                errs.push(`Güvensiz veya çıkışsız kontrol noktası (${cp.x}, ${cp.y})`);
+            }
+        }
+        for (const guard of o.enemies.filter(e => e.type === 'guard')) {
+            const { x, y } = guard;
+            if (x >= o.doors[0].x || lv.grid[y - 1][x] !== '.' || !'#='.includes(lv.grid[y + 1][x])) {
+                errs.push('Kapı muhafızının duracağı alanı kontrol et');
+            }
+        }
     }
     if (errs.length) { failed = true; console.log(`✗ ${id}`); errs.forEach((e) => console.log('   - ' + e)); }
-    else console.log(`✓ ${id}  (${lv.cols}x${lv.rows} karo, ${o.enemies.length} düşman)`);
+    else console.log(`✓ ${id}  (${def.layout.flat().filter(Boolean).length} ekran, ${o.checkpoints.length} kontrol noktası, ${o.enemies.length} düşman)`);
 }
 process.exit(failed ? 1 : 0);
 
-function reachable(lv) {
+function reachable(lv, origin) {
     const g = lv.grid;
     const W = lv.cols, Hh = lv.rows;
     const at = (x, y) => (x < 0 || x >= W ? '#' : y < 0 ? '.' : y >= Hh ? 'pit' : g[y][x]);
@@ -61,7 +72,7 @@ function reachable(lv) {
         }
         return null;
     };
-    const start = fall(lv.objects.player.x, lv.objects.player.y);
+    const start = fall(origin.x, origin.y);
     if (!start) return false;
     const door = lv.objects.doors[0];
     const seen = new Set([start.join(',')]);
@@ -74,7 +85,7 @@ function reachable(lv) {
         for (const dx of [-1, 1]) if (free(at(x + dx, y))) push(fall(x + dx, y));
         // merdiven
         if (at(x, y) === 'H' || at(x, y + 1) === 'H') {
-            if (at(x, y - 1) === 'H' || at(x, y) === 'H') push([x, y - 1].every(() => free(at(x, y - 1))) ? [x, y - 1] : null);
+            if (at(x, y) === 'H' && free(at(x, y - 1))) push([x, y - 1]);
             if (at(x, y + 1) === 'H') push([x, y + 1]);
         }
         // zıpla: yukarı en çok 3 karo; yatay boşluk yükseldikçe azalır

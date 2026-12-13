@@ -8,6 +8,12 @@ Altı bölümü tamamlayınca Doktor'un iki aşamalı kalesi açılır.
 Oynanabilir sürüm için `play/` klasörünü bir statik HTTP sunucusunda aç.
 Örneğin proje kökünde `python3 -m http.server 3000 --directory play` çalıştır.
 
+## Bölüm rotaları
+
+Ana bölümlerde 42–47 ekran ve altışar kontrol noktası, Doktor’un kalesinde 59 ekran ve sekiz kontrol noktası var. Sayılara dikey geçişler ve boss odaları dahil. Sağ üstteki gösterge bulunduğun etabı ve kalan etap sayısını takip etmeni sağlar. Yeşil işaretleri geçince yeni bir kontrol noktası açılır. Canın kaldığı sürece son işaretten devam edersin. Tüm canlar bitince tekrar denemek bölümü baştan başlatır.
+
+`src/levels/` dosyalarında `sections` dizisi ilk etabın ve soldan sağa sıralanan her kontrol noktasının adını içerir. Haritadaki `null` alanlar oynanabilir ekran sayısına dahil edilmez.
+
 ## Çalıştırma
 
 Gerekli: Node.js 20.19+ veya 22.12+
@@ -190,7 +196,7 @@ Karakterler (tam liste `src/levels/legend.js`):
 `#` zemin, `=` buz, `-` tek yönlü platform, `<` `>` bant, `H` merdiven, `^` diken, `~` lav,
 `B` kırılabilir blok, `R` taş, `M` `V` hareketli platform, `Z` elektrik ışını, `F` ateş sütunu,
 `C` kontrol noktası, `D` boss kapısı, `P` oyuncu, `X` boss,
-`w` `f` `t` `j` `b` `s` düşmanlar, `h` `+` `e` `E` `1` toplanabilirler.
+`J` büyük kapı muhafızı, `w` `f` `t` `j` `b` `s` diğer düşmanlar, `h` `+` `e` `E` `1` toplanabilirler.
 
 Değiştirdikten sonra `npm run check-levels` çalıştır: satır uzunluğu, bilinmeyen karakter ve
 ulaşılamayan kapı gibi hataları gösterir. Çarpışma kutularını görmek için

@@ -5,7 +5,7 @@ import { Sfx } from '../systems/Sfx.js';
 // =====================================================================
 import { PLAYER, ENERGY_MAX } from '../config/game.js';
 import { GameState } from '../systems/GameState.js';
-import { photo, screen, suit } from './menu.js';
+import { icon, photo, screen, suit } from './menu.js';
 
 export class Hud {
     constructor(scene) {
@@ -16,13 +16,34 @@ export class Hud {
                     <div class="health"><i></i></div><div class="energy"><i></i></div>
                 </div>
             </div>
+            <div class="route" aria-live="polite">
+                <div>${icon('anchor')}<strong></strong><b></b></div>
+                <div class="stops"></div>
+            </div>
             <div class="status rival"><div class="badge"><img alt=""></div>
                 <div class="meters"><div class="stats"></div><div class="health"><i></i></div></div>
             </div>`);
         this.hero = panel.querySelector('.status');
         this.rival = panel.querySelector('.rival');
         this.bossVisible = false;
+        this.route = panel.querySelector('.route');
+        this.showSection();
         this.refresh();
+    }
+
+    showSection() {
+        const { def, checkpointIndex } = this.scene;
+        const names = def.sections;
+        this.route.hidden = !names;
+        if (!names) return;
+        const current = checkpointIndex + 1;
+        this.route.querySelector('strong').textContent = names[current].toLocaleUpperCase('tr');
+        this.route.querySelector('b').textContent = (current + 1) + ' / ' + names.length;
+        this.route.querySelector('.stops').innerHTML = names.map((_, i) =>
+            i <= current ? '<i class="reached"></i>' : '<i></i>').join('');
+        if (checkpointIndex >= 0) this.route.animate([
+            {boxShadow:'0 0 1.6cqw #6cfac9'}, {boxShadow:'none'}
+        ], 1100);
     }
 
     refresh() {
@@ -39,6 +60,7 @@ export class Hud {
             this.equipped = w.id;
         }
         this.rival.hidden = !this.bossVisible;
+        this.route.hidden = this.bossVisible || !s.def.sections;
         if (this.bossVisible) {
             this.rival.querySelector('.health i').style.width = 100 * this.bossHp / this.bossMax + '%';
         }

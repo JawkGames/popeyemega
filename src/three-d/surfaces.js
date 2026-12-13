@@ -28,7 +28,32 @@ export function surface(scene, img, type, theme) {
         }
         line(x-2,y+2,x+2,y-2,1.65,ink);
     }
-    if (!VIEW3D.detailTiles && typeof type==='number') {
+    // Kenarları aynı renkte biten kesintisiz bant. Karo birleşiminde çerçeve yok.
+    const belt = type === T.CONV_L || type === T.CONV_R;
+    if (belt) tex.wrapU = Texture.WRAP_ADDRESSMODE;
+    if (belt && VIEW3D.detailTiles) {
+        rect(0, 0, 128, 128, '#5a708c', '#23334a', '#101a2b', '#334866');
+        for (let y = 10; y < 120; y += 4) rect(0, y, 128, 1, '#a6c5ee14');
+        for (const y of [0, 117]) {
+            rect(0, y, 128, 11, '#d9edff', paint, '#0e182c');
+            for (let x = 16; x < 128; x += 32) rect(x, y + 3, 2, 8, '#041628a6');
+        }
+        ctx.save();
+        if (type === T.CONV_L) { ctx.translate(128, 0); ctx.scale(-1, 1); }
+        ctx.lineJoin = 'miter';
+        for (const x of [32, 96]) {
+            for (const [dx, width, color] of [[2, 25, '#101527'], [0, 19, '#ffc235'], [-5, 4, '#fff096']]) {
+                ctx.strokeStyle = color;
+                ctx.lineWidth = width;
+                ctx.beginPath();
+                ctx.moveTo(x + dx - 14, 26);
+                ctx.lineTo(x + dx + 13, 64);
+                ctx.lineTo(x + dx - 14, 102);
+                ctx.stroke();
+            }
+        }
+        ctx.restore();
+    } else if (!VIEW3D.detailTiles && typeof type==='number') {
         ctx.drawImage(img,type*32,0,32,32,0,0,128,128);
     } else if(type==='edge') {
         rect(0,0,128,128,'#ffe8ce',trim,trim,'#41241e');
@@ -70,12 +95,7 @@ export function surface(scene, img, type, theme) {
         rect(5,7,118,115,paint,'#253148','#101726');
         rect(11,14,106,98,'#00000060',paint,'#111a28');
         for(const x of [14,114]) for(const y of [16,110]) bolt(x,y);
-        if(type===T.CONV_L || type===T.CONV_R) {
-            const dir = type===T.CONV_L?-1:1;
-            for(const x of [32,96]) {
-                for(const i of [-1,1]) line(x-dir*14,64+38*i,x+dir*14,64,16,'#ffce48');
-            }
-        } else if(type==='door'||type==='breakable') {
+        if(type==='door'||type==='breakable') {
             for(const i of [-1,1]) {
                 line(18,64+i*44,110,64-i*44,23,ink);
                 line(18,64+i*44,110,64-i*44,14,type==='door'?steel:trim);

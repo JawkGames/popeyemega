@@ -54,7 +54,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
             return;
         }
         if (this.iceTinted) { this.iceTinted = false; this.clearTint(); }
-        if (!this.nearCamera()) {
+        if (this.scene.intro || !this.nearCamera()) {
             if (this.body.allowGravity) this.body.setVelocityX(0);
             else this.body.setVelocity(0, 0);
             return;
@@ -169,6 +169,15 @@ class Jumper extends Enemy {
     }
 }
 
+// Normal zıplayanlar dar geçitlerde eski boylarını korur.
+class GateGuard extends Jumper {
+    onSetup() {
+        super.onSetup();
+        this.setDisplaySize(48, 48);
+        setBodyWorldSize(this, 43, 44);
+    }
+}
+
 class Bomber extends Enemy {
     constructor(s, x, y) { super(s, x, y, 'enemy_bomber', { hp: 3, contact: 3 }); }
     onSetup() { this.nextThrow = 0; }
@@ -196,4 +205,4 @@ class Saw extends Enemy {
     freeze() { /* testere donmaz */ }
 }
 
-export const ENEMY_TYPES = { walker: Walker, flyer: Flyer, turret: Turret, jumper: Jumper, bomber: Bomber, saw: Saw };
+export const ENEMY_TYPES = { walker: Walker, flyer: Flyer, turret: Turret, jumper: Jumper, guard: GateGuard, bomber: Bomber, saw: Saw };

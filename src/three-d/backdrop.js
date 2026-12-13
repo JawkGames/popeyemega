@@ -1,5 +1,5 @@
 import { GAME_WIDTH, GAME_HEIGHT } from '../config/game.js';
-import { block, drum, lit, model } from './workshop.js';
+import { block, drum, joint, lit, model } from './workshop.js';
 
 // Bir sıra yarım tuğla kayar. Desen hem örgünün hem de her üç sıradaki
 // metal kuşağın tam katı olmalı ki kamera iki yönde de iz bırakmadan aksın.
@@ -91,13 +91,18 @@ export function brickWall(element, theme) {
 }
 
 // Sütunlar gerçek sahnede duvarla parkurun arasında, kendi derinliklerinde kayar.
-// model() bütün sütunları malzeme başına tek bir çizim çağrısında birleştirir.
+// Görüş alanı dışındaki sütunları elemek için kısa gruplar halinde birleştir.
 export function piers(cols, rows, stage, theme) {
     const ice = stage === 'buz';
-    const frame = model('piers', root => {
+    const frame = model('piers', parent => {
+        let root, end = -Infinity;
         let seed = ice ? 46 : theme.solid % 233280;
         const random = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
         for (let x = -3; x < cols + 6; x += 4.3 + random() * 3.7) {
+            if (x > end) {
+                root = joint(parent, 'pierGroup');
+                end = x + 42;
+            }
             const z = 7 + random() * 3.8;
             const top = -Math.floor(random() * (rows - 1)) + 1.7;
             const w = 1.2 + random() * 1.1;

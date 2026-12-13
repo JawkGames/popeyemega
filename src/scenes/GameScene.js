@@ -79,6 +79,7 @@ export class GameScene extends Phaser.Scene {
         for (const c of o.platforms) { const p = new MovingPlatform(this, c); this.platforms.add(p); p.setup(); }
         for (const b of o.beams) this.hazards.push(new ElectricBeam(this, b));
         for (const c of o.pillars) this.hazards.push(new FirePillar(this, c));
+        for (const c of o.checkpoints) this.add.image(c.x * TILE + 16, c.y * TILE + 16, 'checkpoint');
         for (const c of o.enemies) this.spawnEnemy(c);
         for (const c of o.pickups) {
             const key = `${this.stageId}:${c.x},${c.y}`;
@@ -464,12 +465,21 @@ export class GameScene extends Phaser.Scene {
         p.update(time, delta);
         this.weapons.update();
         if (this.boss && !this.boss.dead) this.boss.update(time, delta);
-        for (const h of this.hazards) h.update(time);
+        const view = this.cameras.main.worldView;
+        for (const h of this.hazards) {
+            const x = (h.cell || h.cells[0]).x * TILE;
+            h.gfx.visible = x >= view.left - TILE && x <= view.right + TILE;
+            if (h.gfx.visible) h.update(time);
+        }
 
         // kontrol noktası
         const cps = this.lv.objects.checkpoints;
         for (let i = this.checkpointIndex + 1; i < cps.length; i++) {
-            if (p.x > cps[i].x * TILE) { this.checkpointIndex = i; this.fx.pop(cps[i].x * TILE + 16, cps[i].y * TILE + 16, 0x40ff90); }
+            const cp = cps[i];
+            if (p.x <= cp.x * TILE || p.dead) break;
+            this.checkpointIndex = i;
+            this.hud.showSection();
+            this.fx.pop(cp.x * TILE + 16, cp.y * TILE + 16, 0x40ff90);
         }
 
         // kapıdan geçiş bitti mi

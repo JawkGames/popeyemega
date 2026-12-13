@@ -21,7 +21,7 @@
 //   P  oyuncu başlangıcı          X  boss
 //
 //  DÜŞMANLAR
-//   w  yürüyen     f  uçan      t  taret     j  zıplayan
+//   w  yürüyen     f  uçan      t  taret     j  zıplayan   J  iri kapı muhafızı
 //   b  bombacı     s  testere (yok edilemez, ±3 karo gider)
 //
 //  TOPLANABİLİR
@@ -54,5 +54,5 @@ export const CHAR_TO_TILE = {
 export const SOLID_TILES = [T.SOLID, T.ICE, T.CONV_L, T.CONV_R];
 export const DEADLY_TILES = [T.SPIKE, T.LAVA];
 
-export const ENEMY_CHARS = { w: 'walker', f: 'flyer', t: 'turret', j: 'jumper', b: 'bomber', s: 'saw' };
+export const ENEMY_CHARS = { w: 'walker', f: 'flyer', t: 'turret', j: 'jumper', J: 'guard', b: 'bomber', s: 'saw' };
 export const PICKUP_CHARS = { h: 'hp_s', '+': 'hp_l', e: 'en_s', E: 'en_l', '1': '1up' };

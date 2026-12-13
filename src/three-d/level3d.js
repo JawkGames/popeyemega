@@ -4,6 +4,7 @@ import { surface } from './surfaces.js';
 import {
     MeshBuilder, StandardMaterial, Color3, Matrix, Mesh, TransformNode
 } from '@babylonjs/core';
+import { TILE, SCREEN_COLS, CONVEYOR_SPEED } from '../config/game.js';
 import { T } from '../levels/legend.js';
 import { VIEW3D } from '../config/models3d.js';
 
@@ -32,9 +33,14 @@ export function buildLevel(scene, gs) {
     const tex = {};
     const getTex = (i) => (tex[i] ??= surface(scene, img, i, theme));
 
-    // her karo tipi için tek bir taban mesh + "thin instance" (çok hızlı)
-    const bases = {};
-    const cells = {};
+    // Uzun rotalarda görüş dışında kalan blokları GPU'ya göndermemek için
+    // iki ekranlık parçalara ayır. Tüm parçalar aynı dokuları paylaşır.
+    const chunks = new Map();
+    const add = (type, c, r) => {
+        const key = type + '/' + Math.floor(c / (SCREEN_COLS * 2));
+        if (!chunks.has(key)) chunks.set(key, { type, points: [] });
+        chunks.get(key).points.push(c + .5, -(r + .5), zc);
+    };
     const makeBase = (type) => {
         let m;
         switch (type) {
@@ -95,7 +101,6 @@ export function buildLevel(scene, gs) {
         }
         m.parent = root;
         m.isPickable = false;
-        m.alwaysSelectAsActiveMesh = true;   // birkaç taban mesh var, kırpmaya gerek yok
         return m;
     };
 
@@ -104,21 +109,27 @@ export function buildLevel(scene, gs) {
             const t = lv.tiles[r][c];
             if (t === undefined || t < 0) continue;
             if (VIEW3D.detailTiles && t === T.SOLID && (lv.tiles[r-1]?.[c] ?? -1) < 0) {
-                bases.edge ??= makeBase('edge');
-                (cells.edge ??= []).push(c+.5,-(r+.5),zc);
+                add('edge', c, r);
             }
-            bases[t] ??= makeBase(t);
-            (cells[t] ??= []).push(c + 0.5, -(r + 0.5), zc);
+            add(t, c, r);
         }
     }
-    // tüm örnekleri tek seferde GPU'ya gönder (tek tek eklemek bazı örnekleri kaçırıyordu)
-    for (const [type, pts] of Object.entries(cells)) {
+    const bases = new Map();
+    for (const {type, points: pts} of chunks.values()) {
+        let mesh = bases.get(type);
+        if (mesh) {
+            mesh = mesh.clone(mesh.name, root, true);
+            mesh.makeGeometryUnique();
+        } else {
+            mesh = makeBase(type);
+            bases.set(type, mesh);
+        }
         const n = pts.length / 3, buf = new Float32Array(n * 16);
         for (let i = 0; i < n; i++) {
             Matrix.Translation(pts[i * 3], pts[i * 3 + 1], pts[i * 3 + 2]).copyToArray(buf, i * 16);
         }
-        bases[type].thinInstanceSetBuffer('matrix', buf, 16, true);
-        bases[type].thinInstanceRefreshBoundingInfo(false);
+        mesh.thinInstanceSetBuffer('matrix', buf, 16, true);
+        mesh.thinInstanceRefreshBoundingInfo(false);
     }
 
     const columns = VIEW3D.backdrop ? piers(cols, rows, gs.stageId, theme) : null;
@@ -129,8 +140,9 @@ export function buildLevel(scene, gs) {
     const update = (dt) => {
         t += dt;
         if (tex[T.LAVA]) tex[T.LAVA].uOffset = (t * 0.25) % 1;
-        if (tex[T.CONV_L]) tex[T.CONV_L].uOffset = (t * 0.8) % 1;
-        if (tex[T.CONV_R]) tex[T.CONV_R].uOffset = (-t * 0.8) % 1;
+        const phase = t * CONVEYOR_SPEED / TILE % 1;
+        if (tex[T.CONV_L]) tex[T.CONV_L].uOffset = phase;
+        if (tex[T.CONV_R]) tex[T.CONV_R].uOffset = -phase;
     };
 
     const dispose = () => {

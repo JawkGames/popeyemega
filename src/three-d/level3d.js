@@ -1,11 +1,11 @@
 // 3D platforms share meshes by tile type, including exposed metal edges.
 import { piers } from './backdrop.js';
-import { surface } from './surfaces.js';
+import { surface, iceSurface } from './surfaces.js';
 import {
-    MeshBuilder, StandardMaterial, Color3, Matrix, Mesh, TransformNode
+    MeshBuilder, StandardMaterial, Color3, Matrix, Mesh, TransformNode, Vector4
 } from '@babylonjs/core';
 import { TILE, SCREEN_COLS, CONVEYOR_SPEED } from '../config/game.js';
-import { T } from '../levels/legend.js';
+import { T, SOLID_TILES } from '../levels/legend.js';
 import { VIEW3D } from '../config/models3d.js';
 
 function material(scene, name, tex, opts = {}) {
@@ -88,10 +88,24 @@ export function buildLevel(scene, gs) {
                 m = MeshBuilder.CreateBox('lava', { width: 1, height: 1, depth }, scene);
                 m.material = material(scene, 'm_lava', getTex(type), { glow: true });
                 break;
-            case T.ICE: {
-                m = MeshBuilder.CreateBox('ice', { width: 1, height: 1, depth }, scene);
-                const im = material(scene, 'm_ice', getTex(type));
-                im.specularColor = new Color3(0.9, 0.95, 1); im.specularPower = 48;
+            case T.ICE:
+            case 'iceInner': {
+                // Üstü açık buz: yan yüzler dokunun üst yarısını, üst yüz alt yarısını kullanır.
+                if (!VIEW3D.detailTiles) {
+                    m = MeshBuilder.CreateBox('ice', { width: 1, height: 1, depth }, scene);
+                    m.material = material(scene, 'm_ice', getTex(type));
+                    break;
+                }
+                const inner = type === 'iceInner';
+                const pad = 2 / 256;
+                const side = inner ? new Vector4(0, 0, 1, 1) : new Vector4(0, .5 + pad, 1, 1);
+                const top = inner ? side : new Vector4(0, 0, 1, .5 - pad);
+                m = MeshBuilder.CreateBox(inner ? 'iceInner' : 'ice', {
+                    width: 1, height: 1, depth, wrap: true,
+                    faceUV: [side, side, side, side, top, side]
+                }, scene);
+                const im = material(scene, inner ? 'm_ice_in' : 'm_ice', inner ? iceSurface(scene, true) : iceSurface(scene, false));
+                im.specularColor = new Color3(0.45, 0.5, 0.55); im.specularPower = 32;
                 m.material = im;
                 break;
             }
@@ -114,6 +128,7 @@ export function buildLevel(scene, gs) {
             if (VIEW3D.detailTiles && t === T.SOLID && (lv.tiles[r-1]?.[c] ?? -1) < 0) {
                 add('edge', c, r);
             }
+            if (VIEW3D.detailTiles && t === T.ICE && SOLID_TILES.includes(lv.tiles[r-1]?.[c])) { add('iceInner', c, r); continue; }
             add(t, c, r);
         }
     }

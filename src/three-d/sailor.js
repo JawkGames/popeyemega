@@ -35,14 +35,16 @@ function section(y,k) {
         c[k]-span*(d[k]-b[k])/(3*(d[0]-b[0])),c[k],t);
 }
 const wink = t => .47+.338*sin(PI*t)-.73*t;
-const arch = t => cubic(3.08,4.29,.46,.56,t)+.41*sin(2*PI*t);
+// Squinting brow above the closed eye: full, slanting gently down to the nose.
+const browA = t => -1.02+.86*t;
+const arch = t => 1.96-.6*t+.42*sin(PI*t);
 function cheek(a,y,offset=0) {
     const front=Math.max(0,cos(a)), z=sin(a)*section(y,3);
     const split=bell(z*.77)*bell((y+5.93)*.53)*front;
     const chin=.63*bell((y+5.05)*.48)*front;
     // Lift one cheek into the closed eyelid, recess the other under the brow.
     const cheekbone=bell((a+.94)*3.05)*bell((y+.39)*1.38);
-    const socket=bell((a-.31)*4.9)*bell((y-1.07)*.74);
+    const socket=bell((a-.4)*4.9)*bell((y-1.07)*.74);
     const pinch=bell((a+.54)*3.3)*bell((y-.45)*2.6);
     const relief=offset+.52*cheekbone-.22*socket-.19*pinch;
     return [section(y,1)+cos(a)*(section(y,2)+relief)+chin-.54*split,
@@ -52,11 +54,11 @@ function face(h) {
     const angle=u=>(u-.5)*2*PI;
     const height=v=>sections[0][0]*(1-v)+sections[sections.length-1][0]*v;
     patch(h,'sailor',112,64,(u,v)=>cheek(angle(u),height(v)),(u,v,[x,y,z])=>{
-        const a=angle(u), t=clamp((a+1.16)/1.035);
+        const a=angle(u), t=clamp((a+1.02)/.86);
         const lifted=bell((a+.94)*2.4)*bell((y+.67)*.82);
         const underCap=clamp((y-2.65)*.5);
         const underNose=bell((y+3.08)*1.48)*bell(z*.44)*clamp(x-4);
-        const eye=bell((a-.33)*4.3)*bell((y-1.15)*.77);
+        const eye=bell((a-.42)*4.3)*bell((y-1.15)*.77);
         const brow=bell((arch(t)-y-.16)*2.08)*sin(PI*t);
         const squint=bell((a+.54)*3.1)*bell((y-.5)*1.84);
         const shadow=.55*underCap+.65*underNose+.67*eye+.27*brow+.52*squint;
@@ -64,11 +66,12 @@ function face(h) {
         return mix(base,0x903c28,shadow);
     },skin);
     for(const sign of [-1,1]) ear(h,sign);
-    stroke(h,'nearBrow',t=>cheek(-1.16+1.035*t,arch(t),.12),.27,ink,36);
-    stroke(h,'farBrow',t=>cheek(.095+.71*t,1.86+1.22*sin(PI*t)**.82+.5*t,.115),.245,ink,28);
+    stroke(h,'nearBrow',t=>cheek(browA(t),arch(t),.15),.44,ink,36);
+    stroke(h,'farBrow',t=>cheek(.07+.68*t,1.86+1.22*sin(PI*t)**.82+.5*t,.13),.3,ink,28);
     stroke(h,'wink',t=>cheek(-.85+.61*t,wink(t),.14),.225,ink,26);
-    const e=joint(h,'eye',3.91,1.15,1.59);
-    e.rotation.y=-.3;
+    // Centred under its arched brow.
+    const e=joint(h,'eye',3.8,1.15,2.08);
+    e.rotation.y=-.39;
     oval(e,-.18,.06,0,1.21,2.84,1.99,0xca7858,skin,-.04,16);
     oval(e,.02,0,0,1.09,2.58,1.75,0xfff5e5,'skin',-.07,18);
     oval(e,.48,-.15,-.23,.49,1.51,1.03,0x181319,'skin',-.11,16);

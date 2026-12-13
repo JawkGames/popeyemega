@@ -125,3 +125,127 @@ export function surface(scene, img, type, theme) {
     return tex;
 }
 const steel='#8fa6c3';
+
+// ---------------------------------------------------------------- BUZ
+// Buz blokları tek dokuda iki bölge kullanır: üst satırlar yan yüz, alt satırlar
+// üst yüz. İkisi de karodan karoya kesintisiz tekrar eder ve ortak ön kenarda
+// aynı açık renkte buluşur, böylece üst ile yan yüz tek parça buz gibi görünür.
+// 'inner' sürümü, üstünde başka blok olan buzlar için kenarsız gövdedir.
+const ICE = {
+    top: '#bfe8fa', topLight: '#effbff', topDeep: '#97d3ef',
+    rim: '#f4fdff', lip: '#c9eefc',
+    body: '#4ba7da', bodyLight: '#9fdcf6', bodyDeep: '#2a78b4'
+};
+
+function tiled(ctx, x0, y0, size, draw) {
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x0, y0, size, size); ctx.clip();
+    for (const dx of [-size, 0, size]) for (const dy of [-size, 0, size]) draw(x0 + dx, y0 + dy);
+    ctx.restore();
+}
+
+function iceBody(ctx, x0, y0) {
+    const S = 128;
+    let seed = 911;
+    const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    // Izgaraya yayılmış rastgele noktalar: tekrar eden karoda kümelenme olmasın.
+    const spread = (i, n) => [(i % n + .1 + random() * .8) * S / n, (Math.floor(i / n) + .1 + random() * .8) * S / n];
+    ctx.fillStyle = ICE.body;
+    ctx.fillRect(x0, y0, S, S);
+    // yumuşak derinlik lekeleri
+    const blobs = [];
+    for (let i = 0; i < 16; i++) blobs.push([...spread(i, 4), 14 + random() * 22, (i + (i >> 2)) % 2]);
+    tiled(ctx, x0, y0, S, (ox, oy) => {
+        for (const [x, y, r, light] of blobs) {
+            const g = ctx.createRadialGradient(ox + x, oy + y, 0, ox + x, oy + y, r);
+            g.addColorStop(0, light ? ICE.bodyLight + '55' : ICE.bodyDeep + '66');
+            g.addColorStop(1, (light ? ICE.bodyLight : ICE.bodyDeep) + '00');
+            ctx.fillStyle = g;
+            ctx.beginPath(); ctx.arc(ox + x, oy + y, r, 0, Math.PI * 2); ctx.fill();
+        }
+    });
+    // ince çatlaklar ve parlak yarıklar (hepsi aynı yöne eğik)
+    const cracks = [];
+    for (let i = 0; i < 9; i++) cracks.push([...spread(i, 3), 14 + random() * 22, i % 4 === 1]);
+    tiled(ctx, x0, y0, S, (ox, oy) => {
+        for (const [x, y, len, bright] of cracks) {
+            ctx.strokeStyle = bright ? '#ffffff66' : '#1c5a9255';
+            ctx.lineWidth = bright ? 1.6 : 1.2;
+            ctx.beginPath();
+            ctx.moveTo(ox + x, oy + y);
+            ctx.lineTo(ox + x + len * .55, oy + y - len * .35);
+            ctx.lineTo(ox + x + len, oy + y - len * .48);
+            ctx.stroke();
+        }
+    });
+    // küçük hava kabarcıkları
+    const bubbles = [];
+    for (let i = 0; i < 9; i++) bubbles.push([...spread(i, 3), .8 + random() * 1.4]);
+    tiled(ctx, x0, y0, S, (ox, oy) => {
+        ctx.fillStyle = '#e6f8ff88';
+        for (const [x, y, r] of bubbles) { ctx.beginPath(); ctx.arc(ox + x, oy + y, r, 0, Math.PI * 2); ctx.fill(); }
+    });
+}
+
+function iceTop(ctx, x0, y0) {
+    const S = 128;
+    let seed = 277;
+    const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    ctx.fillStyle = ICE.top;
+    ctx.fillRect(x0, y0, S, S);
+    const blobs = [];
+    for (let i = 0; i < 12; i++) blobs.push([random() * S, random() * S, 18 + random() * 28, i % 2]);
+    tiled(ctx, x0, y0, S, (ox, oy) => {
+        for (const [x, y, r, light] of blobs) {
+            const c = light ? ICE.topLight : ICE.topDeep;
+            const g = ctx.createRadialGradient(ox + x, oy + y, 0, ox + x, oy + y, r);
+            g.addColorStop(0, c + '70'); g.addColorStop(1, c + '00');
+            ctx.fillStyle = g;
+            ctx.beginPath(); ctx.arc(ox + x, oy + y, r, 0, Math.PI * 2); ctx.fill();
+        }
+    });
+    const scratches = [];
+    for (let i = 0; i < 7; i++) scratches.push([random() * S, random() * S, 12 + random() * 22]);
+    tiled(ctx, x0, y0, S, (ox, oy) => {
+        ctx.strokeStyle = '#ffffff80'; ctx.lineWidth = 1.2;
+        for (const [x, y, len] of scratches) {
+            ctx.beginPath(); ctx.moveTo(ox + x, oy + y); ctx.lineTo(ox + x + len, oy + y - len * .3); ctx.stroke();
+        }
+    });
+    // ön kenar: yan yüzün üst parıltısıyla aynı renk
+    const g = ctx.createLinearGradient(0, y0 + S - 12, 0, y0 + S);
+    g.addColorStop(0, ICE.rim + '00'); g.addColorStop(1, ICE.rim);
+    ctx.fillStyle = g;
+    ctx.fillRect(x0, y0 + S - 12, S, 12);
+}
+
+export function iceSurface(scene, inner) {
+    if (inner) {
+        const tex = new DynamicTexture('deck-ice-inner', 128, scene, true, Texture.TRILINEAR_SAMPLINGMODE);
+        iceBody(tex.getContext(), 0, 0);
+        tex.update();
+        return tex;
+    }
+    const tex = new DynamicTexture('deck-ice', { width: 128, height: 256 }, scene, true, Texture.TRILINEAR_SAMPLINGMODE);
+    const ctx = tex.getContext();
+    // yan yüz (satır 0-127; satır 0 blokun üst kenarı)
+    iceBody(ctx, 0, 0);
+    const lip = ctx.createLinearGradient(0, 0, 0, 30);
+    lip.addColorStop(0, ICE.rim);
+    lip.addColorStop(.12, ICE.lip);
+    lip.addColorStop(.45, ICE.bodyLight + 'cc');
+    lip.addColorStop(1, ICE.bodyLight + '00');
+    ctx.fillStyle = lip;
+    ctx.fillRect(0, 0, 128, 30);
+    // eriyen buz damlaları: karo kenarında kesilmeyen yumuşak dalga
+    ctx.fillStyle = ICE.lip + 'bb';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    for (let x = 0; x <= 128; x += 2) ctx.lineTo(x, 9 + 3 * Math.sin(x / 128 * Math.PI * 4) + 2 * Math.sin(x / 128 * Math.PI * 10));
+    ctx.lineTo(128, 0);
+    ctx.fill();
+    // üst yüz (satır 128-255; satır 255 ön kenar)
+    iceTop(ctx, 0, 128);
+    tex.update();
+    return tex;
+}

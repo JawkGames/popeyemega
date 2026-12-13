@@ -95,9 +95,12 @@ export function buildLevel(scene, gs) {
                 m.material = im;
                 break;
             }
-            default:
-                m = MeshBuilder.CreateBox('solid' + type, { width: 1, height: 1, depth }, scene);
+            default: {
+                // Bantta üst yüzün U eksenini ön yüzle aynı yönde (+X) tut.
+                const belt = type === T.CONV_L || type === T.CONV_R;
+                m = MeshBuilder.CreateBox('solid' + type, { width: 1, height: 1, depth, wrap: belt }, scene);
                 m.material = material(scene, 'm_' + type, getTex(type));
+            }
         }
         m.parent = root;
         m.isPickable = false;

@@ -1,0 +1,182 @@
+# Kabasakal Avcısı 3D: Tasarım notları ve yol haritası
+
+> **Bu dosyayı ilk sen oku.** İnsan ya da yapay zekâ (Claude vb.) fark etmez: bu oyunda bir şey
+> değiştirmeden önce buradaki kuralları ve listeyi oku. Bir maddeyi bitirince durumunu
+> **Yapıldı** yap ve altına "nasıl / nerede" diye bir satır yaz. Bitmeyenler **Yapılacak** kalır,
+> senden sonra gelen oradan devam eder. Yeni fikirleri listenin sonuna ekle.
+>
+> Fikirlerin sahibi: Cemre (oyunun sahibi). Referanslar NES Mega Man oyunlarından ekran görüntüleri;
+> **mekaniği örnek alıyoruz, görseli asla kopyalamıyoruz**: her şey kendi Temel Reis / Kabasakal
+> dünyamızda, kendi 3D modellerimizle yapılır.
+
+Kod düzeni, derleme ve gönderme adımları için `CLAUDE.md` dosyasına bak.
+
+---
+
+## 1. Yerleşik tasarım kuralları (bunlar karar verildi, bozma)
+
+1. **Zayıflık zinciri** (boss hasarı 7, `src/config/weapons.js` > `BOSS_DAMAGE`):
+   `KESİCİ > ELEKTRİK > BUZ > ATEŞ > BOMBA > TAŞ > KESİCİ`.
+   Her boss kendi silahına bağışık (0 hasar).
+2. **Bölüm üstünlükleri:** bir bossu iyi yenen silah, o bossun bölümünün yolunda da işe yarar
+   (`src/systems/WeaponPerks.js`, README > Bölüm üstünlükleri):
+   - KESİCİ, elektrik ışınlarının kablosunu keser (Elektrik bölümü).
+   - ŞİMŞEK, buz kütlelerini (`I`) kırar (Buz bölümü).
+   - BUZ, lavı ve ateş sütunlarını dondurur, üstüne basılır (Ateş bölümü).
+   - ATEŞ, barut sandıklarını (`B`) zincirleme patlatır, bombacıları tek vuruşta yakar (Bomba bölümü).
+   - BOMBA, taşları ve çatlak duvarları patlatır (Taş bölümü).
+   - TAŞ, testereleri kırar; yoldaki taşları (`R`) sadece TAŞ KALDIR alır (Kesici bölümü).
+   Yeni engel eklerken bu zinciri koru: engeli o bölümün zayıflık silahı çözsün.
+3. **Her bölümün kendi düşman çeşidi:** aynı düşman türü her bölümde **aynı mantıkla** çalışır ama
+   **görseli ve attığı şey o bölüme özgü** olur (Kesici'de bıçak, Taş'ta kazma, Buz'da buz parçası,
+   Ateş'te ateş topu, Elektrik'te kıvılcım, Bomba'da bomba). Renk vurgusu bölüm temasından gelir.
+   Kod tarafında bu `src/entities/Enemy.js` > `stageVariant()` ile yapılır (aşağıya bak).
+4. **Kamera:** sabit açıyla bakar, Temel Reis'i yukarı aşağı ve sağa sola takip eder
+   (`src/three-d/View3D.js`, `src/config/models3d.js` > `VIEW3D`). Arka plan kamera ile kaymaz.
+5. **Buzda kayma:** yön tuşu bırakılınca Temel Reis kaymaya devam eder ama **ayakları durur**;
+   yürüme animasyonu sadece bir yöne basılıyken oynar (`src/entities/Player.js` > `moveInput`).
+6. **Kubbeli taret:** saydamlaşmaz; kapağını kapatıp yerin altına saklanır, kapak açılınca çıkar,
+   namlusunu oyuncuya çevirip üçlü atar. Sadece tamamen dışarıdayken vurulur
+   (`Enemy.js` > `Turret`, `machines.js` > `bot(...,'turret')`).
+7. **Kaş:** Temel Reis'in sağ kaşı hafif italik S (`src/three-d/sailor.js`). Yüzü bozma.
+8. **Efektler saydam:** ateş, ışın, lav efektleri parçacıkla ve saydam (`src/three-d/hazards3d.js`).
+9. **Bölüm uzunluğu ve düşman yoğunluğu:** klasik 1987 oyununun yürüme süresine göre; ana bölümler
+   11–17 ekran ve iki kontrol noktası, Doktor 18 ekran ve üç kontrol noktası, ekran başına ~2 düşman.
+   Düşmanlar doğma noktası ekrana girince doğar, ekrandan çıkıp tekrar girince yeniden doğar
+   (`GameScene.updateSpawns`, `Enemy.js` > `NO_RESPAWN`). Düşman ayarları `Enemy.js` > `B` tablosunda.
+10. Dil: oyun metinleri, kod yorumları ve bu dosyalar **Türkçe**.
+
+---
+
+## 2. Fikir listesi
+
+Durumlar: **Yapıldı** / **Yapılacak** / **Kısmen** (kısmen yapılmışsa neyin kaldığı yazılır).
+Harf: bölüm haritasında (`src/levels/*.js`) düşmanı yerleştiren karakter (`src/levels/legend.js`).
+
+### 1. Uçan platform: üstüne binilir, etrafa mermi atar
+- **Durum:** Yapılacak
+- **Fikir:** Havada süzülen bir platform-robot. Oyuncu üstüne binip boşluğu geçer; robot ara ara
+  etrafına (çapraz 4 yön veya 8 yön) mermi saçar. Referans: kırmızı-beyaz gözlü uçan platformlar,
+  üstünde Mega Man duruyor.
+- **Plan:** `MovingPlatform` gibi binilebilir (üstten katı) ama düşman grubunda olmayan bir nesne;
+  belli aralıkla `enemyShots`'a mermi ekler. Vurulunca bir süre durur (yok olmaz, yol olduğu için).
+
+### 2. Uçak gibi uçan, değişik mermili düşman
+- **Durum:** Yapılacak
+- **Fikir:** Ekranın bir yanından girip düz uçarak geçen küçük uçak. Önüne mermi atar ya da
+  altına bomba bırakır. Bölüme göre mermisi değişir.
+
+### 3. Oyuncu o zemine basınca hızlanan düşman
+- **Durum:** Kısmen
+- **Yapılan:** Testere (`s`) oyuncu aynı hizaya gelince hızlanıyor (`Enemy.js` > `Saw`, `B.saw`).
+- **Kalan:** Silahla öldürülebilen, yerde sürünen ayrı bir düşman.
+- **Fikir:** Yerde yavaş sürünen düşman. Oyuncu aynı zemine (aynı satıra, yakına) inince hızlanıp
+  üstüne koşar.
+
+### 4. Alevli yerden fırlayan ateş düşmanı
+- **Durum:** Yapılacak
+- **Fikir:** Lavdan / ateş çukurundan belli aralıkla yukarı fırlayıp geri düşen ateş topu yaratık.
+  Silahla ölmez; BUZ ile donup düşer (zayıflık zinciri: buz > ateş). Ateş bölümünde lav çukurlarında.
+
+### 5. Yerden çıkan düşman (ve tavandan çıkan hali)
+- **Durum:** Yapılacak
+- **Fikir:** Oyuncu yaklaşınca zeminden (ya da tavandan, baş aşağı) çıkar, ateş eder, geri girer.
+
+### 6. Kapağını açıp dört yöne mermi atan düşman
+- **Durum:** Yapılacak
+- **Fikir:** Kapalıyken zırhlı (vurulmaz). Kapağını açınca 4 yöne (+ çaprazlar) mermi saçar,
+  açıkken vurulur. Referans: yerde duran mavi kapaklı robot, etrafta 8 mermi.
+
+### 7. Can veren eşya: Popeye'nin surat resmi
+- **Durum:** Yapılacak
+- **Fikir:** Ekstra can (`1`, `pickup_1up`) Temel Reis'in yüzü olan bir madalyon olsun.
+
+### 8. Kalkanlı adam
+- **Durum:** Yapılacak
+- **Fikir:** Kalkanını önünde tutarken önden vurulmaz (mermi seker). Saldırırken kalkanı kaldırır,
+  o an vurulur. Referans: yeşil kalkanlı asker (Sniper Joe tarzı).
+
+### 9. Şapkalı, açılıp kapanan düşman (kayalı bölüme uygun)
+- **Durum:** Kısmen
+- **Yapılan:** Yürüyen (`w`) kepine saklanır, yaklaşınca açılıp 3'lü ateş eder, birkaç adım yürür
+  (`Enemy.js` > `Walker`, `B.walker`).
+- **Kalan:** Taş bölümüne özgü kaya baretli görünüm.
+- **Fikir:** Baretinin altına saklanır (vurulmaz). Oyuncu yaklaşınca baretini kaldırır, üçlü atar,
+  biraz yürür, tekrar saklanır. Taş bölümünde kaya rengi baret.
+
+### 10. Yolun eksik olduğu yerde oyuncuyu aşağı atan platformlar
+- **Durum:** Yapılacak
+- **Fikir:** Boşluk üstündeki platform; üstüne basınca kısa süre sonra aşağı düşer ya da
+  devrilip oyuncuyu aşağı atar. Hızlı geçmek gerekir. Sonra yerine geri gelir.
+
+### 11. Dönen pervaneli uçan düşman
+- **Durum:** Kısmen
+- **Yapılan:** Uçan (`f`) süzülür, oyuncunun üstüne gelince dalar, sonra yükselir (`Enemy.js` > `Flyer`).
+- **Kalan:** Tepesinde dönen pervaneli ayrı model.
+- **Fikir:** Tepesinde pervane, havada süzülür, oyuncunun hizasına gelince üstüne dalar.
+  Referans: kayalı arka planda yeşil pervaneli kafalar.
+
+### 12. Kalkanlı, kazma atan adam
+- **Durum:** Yapılacak
+- **Fikir:** 8. maddenin Taş bölümü çeşidi: kalkanını tutar, kaldırınca kavisli kazma fırlatır.
+  (Kural 3: aynı mantık, bölüme özgü görsel ve mermi.)
+
+### 13. Kesici bölümü için bıçak atan otomat
+- **Durum:** Yapılacak
+- **Fikir:** 8. maddenin Kesici bölümü çeşidi: bıçak fırlatan otomat.
+
+### 14. Göz açıkken yürüyen, kapalıyken duran ve vurulmayan düşman
+- **Durum:** Yapılacak
+- **Fikir:** Gözünü açınca sağa sola yürür ve vurulur; gözünü kapatınca durur, zırhlıdır.
+
+### 15. Havada uçarak geçen, saldırırken kapağını açan düşman
+- **Durum:** Yapılacak
+- **Fikir:** Havada yatay geçer. Kapağı kapalıyken vurulmaz; saldırmak için kapağını açar ve
+  o an vurulur.
+
+### 16. Yukarı aşağı uçan, açılıp vurup saklanan düşman
+- **Durum:** Yapılacak
+- **Fikir:** Dikey gidip gelir; açılıp ateş eder, kapanıp saklanır. Sadece açıkken vurulur.
+  Referans: yeşil kapaklı uçan robot, dikey koridorda.
+
+### 17. Yanıp sönen bloklar
+- **Durum:** Yapılacak
+- **Fikir:** Bloklar sırayla belirip kaybolur; oyuncu zamanlayarak birinden ötekine atlar.
+  Referans: boşluk üstünde sırayla beliren bloklar.
+
+### 18. Özel güç gerektiren yerler
+- **Durum:** Kısmen
+- **Fikir:** Bir bölümde bir engel ya da gizli ödül sadece belli bir bossun gücüyle açılır
+  (Taş adam gücüyle kaldırılan blok gibi).
+- **Yapılan:** Kural 2'deki bölüm üstünlükleri: `R` taşlarını sadece TAŞ KALDIR alır, `B` blokları
+  BOMBA/ATEŞ ile, `I` buz kütleleri ŞİMŞEK ile kırılır, lav BUZ ile donar, ışınlar KESİCİ ile
+  kesilir (`WeaponPerks.js`, `GameScene.shotHitsBlock`). Arkalarında ödüller var.
+- **Kalan:** Daha fazla "bu güç olmadan geçilmez ama başka yoldan devam edilir" gizli yan yol.
+
+### 19. Yol yapan güç
+- **Durum:** Yapılacak
+- **Fikir:** Enerji harcayarak oyuncunun önüne basılabilir geçici platform yaratan bir güç
+  (Mega Man'deki mıknatıs ışını gibi). Başka türlü ulaşılamayan yerlere çıkmak için.
+
+### 20. Doktor bölümü: uzun ve her gücü isteyen
+- **Durum:** Yapılacak
+- **Fikir:** Son bölüm diğerlerinden uzun olsun; her bossun gücüne özel bir engel/bölüm içersin,
+  geçmek için hepsini kullanmak gereksin.
+
+---
+
+## 3. Uygulama notları (sonraki geliştirici için)
+
+- **Yeni düşman eklemek:** `src/entities/Enemy.js` içinde `Enemy`'den türet, `think(time)` yaz,
+  `ENEMY_TYPES`'a ekle; `src/levels/legend.js` > `ENEMY_CHARS`'a bir harf ver ve başlık yorumuna yaz;
+  `src/config/assets.js`'e görsel anahtarı ekle (`url: null` olabilir, 3D model çizilir);
+  `src/three-d/machines.js` > `machines`'e 3D modelini ekle; sonra
+  `node tools/export-models.mjs --png <anahtar>` ile GLB ve önizlemeyi üret, README tablosuna ekle.
+- **Hareketli parçalar:** model içinde adı `drv_<özellik>_<kanal>_<miktar>` olan bir `joint`,
+  oyundaki nesnenin o özelliğine (0..1) göre otomatik hareket eder (`View3D.animate`).
+  Kanallar: `rz` (z ekseninde döner, radyan), `ry`, `px`, `py` (konum kayar), `sy` (dikey ölçek).
+  Örnek: `joint(n,'drv_open_rz_1.6',...)` → `enemy.open` 0 iken kapalı, 1 iken 1.6 radyan açık.
+- **Bölüme özgü görünüm:** `Enemy.stageVariant()` bölüm id'sine göre mermi anahtarını ve
+  `stageTint` rengini verir; modeldeki `paint` adlı joint altındaki parçalar bu renge boyanır.
+- **Görsel kontrol:** bulut ortamında WebGL yok; oyunu tarayıcıda göremiyorsan modelleri
+  `tools/export-models.mjs --png` önizlemesiyle kontrol et.

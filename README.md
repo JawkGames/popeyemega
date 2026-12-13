@@ -1,5 +1,8 @@
 # Kabasakal Avcısı 3D
 
+> Geliştirmeye başlamadan önce **[ROADMAP.md](ROADMAP.md)** (tasarım kuralları ve yapılacaklar) ve
+> **[CLAUDE.md](CLAUDE.md)** (komutlar, kod haritası) dosyalarını oku.
+
 Temel Reis'in mavi denizci zırhıyla başla. Açılıştaki oklarla altı özel zırhı da inceleyebilirsin.
 Önizleme kayıt dosyasını değiştirmez. Bir Kabasakal'ı yendiğinde silahı ve ona bağlı zırh açılır.
 Q ve E, duraklatma menüsü veya dokunmatik oklarla zırh değiştirebilirsin.
@@ -80,6 +83,7 @@ aç, değiştir, `public/models/` klasörüne kaydet ve yukarıdaki gibi bağla.
 
 Modelleri yeniden dışa aktarmak için: `npm run dev` çalıştır, tarayıcıda `/export3d.html` sayfasını aç.
 Her model için GLB ve PNG indirme düğmesi var (koddaki modeli değiştirdiysen buradan yeni GLB alırsın).
+Tarayıcısız: `node tools/export-models.mjs --png enemy_turret` (GLB ve önizleme PNG'si yazar).
 
 ## Hazır 3D modeller (`models-export/`)
 

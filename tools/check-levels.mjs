@@ -9,6 +9,7 @@ import { TILE, PHYS, PLAYER, SCREEN_COLS, SCREEN_ROWS } from '../src/config/game
 
 const KNOWN = new Set('.#=<>-H^~BRIMVNZFCDPXwfjJtbshe+E1kyugoYKapcSGLrl'.split(''));
 let failed = false;
+var lastFar = 0;
 
 for (const [id, def] of Object.entries(LEVELS)) {
     const errs = [];
@@ -28,6 +29,9 @@ for (const [id, def] of Object.entries(LEVELS)) {
     if (!errs.length) {
         if (def.sections && def.sections.length !== o.checkpoints.length + 1) errs.push('Etap sayısı kontrol noktalarıyla uyuşmuyor');
         if (!reachable(lv, o.player)) errs.push('Başlangıçtan boss kapısına yol bulunamadı (yaklaşık test)');
+        // v1.3.5: hareketli güverte (M, N) ve yanıp sönen blok (Y) olmadan, en çok 3 karo
+        // ileri sıçramayla da geçilebilmeli (uzun boşluğa sabit basamak konur).
+        else if (!reachable(lv, o.player, true)) errs.push('Sabit basamak olmadan geçilemeyen uzun boşluk var' + (process.env.DEBUG_GAPS ? ` (en uzak x=${lastFar}, ekran ${Math.floor(lastFar / 20)})` : ''));
         for (const cp of o.checkpoints) {
             if (!'#=<>'.includes(lv.grid[cp.y + 1]?.[cp.x]) || !reachable(lv, cp)) {
                 errs.push(`Güvensiz veya çıkışsız kontrol noktası (${cp.x}, ${cp.y})`);
@@ -45,7 +49,8 @@ for (const [id, def] of Object.entries(LEVELS)) {
 }
 process.exit(failed ? 1 : 0);
 
-function reachable(lv, origin) {
+
+function reachable(lv, origin, strict = false) {
     const g = lv.grid;
     const W = lv.cols, Hh = lv.rows;
     const at = (x, y) => (x < 0 || x >= W ? '#' : y < 0 ? '#' : y >= Hh ? 'pit' : g[y][x]);
@@ -58,7 +63,7 @@ function reachable(lv, origin) {
     // duraklar arasında taşır. Düşen platform (K) ve yanıp sönen blok (Y)
     // kısa süre basılabilir: zıplama için zemin sayılır.
     const ferries = new Map();
-    for (const p of lv.objects.platforms.filter(p => p.axis === 'x')) {
+    for (const p of lv.objects.platforms.filter(p => p.axis === 'x' && !strict)) {
         const y = p.y - 1;
         const ends = [p.x - 3, p.x - 2, p.x + 3, p.x + 4];
         const clear = Array.from({ length: 8 }, (_, i) => p.x - 3 + i)
@@ -74,7 +79,7 @@ function reachable(lv, origin) {
     }
     const brief = new Set();
     for (const d of lv.objects.drops) for (const x of [d.x, d.x + 1]) brief.add(x + ',' + d.y);
-    for (const b of lv.objects.blinks) brief.add(b.x + ',' + b.y);
+    if (!strict) for (const b of lv.objects.blinks) brief.add(b.x + ',' + b.y);
     const support = (x, y) => ground(at(x, y)) || ferries.has(x + ',' + (y - 1)) || brief.has(x + ',' + y);
     const standable = (x, y) => {
         if (!free(at(x, y))) return false;
@@ -139,6 +144,7 @@ function reachable(lv, origin) {
         const xs = [...seen].map(k => k.split(',').map(Number)).filter(([x]) => x >= +process.env.DEBUG_SEEN);
         console.log(xs.sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(p => p.join(',')).join(' '));
     }
+    lastFar = Math.max(...[...seen].map((k) => +k.split(',')[0]));
     if (process.env.DEBUG_LEVELS) console.log('   en uzak:', Math.max(...[...seen].map((k) => +k.split(',')[0])));
     return false;
 }

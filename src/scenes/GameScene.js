@@ -13,6 +13,7 @@ import { T, SOLID_TILES } from '../levels/legend.js';
 import { parseLevel } from '../systems/LevelBuilder.js';
 import { getTilesetKey } from '../systems/Textures.js';
 import { Controls } from '../systems/Controls.js';
+import { FarCam } from '../systems/FarCam.js';
 import { GameState } from '../systems/GameState.js';
 import { Sfx } from '../systems/Sfx.js';
 import { Fx } from '../systems/Fx.js';
@@ -132,6 +133,7 @@ export class GameScene extends Phaser.Scene {
         cam.startFollow(this.player, true, 0.18, 0.18);
         cam.setDeadzone(60, 90);
         this.hud = new Hud(this);
+        this.farCam = new FarCam(this);   // v1.3.5: PC testi için uzak kamera (M)
         this.hints = new Hints(this);
         this.hintScanAt = 0;
         this.hintTarget = null;
@@ -689,6 +691,7 @@ export class GameScene extends Phaser.Scene {
     //  ANA DÖNGÜ
     // =================================================================
     update(time, delta) {
+        if (this.farCam.update(delta)) return;
         const p = this.player;
         const c = Controls;
 

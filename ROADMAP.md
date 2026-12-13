@@ -324,4 +324,18 @@ Harf: bölüm haritasında (`src/levels/*.js`) düşmanı yerleştiren karakter 
   6 MERMİ ya da 2 özel silah vuruşu öldürür. Kural `Enemy.hurt` > `cfg.specialHits` (özel silah hasarı en az
   `can / specialHits`; MERMİ ve şarjlı vuruş kendi hasarıyla vurur).
 
+### 30. Donma, imkânsız atlamalar, tavan dikenleri, uzak kamera (Cemre, 13 Aralık)
+- **Durum:** Yapıldı (v1.3.5)
+- **Donma (pervaneli uçan yakınında):** büyük olasılıkla 3D takılma. Bölüm açılırken bütün düşman ve mermi
+  modelleri bir kez kurulup gölgelendiricileri derlenir (`View3D.prewarm`); kadraj dışına çıkan model hemen
+  silinmez, 3 sn gizli bekler (geri gelince yeniden kurulmaz).
+- **Tavan dikenleri:** üstü dolu, altı boş `^` 3D'de ters (ucu aşağı) çizilir (`level3d.js` `spikeDown`).
+- **Uzun atlamalar:** `check-levels` artık iki kez dener: hareketli taşıyıcılar (M, N) ve yanıp sönen
+  bloklar (Y) olmadan da bölüm sonuna gidilebilmeli; yoksa "Sabit basamak olmadan geçilemeyen uzun boşluk"
+  hatası verir. Bütün bölümlerdeki böyle boşluklara diken/lav arasında sabit sütun ya da tek yönlü taş kondu.
+- **Buz r06:** aynı boşluktaki çift basamak (yanıp sönen bloklar) kaldırıldı, platformlar kaldı.
+- **Uzak kamera (sadece PC/tarayıcı, `systems/FarCam.js`):** M uzaklaşır ve oyunu durdurur; ok/WASD
+  kaydırır, fare tekeri yakınlaştırır, sol tık oraya ışınlar ve normale döner. Android uygulamasında
+  (Capacitor) kurulmaz.
+
 ---

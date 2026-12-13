@@ -115,6 +115,7 @@ Her modelin önizleme resmi `models-export/onizleme/` içinde, hepsi bir arada `
 | Çift zıplama / jetpack | Havada zıpla / basılı tut | ZIPLA |
 | Güç kapısına gir | Kapının önünde yukarı | Yukarı |
 | Hile: bütün yetenek ve formlar | P-O-P-O yaz (her ekranda) | yok |
+| Uzak kamera + ışınlanma (test) | M: uzaklaş, ok/WASD kaydır, teker yakınlaş, tıkla: ışınlan | yok (uygulamada kapalı) |
 
 Yetenekler her bölümdeki güç kapısından açılır (o bölümün bossunun formuyla girilir), sonra her formda çalışır.
 

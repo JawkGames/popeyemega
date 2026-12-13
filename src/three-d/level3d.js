@@ -106,6 +106,11 @@ export function buildLevel(scene, gs) {
                 m.convertToFlatShadedMesh();
                 break;
             }
+            case 'spikeDown':
+                // v1.3.5: tavandaki diken (üstü dolu, altı boş) ters çizilir: uçlar AŞAĞI bakar.
+                m = makeBase(T.SPIKE);
+                m.bakeTransformIntoVertices(Matrix.RotationZ(Math.PI));
+                break;
             case T.LAVA:
                 m = MeshBuilder.CreateBox('lava', { width: 1, height: 1, depth }, scene);
                 m.material = material(scene, 'm_lava', getTex(type), { glow: true });
@@ -135,6 +140,10 @@ export function buildLevel(scene, gs) {
                 const inner = covered(c);
                 while (lv.tiles[r][c+1] === T.ICE && covered(c+1) === inner) c++;
                 iceRun(start,r,c-start+1,inner);
+                continue;
+            }
+            if (t === T.SPIKE && SOLID_TILES.includes(lv.tiles[r-1]?.[c]) && !SOLID_TILES.includes(lv.tiles[r+1]?.[c])) {
+                add('spikeDown', c, r);
                 continue;
             }
             add(t, c, r);

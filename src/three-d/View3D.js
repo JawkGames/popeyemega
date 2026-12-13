@@ -57,6 +57,7 @@ import { MODELS3D, VIEW3D } from '../config/models3d.js';
 import { GAME_HEIGHT } from '../config/game.js';
 import { BUILDERS, TEXTURED_BOXES, GLOW_CARDS, setModelScene } from './models.js';
 import { buildLevel } from './level3d.js';
+import { STAGE_LOOK } from '../entities/Enemy.js';
 
 const U = 1 / 32;          // piksel -> Babylon birimi (1 karo = 1)
 const PLANE_Z = 0.5;       // karakterlerin durduğu derinlik (blokların ortası)
@@ -335,6 +336,25 @@ export class View3D {
         this.scene.fogColor = VIEW3D.backdrop ? Color3.FromHexString(horizon(gs.stageId)) : bg;
         this.scene.fogStart = this.dist + 2;
         this.scene.fogEnd = this.dist + 16;
+        this.fogZoom = 1;
+        this.prewarm(gs);
+    }
+
+    /**
+     * v1.3.5: bölüm açılırken düşman ve mermi modellerini bir kez kurar, bölüm rengine boyar ve
+     * malzemelerini derletir. Böylece bir düşman (ör. pervaneli uçan) ekrana İLK girdiğinde
+     * model kurma + gölgelendirici derleme oyunu bir an dondurmaz.
+     */
+    prewarm(gs) {
+        const tint = (STAGE_LOOK[gs.stageId] ?? STAGE_LOOK.doktor).tint;
+        const keys = Object.keys(BUILDERS).filter((k) => k.startsWith('enemy_') || ['bomb', 'bullet', 'enemy_bullet', 'rock', 'rock_frag', 'ice_shard', 'fireball', 'pickaxe', 'cutter', 'saw'].includes(k));
+        for (const key of keys) {
+            let e;
+            try { e = this.instantiate(key); } catch { continue; }
+            if (e.parts.stage.length) this.paintStage(e.parts, e, tint);
+            for (const m of e.parts.meshes) m.material?.forceCompilation?.(m);
+            e.node.dispose();
+        }
     }
 
     syncCamera(gs, dt) {
@@ -348,6 +368,12 @@ export class View3D {
         // Asimetrik projeksiyon, fizik düzlemindeki noktaları aynı piksellere taşır;
         // böylece platformların üstü hep aynı miktarda görünür.
         const distance = this.dist / (c.zoom || 1);
+        if (this.scene.fogMode === Scene.FOGMODE_LINEAR && c.zoom !== this.fogZoom) {
+            // v1.3.5: uzak kamerada (M) sis de uzaklaşır, sahne görünür kalır.
+            this.fogZoom = c.zoom;
+            this.scene.fogStart = distance + 2;
+            this.scene.fogEnd = distance + 16;
+        }
         const lift = VIEW3D.cameraLift;
         this.cam.position.set(x * U, -y * U + lift, PLANE_Z - distance);
         const projection = this.cam.getProjectionMatrix();
@@ -403,8 +429,13 @@ export class View3D {
             }
             this.updateObject(o, e, dt, t);
         }
+        // v1.3.5: ekran kenarında girip çıkan nesnenin modeli her seferinde silinip yeniden
+        // kurulmasın (takılma yapıyordu): görünmez yap, 3 sn görünmezse ya da nesne yok olduysa sil.
         for (const [o, e] of this.objects) {
-            if (!seen.has(o)) { e.node.dispose(); this.objects.delete(o); }
+            if (seen.has(o)) { e.away = 0; continue; }
+            e.away = (e.away || 0) + dt;
+            if (!o.active || !o.scene || e.away > 3) { e.node.dispose(); this.objects.delete(o); }
+            else e.node.setEnabled(false);
         }
     }
 

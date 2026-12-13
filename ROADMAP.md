@@ -259,7 +259,12 @@ Harf: bölüm haritasında (`src/levels/*.js`) düşmanı yerleştiren karakter 
   dehlizine iniş ve gerçek çukurlar (solda ödül), ışının içinden geçen yürüyen güverte, iki asansör arası dar raf,
   yanıp sönen bloklar ve merdivenle geri çıkış, merdiven başında ışın, düşen platformlarla iniş, ileri iten bantta
   ışın cepleri).
-- **Buz:** Yapılacak (14 ekran).
+- **Buz:** Yapıldı. 14 → 28 ekran. `r06`'dan sonra **Kırağı kanyonu** (`c01`-`c07`: diken üstünde kaygan basamaklar,
+  diken aralıklı donmuş göl, sarkıt tavanlı koridor (yüksek zıplayan dikene değer, alçak zıpla ya da vur),
+  düşen buz kalıpları, yürüyen güverteden kaygan adaya ve uzun atlayış, bloklarla yukarı merdivenle aşağı,
+  buzda hız alıp iki çukur). `r19`'dan sonra **Çığ yolu** (`d01`-`d07`: dikene iten bant ve karşı bant, çığ
+  kuyusundan alt satırdaki buz mağarasına iniş (gerçek çukur, solda ödül), boşluk üstünde kaygan buz sütunları,
+  asansörle kaygan rafa ve merdivenle çıkış, buz kütlelerinde gizli can, raflar ve düşen kalıpla iniş).
 - **Ateş:** Yapılacak (14 ekran).
 - **Bomba:** Yapılacak (12 ekran).
 - **Doktor:** Yapılacak (26 ekran; zaten en uzunu, diğerleri uzayınca yine en uzun kalsın).

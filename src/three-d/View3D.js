@@ -253,7 +253,6 @@ export class View3D {
         this.clearObjects();
         this.level = buildLevel(this.scene, gs);
         this.levelLayer = gs.layer;
-        this.lift = null;
         gs.layer.cameraFilter |= gs.cameras.main.id;   // 2D karoları gizle
         const bg = hexColor(gs.def.theme.bg);
         if (VIEW3D.backdrop) {
@@ -275,17 +274,15 @@ export class View3D {
         const sh = c.shakeEffect;
         if (sh?.isRunning) { x -= sh._offsetX || 0; y -= sh._offsetY || 0; }
         this.scrollWall?.(x - c.width / 2, y - c.height / 2, gs.player.x);
-        // Merdivende de göz seviyesini zeminin üstünde tut. Asimetrik
-        // projeksiyon, fizik düzlemindeki noktaları aynı piksellere taşır.
+        // Kamera hep aynı yükseklikten, aynı açıyla bakar ve Temel Reis'i
+        // sadece kaydırarak takip eder (oyuncunun yüksekliğine göre değişmez).
+        // Asimetrik projeksiyon, fizik düzlemindeki noktaları aynı piksellere taşır;
+        // böylece platformların üstü hep aynı miktarda görünür.
         const distance = this.dist / (c.zoom || 1);
-        const feet = gs.player.body.bottom;
-        if (this.lift === null || gs.player.onGround || gs.player.climbing) {
-            const target = Phaser.Math.Clamp(3.6 + (c.scrollY + c.height / 2 - feet) * U, 0, 6);
-            this.lift = Phaser.Math.Linear(this.lift ?? target, target, 1 - Math.exp(-12 * dt));
-        }
-        this.cam.position.set(x * U, -y * U + this.lift, PLANE_Z - distance);
+        const lift = VIEW3D.cameraLift;
+        this.cam.position.set(x * U, -y * U + lift, PLANE_Z - distance);
         const projection = this.cam.getProjectionMatrix();
-        projection.setRowFromFloats(2, 0, this.lift * projection.m[5] / distance, projection.m[10], 1);
+        projection.setRowFromFloats(2, 0, lift * projection.m[5] / distance, projection.m[10], 1);
         this.cam.rotation.set(0, 0, 0);
     }
 

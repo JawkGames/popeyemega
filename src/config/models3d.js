@@ -39,7 +39,8 @@ export const MODELS3D = {
 
 /** Kamera ve sahne ayarları. */
 export const VIEW3D = {
-    fov: 0.62,             // dikey görüş açısı (radyan). Küçük = daha düz, büyük = daha derin perspektif
+    fov: 0.62,
+    cameraLift: 3.6,       // kameranın Temel Reis'e bakış yüksekliği (karo). Sabit: zıplarken/merdivende açı değişmez             // dikey görüş açısı (radyan). Küçük = daha düz, büyük = daha derin perspektif
     playerAngle: 0.49,    // Temel Reis’in bütün zırhlarla kameraya dönüşü
     crewAngle: 0.79,      // Kabasakalların kameraya dönüşü
     faceCamera: 0.45,      // karakterlerin kameraya ne kadar döndüğü (0 = tam yandan)

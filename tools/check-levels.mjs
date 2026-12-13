@@ -27,9 +27,9 @@ for (const [id, def] of Object.entries(LEVELS)) {
 
     if (!errs.length) {
         if (def.sections && def.sections.length !== o.checkpoints.length + 1) errs.push('Etap sayısı kontrol noktalarıyla uyuşmuyor');
-        if (!reachable(lv, o.player)) errs.push('Başlangıçtan boss kapısına yol bulunamadı (yaklaşık test)');
+        if (!reachable(lv, o.player, def.allWeapons)) errs.push('Başlangıçtan boss kapısına yol bulunamadı (yaklaşık test)');
         for (const cp of o.checkpoints) {
-            if (!'#=<>'.includes(lv.grid[cp.y + 1]?.[cp.x]) || !reachable(lv, cp)) {
+            if (!'#=<>'.includes(lv.grid[cp.y + 1]?.[cp.x]) || !reachable(lv, cp, def.allWeapons)) {
                 errs.push(`Güvensiz veya çıkışsız kontrol noktası (${cp.x}, ${cp.y})`);
             }
         }
@@ -45,12 +45,13 @@ for (const [id, def] of Object.entries(LEVELS)) {
 }
 process.exit(failed ? 1 : 0);
 
-function reachable(lv, origin) {
+function reachable(lv, origin, allWeapons = false) {
+    // allWeapons: bütün silahlar elde (Doktor). B, R, I kırılır; lav BUZ ile donar.
     const g = lv.grid;
     const W = lv.cols, Hh = lv.rows;
     const at = (x, y) => (x < 0 || x >= W ? '#' : y < 0 ? '.' : y >= Hh ? 'pit' : g[y][x]);
-    const solid = (c) => '#=<>BRIYSGL'.includes(c);
-    const deadly = (c) => c === '^' || c === '~' || c === 'pit';
+    const solid = (c) => (allWeapons ? '#=<>~YSGL' : '#=<>BRIYSGL').includes(c);
+    const deadly = (c) => c === '^' || (c === '~' && !allWeapons) || c === 'pit';
     const free = (c) => !solid(c) && !deadly(c);
     // hareketli platformların taşıdığı hücreler
     const support = new Set();

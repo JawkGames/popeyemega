@@ -13,7 +13,7 @@ Oynanabilir sürüm için `play/` klasörünü bir statik HTTP sunucusunda aç.
 
 ## Bölüm rotaları
 
-Bölüm uzunlukları 1987 klasiğinin yürüme süresine göre ayarlandı: ana bölümlerde 11–17 ekran ve ikişer kontrol noktası, Doktor’un kalesinde 18 ekran ve üç kontrol noktası var. Ekran başına ortalama iki düşman düşer. Sayılara dikey geçişler ve boss odaları dahil. Sağ üstteki gösterge bulunduğun etabı ve kalan etap sayısını takip etmeni sağlar. Yeşil işaretleri geçince yeni bir kontrol noktası açılır. Canın kaldığı sürece son işaretten devam edersin. Tüm canlar bitince tekrar denemek bölümü baştan başlatır.
+Bölüm uzunlukları 1987 klasiğinin yürüme süresine göre ayarlandı: ana bölümlerde 11–17 ekran ve ikişer kontrol noktası, Doktor’un kalesi en uzunu: 26 ekran ve dört kontrol noktası. Kalenin ortasındaki Güç yolunda her ekran bir bossun silahını ister. Ekran başına ortalama iki düşman düşer. Sayılara dikey geçişler ve boss odaları dahil. Sağ üstteki gösterge bulunduğun etabı ve kalan etap sayısını takip etmeni sağlar. Yeşil işaretleri geçince yeni bir kontrol noktası açılır. Canın kaldığı sürece son işaretten devam edersin. Tüm canlar bitince tekrar denemek bölümü baştan başlatır.
 
 `src/levels/` dosyalarında `sections` dizisi ilk etabın ve soldan sağa sıralanan her kontrol noktasının adını içerir. Haritadaki `null` alanlar oynanabilir ekran sayısına dahil edilmez.
 

@@ -217,7 +217,8 @@ Harf: bölüm haritasında (`src/levels/*.js`) düşmanı yerleştiren karakter 
   jetpack çukuru, Bomba çelik + atılma + şalter, Doktor atılma + yüksek çıkıntı + çelik. Ödül 1UP / büyük enerji.
 
 ### 20. Doktor bölümü: uzun ve her gücü isteyen
-- **Durum:** Yapılacak
+- **Durum:** Yapıldı
+- **Nasıl/nerede:** `src/levels/doktor.js`, `r20` ile `r40` arasına 7 ekranlık **Güç yolu** etabı (`p1`-`p7`, yeni kontrol noktası; bölüm 19 → 26 ekran). Tavanlı tünellerde engeller tam boy, atlanamaz: `p1` KESİCİ ile kesilen ışınlar, `p2` sadece TAŞ'ın kırdığı testereler ve taş duvar (TAŞ KALDIR / BOMBA), `p3` ŞİMŞEK'in kırdığı buz kütlesi, `p4` BUZ'la dondurulacak 13 karo lav, `p5` BOMBA'yla açılan çatlak duvar, `p6` ATEŞ'in zincirleme patlattığı barut yığını ve bombacılar, `p7` silahlı uçan platformla çukur. Doktor 6 boss yenilince açıldığı için silahların hepsi elde. `tools/check-levels.mjs`: bölümde `allWeapons: true` varsa B, R, I kırılmış, lav donmuş sayılır.
 - **Fikir:** Son bölüm diğerlerinden uzun olsun; her bossun gücüne özel bir engel/bölüm içersin,
   geçmek için hepsini kullanmak gereksin.
 

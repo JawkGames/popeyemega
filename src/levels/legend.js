@@ -38,6 +38,8 @@
 //   a  lav ateşi (lavın hemen üstüne koy; lavdan fırlar, sadece BUZ söndürür)
 //   p  yerden çıkan (üstü dolu altı boşsa tavandan baş aşağı çıkar)
 //   c  sürünen (oyuncu aynı zemine inince hızlanır)
+//   r  pervaneli uçan (süzülür, üstüne dalar)
+//   l  uçak (düz uçarak geçer, önüne atar, üstünden geçerken bomba bırakır)
 //
 //  TOPLANABİLİR
 //   h  küçük can   +  büyük can   e  küçük enerji   E  büyük enerji   1  ekstra can
@@ -71,5 +73,5 @@ export const DEADLY_TILES = [T.SPIKE, T.LAVA];
 
 export const ENEMY_CHARS = { w: 'walker', f: 'flyer', t: 'turret', j: 'jumper', J: 'guard', b: 'bomber', s: 'saw',
     k: 'hatch', y: 'clamV', u: 'clamH', g: 'shielder', o: 'eye',
-    a: 'lava', p: 'popper', c: 'crawler' };
+    a: 'lava', p: 'popper', c: 'crawler', r: 'propeller', l: 'plane' };
 export const PICKUP_CHARS = { h: 'hp_s', '+': 'hp_l', e: 'en_s', E: 'en_l', '1': '1up' };

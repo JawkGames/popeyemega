@@ -40,7 +40,9 @@ export const B = {
     // ROADMAP 5: yerden (ya da tavandan) çıkan
     popper:  { hp: 5, see: 5 * TILE, closed: 900, opening: 260, open: 1100, closing: 260, shot: 180 },
     // ROADMAP 3: sürünen, oyuncu aynı zemine inince hızlanan
-    crawler: { hp: 5, slow: 28, fast: 190, see: 7 * TILE, row: 20 }
+    crawler: { hp: 5, slow: 28, fast: 190, see: 7 * TILE, row: 20 },
+    // ROADMAP 2: düz uçarak geçen uçak
+    plane:   { hp: 4, speed: 130, every: 1100, drop: 1.2 * TILE, shot: 230 }
 };
 
 /**
@@ -213,7 +215,8 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
 class Walker extends Enemy {
     // Kepini gözüne indirip saklanır (vurulamaz). Yaklaşınca açılır, 3'lü ateş eder,
     // oyuncuya doğru birkaç adım atar, sonra tekrar saklanır.
-    constructor(s, x, y) { super(s, x, y, 'enemy_walker', { hp: B.walker.hp, contact: 3 }); }
+    // Taş bölümünde kaya baretli (ROADMAP 9): aynı davranış, ayrı model.
+    constructor(s, x, y) { super(s, x, y, s.stageId === 'tas' ? 'enemy_walker_rock' : 'enemy_walker', { hp: B.walker.hp, contact: 3 }); }
     onSetup() { this.hide = 1; this.state = 'hidden'; this.until = 0; }
     isShielded() { return this.hide > 0.5; }
     think(time, delta) {
@@ -246,7 +249,7 @@ class Walker extends Enemy {
 class Flyer extends Enemy {
     // Kendi yüksekliğinde oyuncuya doğru süzülür; üstüne gelince oyuncunun o anki
     // yerine dalar, sonra aynı yönde yükselip yeniden süzülür.
-    constructor(s, x, y) { super(s, x, y, 'enemy_flyer', { hp: B.flyer.hp, contact: 3, gravity: false }); }
+    constructor(s, x, y, key = 'enemy_flyer') { super(s, x, y, key, { hp: B.flyer.hp, contact: 3, gravity: false }); }
     onSetup() { this.baseY = this.y; this.state = 'cruise'; this.until = 0; }
     think(time) {
         const C = B.flyer, pl = this.player, dx = pl.x - this.x;
@@ -622,6 +625,32 @@ class Crawler extends Enemy {
     }
 }
 
+class Propeller extends Flyer {
+    // ROADMAP 11: tepesinde dönen pervaneli uçan. Uçan (f) gibi süzülüp oyuncunun üstüne dalar.
+    constructor(s, x, y) { super(s, x, y, 'enemy_propeller'); }
+}
+
+class Plane extends Enemy {
+    // ROADMAP 2: oyuncuya doğru düz uçarak geçen uçak. Önüne bölüm mermisi atar,
+    // oyuncunun üstünden geçerken bir bomba (Bomba bölümünde gerçek bomba) bırakır, sonra uçup gider.
+    constructor(s, x, y) { super(s, x, y, 'enemy_plane', { hp: B.plane.hp, contact: 3, gravity: false }); }
+    onSetup() { this.facePlayer(); this.baseY = this.y; this.next = this.scene.time.now + 500; this.dropped = false; }
+    think(time) {
+        const C = B.plane, pl = this.player;
+        this.body.setVelocity(this.facing * C.speed, (this.baseY + Math.sin(time / 260) * 5 - this.y) * 4);
+        const ahead = (pl.x - this.x) * this.facing > 0;
+        if (ahead && time > this.next) {
+            this.straightShot(this.facing > 0 ? 0 : Math.PI, C.shot, this.x + this.facing * 14, this.y);
+            this.next = time + C.every;
+        }
+        if (!this.dropped && Math.abs(pl.x - this.x) < C.drop && pl.y > this.y) {
+            this.dropped = true;
+            if (this.look.shot === 'bomb') this.scene.attacks.lobBomb(this, pl.x, { damage: 3, radius: 34, flight: 0.6, shards: 0 });
+            else spawnShot(this.scene, this.scene.enemyShots, this.x, this.y + 8, 'bomb', { owner: 'enemy', damage: 3, vx: this.facing * 40, vy: 40, gravity: 600 });
+        }
+    }
+}
+
 /** Ekrandan çıkınca yeniden doğmayan düşmanlar. */
 export const NO_RESPAWN = new Set(['guard']);
 
@@ -629,5 +658,6 @@ export const ENEMY_TYPES = {
     walker: Walker, flyer: Flyer, turret: Turret, jumper: Jumper, guard: GateGuard, bomber: Bomber, saw: Saw,
     hatch: Hatch, clamV: class extends Clam { constructor(s, x, y) { super(s, x, y, 'v'); } },
     clamH: class extends Clam { constructor(s, x, y) { super(s, x, y, 'h'); } },
-    shielder: Shielder, eye: EyeBot, lava: LavaJumper, popper: Popper, crawler: Crawler
+    shielder: Shielder, eye: EyeBot, lava: LavaJumper, popper: Popper, crawler: Crawler,
+    propeller: Propeller, plane: Plane
 };

@@ -62,7 +62,8 @@ Harf: bölüm haritasında (`src/levels/*.js`) düşmanı yerleştiren karakter 
   belli aralıkla `enemyShots`'a mermi ekler. Vurulunca bir süre durur (yok olmaz, yol olduğu için).
 
 ### 2. Uçak gibi uçan, değişik mermili düşman
-- **Durum:** Yapılacak
+- **Durum:** Yapıldı
+- **Nasıl/nerede:** `l` harfi, `Enemy.js` > `Plane` (`B.plane`), model `enemy_plane` (burnunda dönen pervane, kanat ve kuyruk bölüm renginde). Doğunca oyuncuya döner, düz uçar, önüne bölüm mermisi atar (`straightShot`), oyuncunun üstünden geçerken bir bomba bırakır (Bomba bölümünde patlayan `lobBomb`), sonra uçup gider. Her bölümde açık havalı 2 ekranda.
 - **Fikir:** Ekranın bir yanından girip düz uçarak geçen küçük uçak. Önüne mermi atar ya da
   altına bomba bırakır. Bölüme göre mermisi değişir.
 
@@ -101,10 +102,8 @@ Harf: bölüm haritasında (`src/levels/*.js`) düşmanı yerleştiren karakter 
   o an vurulur. Referans: yeşil kalkanlı asker (Sniper Joe tarzı).
 
 ### 9. Şapkalı, açılıp kapanan düşman (kayalı bölüme uygun)
-- **Durum:** Kısmen
-- **Yapılan:** Yürüyen (`w`) kepine saklanır, yaklaşınca açılıp 3'lü ateş eder, birkaç adım yürür
-  (`Enemy.js` > `Walker`, `B.walker`).
-- **Kalan:** Taş bölümüne özgü kaya baretli görünüm.
+- **Durum:** Yapıldı
+- **Nasıl/nerede:** Yürüyen (`w`) kepine saklanır, açılıp 3'lü atar (`Walker`). Taş bölümünde aynı düşman `enemy_walker_rock` modeliyle çıkar: yumrulu taş baret ve maden feneri (`machines.js` > `bot(..., rock=true)`, `Walker` kurucusu bölüm id'sine bakar).
 - **Fikir:** Baretinin altına saklanır (vurulmaz). Oyuncu yaklaşınca baretini kaldırır, üçlü atar,
   biraz yürür, tekrar saklanır. Taş bölümünde kaya rengi baret.
 
@@ -115,9 +114,8 @@ Harf: bölüm haritasında (`src/levels/*.js`) düşmanı yerleştiren karakter 
   devrilip oyuncuyu aşağı atar. Hızlı geçmek gerekir. Sonra yerine geri gelir.
 
 ### 11. Dönen pervaneli uçan düşman
-- **Durum:** Kısmen
-- **Yapılan:** Uçan (`f`) süzülür, oyuncunun üstüne gelince dalar, sonra yükselir (`Enemy.js` > `Flyer`).
-- **Kalan:** Tepesinde dönen pervaneli ayrı model.
+- **Durum:** Yapıldı
+- **Nasıl/nerede:** `r` harfi, `Enemy.js` > `Propeller` (`Flyer`'dan türer: süzülür, üstüne dalar), model `enemy_propeller`: tepede hızla dönen pervane (`rotor` eklemi altında `spin`). Taş bölümündeki bütün uçanlar ve diğer bölümlerdeki her üç uçandan biri pervaneli.
 - **Fikir:** Tepesinde pervane, havada süzülür, oyuncunun hizasına gelince üstüne dalar.
   Referans: kayalı arka planda yeşil pervaneli kafalar.
 

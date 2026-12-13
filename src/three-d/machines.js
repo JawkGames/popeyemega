@@ -23,7 +23,7 @@ function bomb(n,x=0,y=-1,z=0,k=1) {
     arc(b,[[0,7,0],[.8,8.3,0],[2.8,8.4,0]],.91,steel);
     oval(joint(b,'flame',3,8.5,0),0,0,0,3,3,3,0xfff185,lit);
 }
-function bot(n,kind,c) {
+function bot(n,kind,c,rock=false) {
     const jump=kind==='jumper', fly=kind==='flyer', gun=kind==='turret', bomber=kind==='bomber';
     const top=jump?joint(n,'spin_y'):gun?joint(n,'pop'):n;
     const shell=joint(top,'shell',0,jump?5:bomber?-1:0,0);
@@ -77,6 +77,17 @@ function bot(n,kind,c) {
     } else {
         // Denizci kepi: düşman saklanırken kepini gözüne kadar indirir (View3D, o.hide).
         const cap=joint(shell,'visor',0,d*.36,0);
+        if (rock) {
+            // Taş bölümü (ROADMAP 9): kaya baret. Yumrulu taş kubbe, önünde maden feneri.
+            const stone=0x8d7558, dark=0x5f4c38;
+            oval(cap,0,1.8,0,14.4,7.4,14.4,stone,undefined,0,9);
+            drum(cap,0,-.2,0,14.6,15.4,1.6,dark,undefined,0,12);
+            for(const [x,y,z,k] of [[3,4,3,3.4],[-3.5,3.8,2.5,3],[-1,4.6,-3.8,3.2],[4.2,2.6,-3,2.6],[-4.6,2.2,-1.6,2.4]])
+                oval(cap,x,y,z,k,k*.8,k,0x9c8466,undefined,0,5);
+            drum(cap,6.4,1.6,0,3.4,3.4,2,hull,metal,front,10);
+            oval(cap,7.5,1.6,0,1.4,2.6,2.6,0xfff3a0,lit,0,6);
+            return;
+        }
         drum(cap,0,1.5,0,11,12.6,4,0xf4f7ff,undefined,0,16);
         ring(cap,0,-.3,0,13.2,1.7,0xf4f7ff,undefined);
         ring(cap,0,1.3,0,12,.75,hull,metal);
@@ -282,6 +293,37 @@ function crawler(n) {
         drum(w,0,0,0,2.6,2.6,3.4,steel,metal,side,6);
     }
 }
+function propeller(n) {
+    // Pervaneli uçan (ROADMAP 11): yuvarlak gövde, tek büyük göz, tepede hızla dönen pervane.
+    oval(n,0,-1,0,18,16,18,0x2f9a5a,metal,0,10);
+    drum(n,0,-7.6,0,12,15,3,hull,metal,0,12);
+    ring(n,0,-1,0,18.4,1.1,gold,metal);
+    lens(n,8.2,0,-1,7.4,0xffd21f);
+    drum(n,0,8.4,0,2.4,3.4,5,steel,metal,0,8);
+    const mast=joint(n,'rotor',0,11.2,0);
+    mast.rotation.x=PI/2;
+    const r=joint(mast,'spin');
+    for(const k of [0,1]) block(r,0,0,0,k?26:3.2,k?3.2:26,1.1,0xd9f2ff,metal);
+    oval(r,0,0,0,4,4,3,gold,metal,0,6);
+    const st=joint(n,'stage',0,-1,0);
+    for(const i of [-1,1]) oval(st,-1,0,i*8.8,7,7,2.4,white,'paint',0,6);
+}
+function plane(n) {
+    // Uçak (ROADMAP 2): burnu önde (x+), kanatlar ve kuyruk bölüm renginde, burunda dönen pervane.
+    drum(n,0,0,0,7,9,24,steel,metal,front,12);
+    oval(n,12,0,0,6,7,7,hull,metal,0,8);
+    oval(n,1,3.6,0,9,5,6,0x7ff6ff,'glass',0,8);
+    const st=joint(n,'stage',0,0,0);
+    block(st,1,-.6,0,8,1.4,30,white,'paint');
+    block(st,-11,4,0,5,7,1.2,white,'paint');
+    block(st,-11,0,0,5,1.2,12,white,'paint');
+    for(const i of [-1,1]) drum(n,2,-2.6,i*8,2.4,3,5,hull,metal,front,8);
+    const nose=joint(n,'rotor',15,0,0);
+    nose.rotation.y=PI/2;
+    const r=joint(nose,'spin');
+    block(r,0,0,0,2,16,1,0x2a2f3c,metal);
+    oval(r,0,0,0,3,3,3,gold,metal,0,6);
+}
 function blinkBlock(n) {
     // Yanıp sönen blok (ROADMAP 17): 32x32 parlak çerçeveli küp.
     block(n,0,0,0,30,30,30,0x1c3a66,metal);
@@ -343,6 +385,7 @@ export const machines = {
     enemy_hatch:hatchPod, enemy_clam:clam, enemy_shielder:shieldBot, enemy_eye:eyeBot, pickaxe,
     blink_block:blinkBlock, drop_platform:dropPlatform,
     enemy_lava:lavaImp, enemy_popper:popper, enemy_crawler:crawler,
+    enemy_propeller:propeller, enemy_plane:plane, enemy_walker_rock:n=>bot(n,'walker',0xfe3534,true),
     saw:n=>blade(n,0,0,0,28), cutter:n=>blade(n,0,0,0,18),
     bomb, bullet:n=>pulse(n,0x37edff), enemy_bullet:n=>pulse(n,0xff2643),
     rock:n=>stone(n,29), rock_frag:n=>stone(n,11),

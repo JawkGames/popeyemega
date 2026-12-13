@@ -33,7 +33,7 @@
 //   s  testere (silahlar işlemez, sadece TAŞ kırar; ±3 karo gider)
 //   k  kapaklı robot (kapağını açıp 8 yöne atar, açıkken vurulur)
 //   y  dikey kapaklı uçan (yukarı aşağı uçar, açılıp atar)
-//   u  yatay kapaklı uçan (üstünden geçerken açılıp saldırır)
+//   u  yatay kapaklı uçan (sağa sola devriye uçar, uzun süre açık kalır, açıkken vurulur)
 //   g  kalkanlı adam (önden zırhlı; kalkanı kaldırıp bölüme özgü şey atar)
 //   o  göz robotu (gözü açıkken yürür ve vurulur)
 //   a  lav ateşi (lavın hemen üstüne koy; lavdan fırlar, sadece BUZ söndürür)

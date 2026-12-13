@@ -130,7 +130,7 @@ function bot(n,kind,c,rock=false) {
             ring(shell,-6,4,i*6,4.76,.81,gold,metal);
         }
     } else {
-        // Denizci kepi: düşman saklanırken kepini gözüne kadar indirir (View3D, o.hide).
+        // Kask: düşman saklanırken kaskını gözüne kadar indirir (View3D, o.hide).
         const cap=joint(shell,'visor',0,d*.36,0);
         if (rock) {
             // Taş bölümü (ROADMAP 9): kaya baret. Yumrulu taş kubbe, önünde maden feneri.
@@ -142,18 +142,18 @@ function bot(n,kind,c,rock=false) {
             drum(cap,6.4,1.6,0,3.4,3.4,2,hull,metal,front,10);
             oval(cap,7.5,1.6,0,1.4,2.6,2.6,0xfff3a0,lit,0,6);
         } else {
-        drum(cap,0,1.5,0,11,12.6,4,0xf4f7ff,undefined,0,16);
-        ring(cap,0,-.3,0,13.2,1.7,0xf4f7ff,undefined);
-        ring(cap,0,1.3,0,12,.75,hull,metal);
-        oval(cap,5.7,1.6,0,1.6,2.4,2.4,gold,metal,0,5);
-        oval(cap,0,3.2,0,10.5,2.92,11,0xf4f7ff);
-        oval(cap,5.9,.5,0,6,.88,10,hull,metal,-.12);
+            // v1.3.4: kendi savaş kaskı (Temel Reis kepi değil): koyu çelik kubbe,
+            // koyu siper, önde parlayan göz yarığı, tepede sırt ve anten.
+            oval(cap,0,2.4,0,15.2,9.2,15.2,0x4a5a72,metal,0,10);
+            drum(cap,0,-.2,0,16.2,16.8,1.4,hull,metal,0,12);
+            ring(cap,0,.7,0,15.4,.7,gold,metal);
+            block(cap,6.9,1.5,0,1.3,1.5,8.4,mint,lit);
+            block(cap,0,6.6,0,10,1.3,1.6,hull,metal);
+            rod(cap,[-3.4,6,0],[-5.4,10.4,0],.6,steel,metal);
+            oval(cap,-5.5,10.7,0,1.5,1.5,1.5,0xff4a2b,lit,0,6);
         }
         for(const i of [-1,1]) {
-            if (!rock) {
-                drum(cap,-1,.48,i*6.12,3,3,.94,hull,metal,side);
-                drum(cap,-1,.48,i*6.74,1.98,1.98,.48,gold,metal,side,6);
-            }
+            if (!rock) oval(cap,-1,1.2,i*7.4,1.6,1.6,1.2,steel,metal,0,6);
             rod(shell,[-3,-4,i*6.2],[.4,-6.9,i*8.1],2.24,hull,metal);
             oval(shell,.5,-6.63,i*8,4.8,3.7,3.4,c,metal);
         }

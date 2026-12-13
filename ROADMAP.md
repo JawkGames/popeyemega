@@ -104,7 +104,7 @@ Harf: bölüm haritasında (`src/levels/*.js`) düşmanı yerleştiren karakter 
 
 ### 9. Şapkalı, açılıp kapanan düşman (kayalı bölüme uygun)
 - **Durum:** Yapıldı
-- **Nasıl/nerede:** Yürüyen (`w`) kepine saklanır, açılıp 3'lü atar (`Walker`). Taş bölümünde aynı düşman `enemy_walker_rock` modeliyle çıkar: yumrulu taş baret ve maden feneri (`machines.js` > `bot(..., rock=true)`, `Walker` kurucusu bölüm id'sine bakar).
+- **Nasıl/nerede:** Yürüyen (`w`) kaskına saklanır, açılıp 3'lü atar (`Walker`). v1.3.4: Temel Reis kepi yerine kendi koyu çelik savaş kaskı (göz yarığı, sırt, anten). Taş bölümünde aynı düşman `enemy_walker_rock` modeliyle çıkar: yumrulu taş baret ve maden feneri (`machines.js` > `bot(..., rock=true)`, `Walker` kurucusu bölüm id'sine bakar).
 - **Fikir:** Baretinin altına saklanır (vurulmaz). Oyuncu yaklaşınca baretini kaldırır, üçlü atar,
   biraz yürür, tekrar saklanır. Taş bölümünde kaya rengi baret.
 
@@ -138,7 +138,7 @@ Harf: bölüm haritasında (`src/levels/*.js`) düşmanı yerleştiren karakter 
 
 ### 15. Havada uçarak geçen, saldırırken kapağını açan düşman
 - **Durum:** Yapıldı
-- **Nasıl/nerede:** `u` harfi, `Enemy.js` > `Clam` (mod `h`, `B.clamH`), model `enemy_clam`. Yatay uçar, kapalıyken zırhlı; oyuncunun üstüne gelince yavaşlar, kabuğunu açar, 3'lü atar (o an vurulur), kapanıp devam eder; oyuncuyu 7 karo geçince geri döner.
+- **Nasıl/nerede:** `u` harfi, `Enemy.js` > `Clam` (mod `h`, `B.clamH`), model `enemy_clam`. v1.3.4: doğduğu yerin iki yanında 5'er karo sağa sola devriye uçar, hiç durmaz; oyuncu yakındayken 0.7 sn kapalı, 3.2 sn açık kalır (açıkken vurulur), açılınca 3'lü atar. 12 can: açıkken 6 MERMİ ya da 2 özel silah vuruşu (`specialHits`) öldürür.
 - **Fikir:** Havada yatay geçer. Kapağı kapalıyken vurulmaz; saldırmak için kapağını açar ve
   o an vurulur.
 
@@ -265,9 +265,21 @@ Harf: bölüm haritasında (`src/levels/*.js`) düşmanı yerleştiren karakter 
   buzda hız alıp iki çukur). `r19`'dan sonra **Çığ yolu** (`d01`-`d07`: dikene iten bant ve karşı bant, çığ
   kuyusundan alt satırdaki buz mağarasına iniş (gerçek çukur, solda ödül), boşluk üstünde kaygan buz sütunları,
   asansörle kaygan rafa ve merdivenle çıkış, buz kütlelerinde gizli can, raflar ve düşen kalıpla iniş).
-- **Ateş:** Yapılacak (14 ekran).
-- **Bomba:** Yapılacak (12 ekran).
-- **Doktor:** Yapılacak (26 ekran; zaten en uzunu, diğerleri uzayınca yine en uzun kalsın).
+- **Ateş:** Yapıldı (v1.3.3). 14 → 28 ekran, ayrıntı madde 28 (Ateş).
+- **Bomba:** Yapıldı (v1.3.4). 12 → 24 ekran. `r06`'dan sonra **Maden asansörleri** (`m01`-`m06`: tavandan
+  çıkanlı alçak tünel, diken üstünde asansör ve taretli iskele, vagonla dikenli ray köprüsü, bombacılı sandık
+  basamakları, çöken galeri, tek yönlü rampa). `r14`'ten sonra **Fitil hattı** (`f01`-`f06`: çukura iten bant,
+  barut kuleleri arası sütun atlama, taretli alçak tünel, çift asansör, açık çukur üstünde düşen sandıklar,
+  son iskele).
+- **Doktor:** Yapıldı (v1.3.4). 26 → 53 ekran (en uzun bölüm). `r20`'den sonra **Laboratuvar** (`L01`-`L09`:
+  tavandan çıkanlı koridor, geri iten bantta dikenli çukur, açık çukur üstünde sırayla beliren basamaklar,
+  testereli koridor ve üst geçit, diken üstünde asansörle taret rafına, çöken raflar, göz robotlarının odası,
+  ışının altından vagon, kalkanlının balkonu). `p7`'den sonra **Saat kulesi** (`k01`-`k09`: iten bantlar ve
+  duvar, merdivenle kule içine çıkış (üst satır), silahlı salla dişli çukuru, çöken platformlarla kalkanlının
+  rafına yükseliş, ışın perdesinden iniş, dikenli aralıklı buz adaları, delikten alt satıra iniş).
+  `r40`'tan sonra **Reaktör** (`x01`-`x09`: ateş sütunları, lav kuyusu kemerleri, alçak tavanlı dikenli tünel,
+  çift asansörlü lav havuzu, lav üstünde zıt bantlı köprü, reaktör çekirdeği, iskele kulesinden duvar aşma,
+  dikenli çukurlu nöbet yeri, çıkış). Etap adları sırası da düzeltildi (`sections`).
 
 ### 28. Ateş bölümü 2 katı ve POPO hilesi
 - **Durum:** Yapıldı
@@ -302,3 +314,14 @@ Harf: bölüm haritasında (`src/levels/*.js`) düşmanı yerleştiren karakter 
   `closed, opening, open, closing` (ms) olmalı.
 - **Görsel kontrol:** bulut ortamında WebGL yok; oyunu tarayıcıda göremiyorsan modelleri
   `tools/export-models.mjs --png` önizlemesiyle kontrol et.
+
+### 29. Yürüyenin kaskı ve yatay kapaklı uçanın dengesi (Cemre, 13 Aralık)
+- **Durum:** Yapıldı (v1.3.4)
+- **Yürüyen (`w`):** Temel Reis kepine benzeyen beyaz denizci kepi kalktı; kendi koyu çelik savaş kaskı
+  (göz yarığı, sırt, anten) geldi (`machines.js` > `bot`, eklem adı `visor` aynı, saklanma animasyonu aynı).
+- **Yatay kapaklı uçan (`u`, `Clam` mod `h`):** artık durup saldırmıyor; doğduğu yerin iki yanında 5'er karo
+  devriye uçar, oyuncu yakındayken 0.7 sn kapalı / 3.2 sn açık döner (açılınca 3'lü atar). Can 12: açıkken
+  6 MERMİ ya da 2 özel silah vuruşu öldürür. Kural `Enemy.hurt` > `cfg.specialHits` (özel silah hasarı en az
+  `can / specialHits`; MERMİ ve şarjlı vuruş kendi hasarıyla vurur).
+
+---

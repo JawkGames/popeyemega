@@ -53,17 +53,16 @@ function bot(n,kind,c) {
         drum(a,4,0,0,5,7,10,hull,metal,front);
         ring(a,8,0,0,6,.84,gold,metal,front);
         lens(a,9,0,0,5,0xff481c);
-        // Yerdeki kapak: iki yarım, dış kenarlarından menteşeli. Taret saklanınca kapanır.
-        // Altındaki silo: dolu zeminin içinde görünmez, ince platformun altında asılı durur.
-        drum(n,0,-24.6,0,31,27,26,hull,metal,0,16);
-        ring(n,0,-34,0,28,.9,gold,metal);
+        // Yerdeki kapak: ön ve arka yarım, kameraya yakın ve uzak kenarlarından menteşeli;
+        // açılınca atış yönü (sağ/sol) açık kalır. Zeminin altında hiçbir parça çizilmez:
+        // taret yükselip inerken zemin çizgisinin altı kesilir (View3D, clip).
         drum(n,0,-11.2,0,30,30,.9,black,metal,0,16);
         ring(n,0,-10.8,0,30,.9,steel,metal);
         for (const i of [-1,1]) {
-            const lid=joint(n,i<0?'lidL':'lidR',i*14,-10.4,0);
-            block(lid,-i*7,0,0,14,1.4,24,hull,metal);
-            block(lid,-i*7,.75,0,2,.3,22,gold,metal);
-            block(lid,-i*11,.75,0,1.2,.3,18,mint,lit);
+            const lid=joint(n,i<0?'lidL':'lidR',0,-10.4,i*14);
+            block(lid,0,0,-i*7,24,1.4,14,hull,metal);
+            block(lid,0,.75,-i*7,22,.3,2,gold,metal);
+            block(lid,0,.75,-i*11,18,.3,1.2,mint,lit);
         }
     } else if(jump) {
         const spring=joint(n,'spring',0,-9,0);

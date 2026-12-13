@@ -20,7 +20,7 @@ import { studio } from './workshop.js';
 import { podium } from './showcase.js';
 import Phaser from 'phaser';
 import {
-    Engine, Scene, FreeCamera, Vector3, Color3, Color4,
+    Engine, Scene, FreeCamera, Vector3, Color3, Color4, Plane,
     MeshBuilder, StandardMaterial, DynamicTexture, Texture, TransformNode, VertexBuffer, Constants,
     SceneLoader
 } from '@babylonjs/core';
@@ -136,6 +136,15 @@ export class View3D {
                     n.material = n.material.clone(nm + '_m');
                     parts.tints.push({ m: n, base: n.material.diffuseColor.clone() });
                 }
+            }
+        }
+        if (parts.pop) {
+            // Taret: zemin çizgisinin altında kalan kısmı çizme (ince platformda alttan sarkmasın).
+            const plane = parts.clip = new Plane(0, -1, 0, 0);
+            const scene = this.scene;
+            for (const m of parts.pop.getChildMeshes(false)) {
+                m.onBeforeRenderObservable.add(() => { scene.clipPlane = plane; });
+                m.onAfterRenderObservable.add(() => { scene.clipPlane = null; });
             }
         }
         return { node, parts, tpl: t };
@@ -465,8 +474,9 @@ export class View3D {
             const rise = o.rise ?? 1;
             const k = Math.min(1, rise / .3), up = Math.max(0, (rise - .3) / .7);
             P.pop.position.y = (up - 1) * 26;
-            if (P.lidL) P.lidL.rotation.z = 1.85 * k;
-            if (P.lidR) P.lidR.rotation.z = -1.85 * k;
+            if (P.lidL) P.lidL.rotation.x = -1.85 * k;
+            if (P.lidR) P.lidR.rotation.x = 1.85 * k;
+            if (P.clip && P.lidL) P.clip.d = P.lidL.getAbsolutePosition().y;
             const pl = o.scene?.player;
             if (P.armF && pl) P.armF.rotation.z = Math.max(-.6, Math.min(.6, Math.atan2(o.y - pl.y, Math.abs(pl.x - o.x) + 1)));
         }

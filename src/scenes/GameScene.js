@@ -20,6 +20,7 @@ import { Player } from '../entities/Player.js';
 import { ENEMY_TYPES, NO_RESPAWN } from '../entities/Enemy.js';
 import { Pickup } from '../entities/Pickup.js';
 import { MovingPlatform } from '../entities/MovingPlatform.js';
+import { BlinkChain, DropPlatform } from '../entities/Blocks.js';
 import { ElectricBeam, FirePillar } from '../entities/Hazards.js';
 import { PlayerWeapons } from '../weapons/PlayerWeapons.js';
 import { WeaponPerks } from '../systems/WeaponPerks.js';
@@ -79,6 +80,8 @@ export class GameScene extends Phaser.Scene {
         for (const c of o.rocks) this.addBlock(c.x, c.y, 'rock');
         for (const c of o.ices) this.addBlock(c.x, c.y, 'ice');
         for (const c of o.platforms) { const p = new MovingPlatform(this, c); this.platforms.add(p); p.setup(); }
+        for (const c of o.drops) { const p = new DropPlatform(this, c); this.platforms.add(p); p.setup(); }
+        this.blinks = BlinkChain.group(o.blinks).map((cells) => new BlinkChain(this, cells));
         for (const b of o.beams) this.hazards.push(new ElectricBeam(this, b));
         for (const c of o.pillars) this.hazards.push(new FirePillar(this, c));
         this.perks = new WeaponPerks(this);
@@ -141,7 +144,7 @@ export class GameScene extends Phaser.Scene {
     //  KURULUM YARDIMCILARI
     // =================================================================
     addBlock(cx, cy, kind) {
-        const key = kind === 'rock' ? 'rock' : kind === 'ice' || kind === 'frost' ? 'ice_block' : 'breakable';
+        const key = kind === 'rock' ? 'rock' : kind === 'ice' || kind === 'frost' ? 'ice_block' : kind === 'blink' ? 'blink_block' : 'breakable';
         const b = this.blocks.create(cx * TILE + 16, cy * TILE + 16, key);
         b.setDisplaySize(TILE, TILE).refreshBody();
         b.kind = kind;
@@ -264,7 +267,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     blockAt(x, y) {
-        return this.blocks.getChildren().find((b) => b.active && Math.abs(b.x - x) < 16 && Math.abs(b.y - y) < 16);
+        return this.blocks.getChildren().find((b) => b.active && b.body?.enable !== false && Math.abs(b.x - x) < 16 && Math.abs(b.y - y) < 16);
     }
 
     isSolidAt(x, y) {
@@ -494,6 +497,7 @@ export class GameScene extends Phaser.Scene {
         p.update(time, delta);
         this.weapons.update();
         this.perks.update(time);
+        for (const bc of this.blinks) bc.update(time);
         if (this.boss && !this.boss.dead) this.boss.update(time, delta);
         const view = this.cameras.main.worldView;
         for (const h of this.hazards) {

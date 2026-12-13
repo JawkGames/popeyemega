@@ -95,7 +95,7 @@ Tarayıcısız: `node tools/export-models.mjs --png enemy_turret` (GLB ve önizl
 | Doktor | `boss_doktor1.glb` (yürüyen makine), `boss_doktor2.glb` (uçan kapsül) |
 | Düşmanlar | `enemy_walker.glb`, `enemy_flyer.glb`, `enemy_turret.glb`, `enemy_jumper.glb`, `enemy_bomber.glb`, `saw.glb`, `enemy_hatch.glb`, `enemy_clam.glb`, `enemy_shielder.glb`, `enemy_eye.glb` |
 | Mermiler | `bullet.glb`, `enemy_bullet.glb`, `cutter.glb`, `rock.glb`, `rock_frag.glb`, `ice_shard.glb`, `fireball.glb`, `bomb.glb`, `missile.glb`, `pickaxe.glb` |
-| Nesneler | `checkpoint.glb` |
+| Nesneler | `checkpoint.glb`, `blink_block.glb`, `drop_platform.glb` |
 | Toplanabilirler | `pickup_hp_s.glb`, `pickup_hp_l.glb`, `pickup_en_s.glb`, `pickup_en_l.glb`, `pickup_1up.glb` |
 
 Her modelin önizleme resmi `models-export/onizleme/` içinde, hepsi bir arada `models-export/hepsi.png`.

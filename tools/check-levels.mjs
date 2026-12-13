@@ -7,7 +7,7 @@ import { LEVELS } from '../src/levels/index.js';
 import { parseLevel } from '../src/systems/LevelBuilder.js';
 import { SCREEN_COLS, SCREEN_ROWS } from '../src/config/game.js';
 
-const KNOWN = new Set('.#=<>-H^~BRIMVZFCDPXwfjJtbshe+E1kyugo'.split(''));
+const KNOWN = new Set('.#=<>-H^~BRIMVZFCDPXwfjJtbshe+E1kyugoYK'.split(''));
 let failed = false;
 
 for (const [id, def] of Object.entries(LEVELS)) {
@@ -49,7 +49,7 @@ function reachable(lv, origin) {
     const g = lv.grid;
     const W = lv.cols, Hh = lv.rows;
     const at = (x, y) => (x < 0 || x >= W ? '#' : y < 0 ? '.' : y >= Hh ? 'pit' : g[y][x]);
-    const solid = (c) => '#=<>BRI'.includes(c);
+    const solid = (c) => '#=<>BRIY'.includes(c);
     const deadly = (c) => c === '^' || c === '~' || c === 'pit';
     const free = (c) => !solid(c) && !deadly(c);
     // hareketli platformların taşıdığı hücreler
@@ -58,6 +58,7 @@ function reachable(lv, origin) {
         if (p.axis === 'x') for (let x = p.x - 3; x <= p.x + 5; x++) support.add(x + ',' + (p.y - 1));
         else for (let y = p.y - 4; y <= p.y; y++) for (let x = p.x; x <= p.x + 2; x++) support.add(x + ',' + (y - 1));
     }
+    for (const d of lv.objects.drops) for (let x = d.x; x <= d.x + 1; x++) support.add(x + ',' + (d.y - 1));
     const standable = (x, y) => {
         if (!free(at(x, y))) return false;
         if (at(x, y) === 'H') return true;

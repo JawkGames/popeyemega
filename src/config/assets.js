@@ -65,6 +65,8 @@ export const ASSETS = {
     door:          { url: 'assets/sprites/door.png', shape: 'rect', w: 32, h: 32, color: 0x5560a0 },
     breakable:     { url: 'assets/sprites/breakable.png', shape: 'rect', w: 32, h: 32, color: 0xa07850 },
     ice_block:     { url: null, shape: 'rect', w: 32, h: 32, color: 0x9fdcf6 },
+    blink_block:   { url: null, shape: 'rect', w: 32, h: 32, color: 0x58e0ff },
+    drop_platform: { url: null, shape: 'rect', w: 64, h: 16, color: 0xd08a3c },
     checkpoint:    { url: 'assets/sprites/checkpoint.png', shape: 'rect', w: 8,  h: 32, color: 0x40ff90, frames: 2, fps: 3 },
 
     // --- Toplanabilirler ----------------------------------------------

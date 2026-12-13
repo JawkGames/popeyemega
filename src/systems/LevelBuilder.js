@@ -38,7 +38,7 @@ export function parseLevel(def) {
     const o = {
         player: null, boss: null,
         checkpoints: [], doors: [], enemies: [], pickups: [],
-        platforms: [], beams: [], pillars: [], rocks: [], breakables: [], ices: []
+        platforms: [], beams: [], pillars: [], rocks: [], breakables: [], ices: [], blinks: [], drops: []
     };
     const beamCells = [];
     const doorCells = [];
@@ -57,6 +57,8 @@ export function parseLevel(def) {
                 case 'B': o.breakables.push(cell); break;
                 case 'R': o.rocks.push(cell); break;
                 case 'I': o.ices.push(cell); break;
+                case 'Y': o.blinks.push(cell); break;
+                case 'K': o.drops.push(cell); break;
                 case 'M': o.platforms.push({ ...cell, axis: 'x' }); break;
                 case 'V': o.platforms.push({ ...cell, axis: 'y' }); break;
                 case 'Z': beamCells.push(cell); break;

@@ -1,5 +1,6 @@
 import { joint, oval, block, drum, ring, arc, rod, metal, lit, roll, PI } from './workshop.js';
 import { blade } from './crew.js';
+import { sailorHead } from './sailor.js';
 
 const hull=0x23334e, steel=0xa9c6dd, black=0x080d21, gold=0xffb024, mint=0x66ffeb;
 const front=-PI/2, side=roll(PI/2);
@@ -247,6 +248,23 @@ function eyeBot(n) {
         oval(foot,1.5,-3.5,0,9,4,6,hull,metal,0,6);
     }
 }
+function blinkBlock(n) {
+    // Yanıp sönen blok (ROADMAP 17): 32x32 parlak çerçeveli küp.
+    block(n,0,0,0,30,30,30,0x1c3a66,metal);
+    for(const y of [-14,14]) for(const z of [-14,14]) block(n,0,y,z,32,2.4,2.4,mint,lit);
+    for(const x of [-14,14]) for(const z of [-14,14]) block(n,x,0,z,2.4,32,2.4,mint,lit);
+    for(const x of [-14,14]) for(const y of [-14,14]) block(n,x,y,0,2.4,2.4,32,mint,lit);
+    block(n,0,0,-15.3,16,16,1,0x7ff6ff,lit);
+    block(n,0,0,-15.6,10,10,1,0x1c3a66,metal);
+}
+function dropPlatform(n) {
+    // Düşen platform (ROADMAP 10): kısa, altı kancalı; titreyince eklem sallanır.
+    const w=joint(n,'drv_wobble_rz_0.06');
+    block(w,0,1,0,62,12,26,0xb8722c,'paint');
+    block(w,0,7.5,0,64,3,28,gold,metal);
+    for(const x of [-24,-8,8,24]) block(w,x,-1,-13.4,3,7,1,0x6e3f17,'paint');
+    for(const x of [-20,20]) { drum(w,x,-8,0,3,5,6,steel,metal); ring(w,x,-11,0,5,1,0xff4a2b,lit); }
+}
 function pickaxe(n) {
     rod(n,[0,-8,0],[0,7,0],2.4,0x8c5a2b);
     arc(n,[[-8,3,0],[-3,7,0],[0,7.6,0],[3,7,0],[8,3,0]],2.6,steel,metal);
@@ -258,6 +276,7 @@ export const machines = {
     enemy_turret:n=>bot(n,'turret',0x11c684), enemy_jumper:n=>bot(n,'jumper',gold),
     enemy_bomber:n=>bot(n,'bomber',0x50648c),
     enemy_hatch:hatchPod, enemy_clam:clam, enemy_shielder:shieldBot, enemy_eye:eyeBot, pickaxe,
+    blink_block:blinkBlock, drop_platform:dropPlatform,
     saw:n=>blade(n,0,0,0,28), cutter:n=>blade(n,0,0,0,18),
     bomb, bullet:n=>pulse(n,0x37edff), enemy_bullet:n=>pulse(n,0xff2643),
     rock:n=>stone(n,29), rock_frag:n=>stone(n,11),
@@ -287,14 +306,18 @@ export const machines = {
     pickup_hp_s:n=>supply(n,12,true), pickup_hp_l:n=>supply(n,20,true),
     pickup_en_s:n=>supply(n,12,false), pickup_en_l:n=>supply(n,20,false),
     pickup_1up(n) {
+        // Ekstra can (ROADMAP 7): Temel Reis'in yüzlü altın madalyon, döner.
         const a=joint(n,'turn');
-        drum(a,0,0,0,21,21,5,gold,metal,side);
-        for(const i of [-1,1]) {
-            drum(a,0,0,3*i,17,17,1,0x009c72,metal,side);
-            ring(a,0,0,3*i,18,1.14,mint,lit,side);
-            block(a,0,0,4*i,3.2,11,1,0xffffff,lit);
-            block(a,0,-5,4*i,7,2,1,0xffffff,lit);
-            block(a,i*1.6,3.8,4*i,4.5,2.5,1,0xffffff,lit,-i*.57);
-        }
+        drum(a,0,0,0,23,23,4,gold,metal,side,28);
+        ring(a,0,0,0,23,1.6,0xffe27a,metal,side);
+        for(const i of [-1,1]) drum(a,0,0,2.4*i,19,19,.8,0x0b6fd0,metal,side,28);
+        // Kafa yassı bir kabartma olarak madalyona gömülür (derinliği az).
+        const f=joint(a,'face',0,-3,-2.6);
+        f.scaling.set(.56,.56,.22);
+        sailorHead(f,0x2a64d8);
+        const b=joint(a,'face',0,-3,2.6);
+        b.scaling.set(.56,.56,.22);
+        b.rotation.y=PI;
+        sailorHead(b,0x2a64d8);
     }
 };

@@ -89,7 +89,8 @@ Harf: bölüm haritasında (`src/levels/*.js`) düşmanı yerleştiren karakter 
   açıkken vurulur. Referans: yerde duran mavi kapaklı robot, etrafta 8 mermi.
 
 ### 7. Can veren eşya: Popeye'nin surat resmi
-- **Durum:** Yapılacak
+- **Durum:** Yapıldı
+- **Nasıl/nerede:** `pickup_1up` modeli (`machines.js`) artık iki yüzünde Temel Reis'in kabartma yüzü olan, dönen altın madalyon (`sailorHead`, yassı ölçekli).
 - **Fikir:** Ekstra can (`1`, `pickup_1up`) Temel Reis'in yüzü olan bir madalyon olsun.
 
 ### 8. Kalkanlı adam
@@ -107,7 +108,8 @@ Harf: bölüm haritasında (`src/levels/*.js`) düşmanı yerleştiren karakter 
   biraz yürür, tekrar saklanır. Taş bölümünde kaya rengi baret.
 
 ### 10. Yolun eksik olduğu yerde oyuncuyu aşağı atan platformlar
-- **Durum:** Yapılacak
+- **Durum:** Yapıldı
+- **Nasıl/nerede:** `K` harfi, `src/entities/Blocks.js` > `DropPlatform` (`DROP` ayarları), model `drop_platform`. 2 karo; oyuncu basınca 450 ms titrer (`drv_wobble` eklemi), sonra hızlanarak düşer (üstündeki oyuncuyu çukura götürür), 2,4 sn sonra yerine solarak geri gelir. Taş, Ateş ve Doktor bölümlerinde çukur üstlerine kondu.
 - **Fikir:** Boşluk üstündeki platform; üstüne basınca kısa süre sonra aşağı düşer ya da
   devrilip oyuncuyu aşağı atar. Hızlı geçmek gerekir. Sonra yerine geri gelir.
 
@@ -147,7 +149,8 @@ Harf: bölüm haritasında (`src/levels/*.js`) düşmanı yerleştiren karakter 
   Referans: yeşil kapaklı uçan robot, dikey koridorda.
 
 ### 17. Yanıp sönen bloklar
-- **Durum:** Yapılacak
+- **Durum:** Yapıldı
+- **Nasıl/nerede:** `Y` harfi, `src/entities/Blocks.js` > `BlinkChain` (`BLINK` ayarları), model `blink_block`. Birbirine 4 karodan yakın `Y`'ler zincir olur; zincir ekrana girince saat başlar, bloklar 900 ms arayla belirir, her biri 1,8 sn durur, sönmeden önce titrer. Kapalı blokta gövde kapanır (`GameScene.blockAt` kapalıları saymaz). Buz, Bomba ve Doktor bölümlerinde.
 - **Fikir:** Bloklar sırayla belirip kaybolur; oyuncu zamanlayarak birinden ötekine atlar.
   Referans: boşluk üstünde sırayla beliren bloklar.
 

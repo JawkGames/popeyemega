@@ -24,7 +24,7 @@ export class TasBoss extends Boss {
     stomp() {
         Sfx.play('stomp');
         this.scene.fx.shake(350, 0.012);
-        this.player.stun(900);
+        this.player.stun(400);
         // tavandan 2 taş düşer, yere inince normal taş olur
         for (let i = 0; i < 2; i++) {
             const x = Math.floor(this.randomArenaX(60) / TILE) * TILE + TILE / 2;
@@ -42,14 +42,14 @@ export class TasBoss extends Boss {
         this.face();
         const dx = this.player.x - this.x;
         this.shoot('rock', Phaser.Math.Clamp(dx * 1.4, -330, 330), -230, {
-            damage: 7, gravity: 900, life: 4000, body: [26, 26], y: this.y - 40,
+            damage: 5, gravity: 900, life: 4000, body: [26, 26], y: this.y - 40,
             wall: (s) => { this.scene.attacks.shatterRock(s.x, s.y, 'enemy'); s.destroy(); },
             onHit: (s) => { this.scene.attacks.shatterRock(s.x, s.y, 'enemy'); s.destroy(); }
         });
     }
 
     *pattern() {
-        const rocks = this.rocksInArena();
+        const rocks = this.rocksInArena().filter(r => Math.abs(r.x - this.x) < 240);
         if (rocks.length) {
             const rock = rocks.sort((a, b) => Math.abs(a.x - this.x) - Math.abs(b.x - this.x))[0];
             // taşa yürü
@@ -67,24 +67,20 @@ export class TasBoss extends Boss {
                 rock.destroy();
                 this.held = this.scene.add.image(this.x, this.y - 40, 'rock').setDepth(11);
                 this.held.setDisplaySize(32, 32);
-                yield 450;
+                yield 750;
                 this.throwHeld();
                 yield 700;
             }
         } else {
             this.face();
-            this.jumpTo(this.x + this.facing * 20, 120);
+            this.jumpTo(this.x, 85);
             yield this.untilGround();
             this.stop();
             this.stomp();
             yield 900;
         }
-        // ağır adımlarla oyuncuya yürü
         this.face();
-        this.body.setVelocityX(this.facing * 70);
-        yield 600;
-        this.stop();
-        yield 300;
+        yield* this.reposition(75);
     }
 
     onDefeat() { if (this.held) { this.held.destroy(); this.held = null; } }

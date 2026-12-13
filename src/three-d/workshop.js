@@ -27,7 +27,7 @@ function surface(type) {
     if (materials.has(type)) return materials.get(type);
     const m = new StandardMaterial(type, scene);
     const polished = type === 'alloy';
-    m.specularColor = Color3.White().scale(polished ? .64 : .09);
+    m.specularColor = Color3.White().scale(polished ? .64 : type === 'skin' ? 0 : .09);
     m.specularPower = polished ? 48 : 22;
     if (polished || type === 'glass') {
         const f = m.emissiveFresnelParameters = new FresnelParameters();

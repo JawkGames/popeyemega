@@ -14,6 +14,12 @@ Ana bölümlerde 42–47 ekran ve altışar kontrol noktası, Doktor’un kalesi
 
 `src/levels/` dosyalarında `sections` dizisi ilk etabın ve soldan sağa sıralanan her kontrol noktasının adını içerir. Haritadaki `null` alanlar oynanabilir ekran sayısına dahil edilmez.
 
+## Kapı muhafızı ve bosslar
+
+Son kapıdaki yaylı muhafızın 6 canı var. Kırmızı göze veya çevresindeki metal halkaya nişan al. Gövdeye isabet eden atış muhafızı 0,65 saniye durdurur. Bu sırada kısa bir sıçrayışla göz hizasından ateş edebilirsin. Temas 7 can götürür.
+
+Bosslar ilk saldırıdan önce kısa bir süre bekler. Kesici, Ateş, Elektrik ve Bombacı üç saldırı turunda bir yer değiştirir. Buz her üçüncü turda kayar. Hareket hazırlığını gördüğünde yön değiştirmek kaçmayı kolaylaştırır.
+
 ## Çalıştırma
 
 Gerekli: Node.js 20.19+ veya 22.12+

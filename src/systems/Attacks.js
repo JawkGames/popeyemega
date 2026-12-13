@@ -58,7 +58,7 @@ export class Attacks {
         if (opts.owner === 'enemy') {
             if (inRange(s.player)) s.player.hurt(opts.damage, x);
         } else {
-            for (const e of s.enemies.getChildren().slice()) if (inRange(e)) s.damageEnemy(e, { weapon: opts.weapon, damage: opts.damage, pierce: true });
+            for (const e of s.enemies.getChildren().slice()) if (inRange(e)) s.damageEnemy(e, { x, y, radius, weapon: opts.weapon, damage: opts.damage, pierce: true });
             if (s.boss && inRange(s.boss)) s.boss.takeHit({ weapon: opts.weapon, fragment: false, x });
         }
         if (opts.breakBlocks) {

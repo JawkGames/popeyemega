@@ -31,7 +31,8 @@ export class Boss extends Phaser.Physics.Arcade.Sprite {
         this.damageKey = cfg.damageKey;
         this.maxHp = cfg.hp;
         this.hp = cfg.hp;
-        this.contactDamage = cfg.contactDamage;
+        this.contactDamage = Math.max(1, cfg.contactDamage - 1);
+        this.round = 0;
         this.fighting = false;
         this.dead = false;
         this.invulnUntil = 0;
@@ -70,6 +71,7 @@ export class Boss extends Phaser.Physics.Arcade.Sprite {
 
     startFight() {
         this.fighting = true;
+        this.waitUntil = this.now + 650;
         this.script = this.pattern();
     }
 
@@ -108,6 +110,24 @@ export class Boss extends Phaser.Physics.Arcade.Sprite {
         if (dir === undefined) dir = this.player && this.player.x < this.x ? -1 : 1;
         this.facing = dir;
         this.setFlipX(dir < 0);
+    }
+
+    // İki menzilli turdan sonra bir konum değişikliği. Hedef hazırlıkta sabitlenir.
+    *reposition(peak) {
+        this.face();
+        if (++this.round % 3 !== 0) {
+            yield 750;
+            return;
+        }
+        const gap = Math.abs(this.player.x - this.x);
+        const target = gap > 210 ? this.player.x - this.facing * 115 : this.x - this.facing * 140;
+        this.attackPoseUntil = this.now + 500;
+        yield 500;
+        this.jumpTo(target, peak);
+        yield this.untilGround();
+        this.stop();
+        this.face();
+        yield 850;
     }
 
     /** Hedef x'e belirli yükseklikte zıpla. */

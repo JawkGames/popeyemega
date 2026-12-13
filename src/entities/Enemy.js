@@ -175,6 +175,46 @@ class GateGuard extends Jumper {
         super.onSetup();
         this.setDisplaySize(48, 48);
         setBodyWorldSize(this, 43, 44);
+        this.hp = 6;
+        this.contactDamage = 7;
+        this.pauseUntil = 0;
+        this.resumeAt = 0;
+    }
+
+    get guardRaised() {
+        return this.body.moves ? !this.onGround : this.raisedAtHit;
+    }
+
+    update(time, delta) {
+        if (!this.body.moves) {
+            if (time < this.pauseUntil) return;
+            this.body.moves = true;
+            this.clearTint();
+            this.landedAt = time;
+        }
+        super.update(time, delta);
+    }
+
+    hurt(dmg, shot) {
+        // Lens ve dış bileziği, yayın sıkışmasına göre başlıkla birlikte hareket eder.
+        const x = this.x + this.facing * 18;
+        const y = this.y - (this.guardRaised ? 15.2 : 6.2);
+        const sx = shot.body?.center.x ?? shot.x;
+        const sy = shot.body?.center.y ?? shot.y;
+        const radius = shot.radius ?? Math.min(6, (shot.body?.height ?? 0) / 2);
+        if (Math.hypot(sx - x, sy - y) <= 7.5 + radius) {
+            return super.hurt(dmg, shot);
+        }
+        const now = this.scene.time.now;
+        if (now >= this.resumeAt && !this.frozen) {
+            this.raisedAtHit = this.guardRaised;
+            this.body.moves = false;
+            this.pauseUntil = now + 650;
+            this.resumeAt = this.pauseUntil + 950;
+            this.setTint(0x77cfff);
+        }
+        Sfx.play('deflect');
+        return 'deflect';
     }
 }
 

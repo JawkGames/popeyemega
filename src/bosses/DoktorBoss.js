@@ -1,22 +1,21 @@
 // DOKTOR — iki aşama.
-//  1) DOKTOR MAKİNESİ: dev makine, güdümlü füze + zıplayan toplar + yere çarpma.
+//  1) DOKTOR MAKİNESİ: dev makine, güdümlü füze + zıplayan toplar ve seyrek sıçramalar.
 //  2) DOKTOR (kapsül): uçar, ışınlanır, 8 yöne patlama ve nişanlı atış.
 import Phaser from 'phaser';
 import { Boss } from './Boss.js';
-import { Sfx } from '../systems/Sfx.js';
 
 export class DoktorMachine extends Boss {
     missile() {
         const t0 = this.now;
         this.shoot('missile', this.facing * 160, -160, {
-            damage: 5, life: 4500, y: this.y - 30, body: [16, 10],
+            damage: 5, life: 3100, y: this.y - 30, body: [16, 10],
             behavior: (s, time) => {
-                if (time - t0 < 350) return;
+                if (time - t0 < 350 || time - t0 > 1650) return;
                 const p = this.player;
                 const cur = Math.atan2(s.body.velocity.y, s.body.velocity.x);
                 const want = Math.atan2(p.y - s.y, p.x - s.x);
                 const a = Phaser.Math.Angle.RotateTo(cur, want, 0.035);
-                s.body.setVelocity(Math.cos(a) * 190, Math.sin(a) * 190);
+                s.body.setVelocity(Math.cos(a) * 155, Math.sin(a) * 155);
                 s.setRotation(a).setFlipX(false);
             }
         });
@@ -24,27 +23,21 @@ export class DoktorMachine extends Boss {
 
     *pattern() {
         this.face();
-        this.body.setVelocityX(this.facing * 55);
+        this.body.setVelocityX(Math.abs(this.player.x - this.x) > 260 ? this.facing * 35 : 0);
         yield 900;
         this.stop();
         this.missile();
-        yield 350;
-        this.missile();
+        yield 700;
         yield 900;
         this.face();
-        for (let i = 0; i < 3; i++) {
+        for (let i = 0; i < 2; i++) {
             this.shoot('enemy_bullet', this.facing * (120 + i * 60), -320, {
                 damage: 4, gravity: 900, bounce: 0.75, wall: 'bounce', life: 3200, y: this.y - 20
             }).setScale(1.8);
-            yield 200;
+            yield 450;
         }
         yield 700;
-        this.jumpTo(this.player.x, 70);
-        yield this.untilGround();
-        this.stop();
-        Sfx.play('stomp');
-        this.scene.fx.shake(300, 0.01);
-        yield 800;
+        yield* this.reposition(70);
     }
 }
 
@@ -73,14 +66,14 @@ export class DoktorCapsule extends Boss {
         yield 300;
         for (let i = 0; i < 8; i++) {
             const a = (Math.PI * 2 * i) / 8;
-            this.shoot('enemy_bullet', Math.cos(a) * 190, Math.sin(a) * 190, { damage: 5, x: this.x, y: this.y });
+            this.shoot('enemy_bullet', Math.cos(a) * 155, Math.sin(a) * 155, { damage: 5, x: this.x, y: this.y });
         }
         yield 650;
-        for (let i = 0; i < 3; i++) {
+        for (let i = 0; i < 2; i++) {
             this.face();
-            const v = this.aim(260);
+            const v = this.aim(205);
             this.shoot('enemy_bullet', v.vx, v.vy, { damage: 4, x: this.x, y: this.y }).setScale(1.4);
-            yield 260;
+            yield 500;
         }
         // oyuncuya doğru süzül
         const t0 = this.now;
@@ -89,9 +82,9 @@ export class DoktorCapsule extends Boss {
             const d = Math.hypot(dx, dy) || 1;
             this.body.setVelocity(dx / d * 110, dy / d * 110);
             this.face();
-            return this.now - t0 > 1300;
+            return this.now - t0 > 650;
         };
         this.body.setVelocity(0, 0);
-        yield 200;
+        yield 450;
     }
 }

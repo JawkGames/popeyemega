@@ -230,12 +230,13 @@ export class View3D {
             if (this.showcase) this.showcase.root.setEnabled(false);
             if (this.levelLayer !== gs.layer) this.loadLevel(gs);
             this.level?.update(st === Phaser.Scenes.PAUSED ? 0 : dt);
-            this.syncCamera(gs);
+            this.syncCamera(gs, st === Phaser.Scenes.PAUSED ? 0 : dt);
             if (st === Phaser.Scenes.RUNNING) this.syncObjects(gs, dt, now / 1000);
         } else {
             this.clearObjects();
             if (this.level && st !== Phaser.Scenes.RUNNING) { this.level.dispose(); this.level = null; this.levelLayer = null; }
             if (this.scenery.className !== "harbor") {
+                this.cam.getProjectionMatrix(true); // Menüde merkezli projeksiyona dön.
                 this.scrollWall = null;
                 this.scenery.replaceChildren();
                 this.scenery.className = "harbor";
@@ -252,6 +253,7 @@ export class View3D {
         this.clearObjects();
         this.level = buildLevel(this.scene, gs);
         this.levelLayer = gs.layer;
+        this.lift = null;
         gs.layer.cameraFilter |= gs.cameras.main.id;   // 2D karoları gizle
         const bg = hexColor(gs.def.theme.bg);
         if (VIEW3D.backdrop) {
@@ -267,13 +269,23 @@ export class View3D {
         this.scene.fogEnd = this.dist + 16;
     }
 
-    syncCamera(gs) {
+    syncCamera(gs, dt) {
         const c = gs.cameras.main;
         let x = c.scrollX + c.width / 2, y = c.scrollY + c.height / 2;
         const sh = c.shakeEffect;
         if (sh?.isRunning) { x -= sh._offsetX || 0; y -= sh._offsetY || 0; }
         this.scrollWall?.(x - c.width / 2, y - c.height / 2, gs.player.x);
-        this.cam.position.set(x * U, -y * U, PLANE_Z - this.dist / (c.zoom || 1));
+        // Merdivende de göz seviyesini zeminin üstünde tut. Asimetrik
+        // projeksiyon, fizik düzlemindeki noktaları aynı piksellere taşır.
+        const distance = this.dist / (c.zoom || 1);
+        const feet = gs.player.body.bottom;
+        if (this.lift === null || gs.player.onGround || gs.player.climbing) {
+            const target = Phaser.Math.Clamp(3.6 + (c.scrollY + c.height / 2 - feet) * U, 0, 6);
+            this.lift = Phaser.Math.Linear(this.lift ?? target, target, 1 - Math.exp(-12 * dt));
+        }
+        this.cam.position.set(x * U, -y * U + this.lift, PLANE_Z - distance);
+        const projection = this.cam.getProjectionMatrix();
+        projection.setRowFromFloats(2, 0, this.lift * projection.m[5] / distance, projection.m[10], 1);
         this.cam.rotation.set(0, 0, 0);
     }
 
@@ -411,7 +423,7 @@ export class View3D {
         }
         this.motors(P, dt, t);
         if (P.bounce || P.spring) {
-            const up = Number(o.frame?.name) === 1 || (o.body && !o.body.blocked?.down);
+            const up = o.guardRaised ?? (Number(o.frame?.name) === 1 || (o.body && !o.body.blocked?.down));
             if (P.spring) P.spring.scaling.y = up ? 1.4 : 0.6;
             if (P.bounce) P.bounce.position.y = up ? 3 : -1.5;
         }

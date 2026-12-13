@@ -98,7 +98,7 @@ export function piers(cols, rows, stage, theme) {
         let root, end = -Infinity;
         let seed = ice ? 46 : theme.solid % 233280;
         const random = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
-        for (let x = -3; x < cols + 6; x += 4.3 + random() * 3.7) {
+        for (let x = -3; x < cols + 14; x += 8.2 + random() * 5.7) {
             if (x > end) {
                 root = joint(parent, 'pierGroup');
                 end = x + 42;

@@ -82,16 +82,6 @@ export function surface(scene, img, type, theme) {
             line(x,0,x+4,random()*35,4,'#efffff7a');
         }
         rect(0,0,128,6,'white','#b9ffff');
-    } else if(type===T.LAVA && img) {
-        ctx.drawImage(img,0,0,128,128);
-        rect(0,0,128,12,'#fffebb','#ffb62000');
-    } else if(type===T.LAVA) {
-        rect(0,0,128,128,'#fffbc0','#ffba13','#f6430b','#93102b','#491331');
-        for(let i=0;i<130;i++) {
-            const x=random()*128, y=random()*128;
-            ctx.fillStyle=i%3?'#ffe04271':'#790c174e';
-            ctx.beginPath(); ctx.ellipse(x,y,random()*16,random()*4,0,0,Math.PI*2); ctx.fill();
-        }
     } else {
         rect(0,0,128,128,ink);
         rect(2,2,124,124,'#bfd3e9',paint,'#151e33');
@@ -151,7 +141,15 @@ export function surface(scene, img, type, theme) {
         }
         if(type===T.ONEWAY || type==='platform') {
             rect(0,0,128,128,ink,paint,ink);
-            for(let j=-3;j<7;j++) line(j*32,110,j*32+38,18,16,'#ffd140');
+            rect(0,12,128,104,'#071327','#314158','#0c1727');
+            for(let j=-3;j<7;j++) line(j*32,110,j*32+38,18,15,'#ffc348');
+            rect(0,20,128,20,'#050b1a9c','#07122900');
+            for(const x of [7,113]){
+                rect(x-2,10,13,108,ink);
+                rect(x,12,9,104,'#859eb7','#192635','#435673');
+                for(const y of [24,97])bolt(x+4,y);
+            }
+            rect(26,8,76,6,trim);
             for(const y of [0,106]) rect(0,y,128,22,'#dae8ff',paint,ink);
         }
         for(let i=0;i<31;i++){
@@ -309,6 +307,31 @@ export function iceSurface(scene, inner, image, shelf = false) {
         ctx.drawImage(image,0,128,128,128);
         ctx.globalAlpha=1;
     }
+    tex.update();
+    return tex;
+}
+
+// A periodic heat field distorted at three scales. It is baked once per level.
+export function magma(scene) {
+    const width=512,height=128;
+    const tex=new DynamicTexture('melt',{width,height},scene,true,Texture.TRILINEAR_SAMPLINGMODE);
+    tex.wrapU=Texture.WRAP_ADDRESSMODE;
+    tex.wrapV=Texture.CLAMP_ADDRESSMODE;
+    const ctx=tex.getContext(), image=ctx.createImageData(width,height);
+    const ramp=[[40,10,25],[96,17,23],[190,33,10],[254,84,4],[255,174,20],[255,251,179]];
+    for(let y=0;y<height;y++) for(let x=0;x<width;x++){
+        const u=x*Math.PI*2/width, v=y*.115;
+        const a=8*u+1.14*Math.sin(v*2+3*u)+.39*Math.sin(29*u-v*2);
+        const b=v+1.35*Math.cos(5*u+v*.4)+.38*Math.sin(18*u+v);
+        const wave=Math.sin(a)+.68*Math.cos(b)+.29*Math.sin(2*a+b)+.1*Math.sin(71*u+v*6);
+        const fissure=Math.exp(-6*Math.abs(wave));
+        const heat=.19+.11*wave+.41*fissure+.58*Math.exp(-y/42)+.034*Math.cos(183*u+31*v);
+        const t=Math.min(4.99,5*Math.max(0,heat,1-y*.025)), i=Math.floor(t);
+        const k=(width*y+x)*4;
+        for(let j=0;j<3;j++)image.data[k+j]=ramp[i][j]+(ramp[i+1][j]-ramp[i][j])*(t-i);
+        image.data[k+3]=255;
+    }
+    ctx.putImageData(image,0,0);
     tex.update();
     return tex;
 }

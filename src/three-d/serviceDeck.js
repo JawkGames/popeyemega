@@ -8,8 +8,8 @@ const palettes = {
 export function serviceDeck(element,stage) {
     const [cold,warm,label]=palettes[stage] || palettes.kesici;
     const canvas=document.createElement('canvas'), c=canvas.getContext('2d');
-    canvas.width=2560; canvas.height=420;
-    canvas.style.cssText='width:200%;height:58.3333%;top:43%;position:absolute;left:0';
+    canvas.width=2560; canvas.height=720;
+    canvas.style.cssText='width:200%;height:100%;top:0;position:absolute;left:0';
     c.scale(2,2);
     const box=(x,y,w,h,color)=>{ c.fillStyle=color; c.fillRect(x,y,w,h); };
     const steel=(x,y,w,h,...colors)=>{
@@ -41,8 +41,49 @@ export function serviceDeck(element,stage) {
         }
     }
     for(let k=0;k<2;k++){
-        c.save();c.translate(k*640,0);
-        steel(0,87,640,105,'#12253800','#0e2034ba','#08101c');
+        c.save();c.translate(k*640,154);
+        // Overhead service runs are part of the wall, not a translucent layer.
+        for(const y of [-109,-95]){
+            steel(0,y,640,11,'#0b1327','#496175','#192936','#071321');
+            box(0,y+2,640,.7,'#94b4d158');
+            for(let x=18;x<640;x+=80){
+                steel(x,y-2,6,15,'#72889b','#17273b','#0b1321');
+                box(x+1,y+2,1,6,'#bde4ff57');
+            }
+        }
+        for(let j=0;j<2;j++){
+            const x=16+j*320;
+            cable(x,-88,188,43,'#344a63');
+            cable(x,-88,188,54,'#574736');
+            steel(x+184,-118,104,55,'#5a7188','#1b283f','#10172a');
+            box(x+187,-115,98,48,'#0a1529');
+            for(let i=0;i<7;i++)steel(x+191,-110+i*6,65,5,'#4a5c75','#1b2539','#0b1527');
+            for(let i=0;i<3;i++)box(x+264,-105+i*12,14,3,i===j?warm:'#304965');
+            pool(x+271,-103+j*12,26,14,warm);
+            const color=j?warm:cold;
+            steel(x+33,-108,102,18,'#718099','#132138','#070f22');
+            box(x+38,-102,92,5,color);
+            box(x+39,-101,90,2,'#ffffff');
+            pool(x+84,-97,78,18,color);
+            pool(x+84,-72,74,62,color);
+        }
+        steel(0,87,640,125,'#152b42','#102238','#08101c');
+        // Inset ventilation bays with a machined rim and stationary vanes.
+        for(let j=0;j<4;j++){
+            const x=j*160+86;
+            steel(x-28,91,56,52,'#627589','#172a44','#43556c');
+            box(x-26,93,52,48,'#061323');
+            c.save();c.translate(x,117);
+            for(let i=0;i<9;i++){
+                c.rotate(2*Math.PI/9);
+                steel(-4,4,7,16,'#11243b','#30465a','#0d2032');
+            }
+            for(const [r,col] of [[21,'#51637a'],[19,'#132237'],[6,'#62728b'],[4,'#08172c']]){
+                c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.lineWidth=2;c.strokeStyle=col;c.stroke();
+            }
+            c.restore();
+            for(let i=-2;i<=2;i++)box(x-23,117+i*7,46,1,'#0a1526');
+        }
         for(const y of [82,89,148]) {
             steel(0,y,640,6,'#0a1726','#62849c','#344d66','#0a1422');
             for(let x=5;x<640;x+=40) steel(x,y-2,4,10,'#859bad','#172432','#0a1926');
@@ -55,8 +96,8 @@ export function serviceDeck(element,stage) {
             steel(x,77,19,25,'#688298','#31485c','#162332');
             for(let j=0;j<4;j++)box(x+3,81+j*3,13,1.5,'#091523');
             box(x+4,96,4,1.7,col);
-            c.font='bold 12px monospace';c.fillStyle='#b4d4df70';
-            c.fillText(label+'  0'+(i+1),x+29,132);
+            c.font='bold 10px monospace';c.fillStyle='#b4d4df70';
+            c.fillText(label+'  0'+(i+1),x-15,132);
             for(let j=0;j<9;j++)box(x+100+j*4,119,2,14,'#0812208f');
             if(i%2===0){
                 for(let j=0;j<5;j++) {
@@ -69,5 +110,5 @@ export function serviceDeck(element,stage) {
         c.restore();
     }
     element.append(canvas);
-    return x=>{canvas.style.transform='translateX('+(-50*((x*.56%640+640)%640)/640)+'%)';};
+    return (x,px)=>{canvas.style.transform='translateX('+(-50*(((x*.36+px*.1)%640+640)%640)/640)+'%)';};
 }

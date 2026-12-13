@@ -1,6 +1,6 @@
 // 3D platforms share meshes by tile type, including exposed metal edges.
 import { piers } from './backdrop.js';
-import { surface, iceSurface } from './surfaces.js';
+import { surface, iceSurface, magma } from './surfaces.js';
 import {
     MeshBuilder, StandardMaterial, Color3, Matrix, Mesh, TransformNode, Vector4
 } from '@babylonjs/core';
@@ -31,7 +31,7 @@ export function buildLevel(scene, gs) {
     const imgKey = gs.layer?.tileset?.[0]?.image?.key;
     const img = gs.textures.get(imgKey).getSourceImage();
     const tex = {};
-    const getTex = (i) => (tex[i] ??= surface(scene, i === T.LAVA ? gs.textures.get('basalt').getSourceImage() : img, i, theme));
+    const getTex = (i) => (tex[i] ??= surface(scene, img, i, theme));
 
     // Uzun rotalarda görüş dışında kalan blokları GPU'ya göndermemek için
     // iki ekranlık parçalara ayır. Tüm parçalar aynı dokuları paylaşır.
@@ -63,6 +63,24 @@ export function buildLevel(scene, gs) {
         mesh.material=iceMaterials.get(inner);
         mesh.position.set(c+length/2,-r-.5,zc);
     }
+    // One UV field over the whole pool. The lower row is continuous with
+    // the upper row, and only the actual free surface has a hot rim.
+    let lava;
+    function pool(c,r,length,height) {
+        if(!lava) {
+            tex[T.LAVA]=magma(scene);
+            lava=material(scene,'m_lava',tex[T.LAVA],{glow:true});
+        }
+        const side=new Vector4(0,0,length/5,1);
+        const top=new Vector4(0,.78,length/5,.98);
+        const cap=new Vector4(0,0,.2,1);
+        const mesh=MeshBuilder.CreateBox('lava',{width:length,height,depth,wrap:true,
+            faceUV:[side,side,cap,cap,top,side]},scene);
+        mesh.parent=root;
+        mesh.material=lava;
+        mesh.position.set(c+length/2,-r-height/2,zc);
+    }
+    const consumed=new Set();
     const makeBase = (type) => {
         let m;
         switch (type) {
@@ -111,10 +129,6 @@ export function buildLevel(scene, gs) {
                 m = makeBase(T.SPIKE);
                 m.bakeTransformIntoVertices(Matrix.RotationZ(Math.PI));
                 break;
-            case T.LAVA:
-                m = MeshBuilder.CreateBox('lava', { width: 1, height: 1, depth }, scene);
-                m.material = material(scene, 'm_lava', getTex(type), { glow: true });
-                break;
             default: {
                 // Bantta üst yüzün U eksenini ön yüzle aynı yönde (+X) tut.
                 const belt = type === T.CONV_L || type === T.CONV_R;
@@ -130,7 +144,21 @@ export function buildLevel(scene, gs) {
     for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
             const t = lv.tiles[r][c];
-            if (t === undefined || t < 0) continue;
+            if (t === undefined || t < 0 || consumed.has(r*cols+c)) continue;
+            if (t===T.LAVA) {
+                const start=c;
+                let height=1;
+                while(lv.tiles[r+height]?.[c]===t) height++;
+                while(lv.tiles[r][c+1]===t && !consumed.has(r*cols+c+1)) {
+                    let h=1;
+                    while(lv.tiles[r+h]?.[c+1]===t) h++;
+                    if(h!==height) break;
+                    c++;
+                }
+                for(let j=1;j<height;j++) for(let x=start;x<=c;x++) consumed.add((r+j)*cols+x);
+                pool(start,r,c-start+1,height);
+                continue;
+            }
             if (VIEW3D.detailTiles && t === T.SOLID && (lv.tiles[r-1]?.[c] ?? -1) < 0) {
                 add('edge', c, r);
             }
@@ -167,14 +195,18 @@ export function buildLevel(scene, gs) {
         mesh.thinInstanceRefreshBoundingInfo(false);
     }
 
-    const columns = VIEW3D.backdrop ? piers(cols, rows, gs.stageId, theme) : null;
+    const columns = VIEW3D.backdrop && !['doktor','bomba','tas'].includes(gs.stageId) ? piers(cols, rows, gs.stageId, theme) : null;
     if (columns) columns.parent = root;
 
     // ---------------- hareketli dokular ----------------
+
     let t = 0;
     const update = (dt) => {
         t += dt;
-        if (tex[T.LAVA]) tex[T.LAVA].uOffset = (t * 0.25) % 1;
+        if (lava) {
+            const heat=.5+.32*Math.sin(t*3.8)+.18*Math.sin(t*8.7);
+            lava.emissiveColor.set(1,.86+.14*heat,.74+.26*heat);
+        }
         const phase = t * CONVEYOR_SPEED / TILE % 1;
         if (tex[T.CONV_L]) tex[T.CONV_L].uOffset = phase;
         if (tex[T.CONV_R]) tex[T.CONV_R].uOffset = -phase;

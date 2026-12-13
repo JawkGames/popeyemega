@@ -68,11 +68,11 @@ export const BOSS_ORDER = ['kesici', 'tas', 'elektrik', 'buz', 'ates', 'bomba'];
 /** Final bossu: iki aşamalı. Önce dev makine, sonra uçan kapsül. */
 export const DOKTOR = {
     id: 'doktor',
-    name: 'DOKTOR',
+    name: 'DOKTOR KABASAKAL',
     color: 0x7a2fd0,
     phases: [
-        { key: 'doktor1', label: 'DOKTOR MAKİNESİ', texture: 'boss_doktor1', hp: 28, contactDamage: 8 },
-        { key: 'doktor2', label: 'DOKTOR', texture: 'boss_doktor2', hp: 28, contactDamage: 6 }
+        { key: 'doktor1', label: 'DR. KABASAKAL • MEKA', texture: 'boss_doktor1', hp: 28, contactDamage: 8 },
+        { key: 'doktor2', label: 'DOKTOR KABASAKAL', texture: 'boss_doktor2', hp: 28, contactDamage: 6 }
     ]
 };
 

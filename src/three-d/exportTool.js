@@ -42,7 +42,7 @@ async function exportModelNow(name) {
     const center = min.add(max).scale(0.5);
     const size = max.subtract(min);
     const radius = Math.max(size.y, size.x * .72 + size.z * .72) * 1.62;
-    const cam = new ArcRotateCamera('cam', -Math.PI / 2 + 1.02, 1.47, radius, center, scene);
+    const cam = new ArcRotateCamera('cam', -Math.PI / 2 + (name.startsWith("boss_doktor") ? .14 : 1.02), 1.47, radius, center, scene);
     cam.minZ = 0.01; cam.fov = 0.7;
     const lights = studio(scene);
 

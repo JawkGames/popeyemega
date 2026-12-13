@@ -39,7 +39,7 @@ export class StageSelectScene extends Phaser.Scene {
                 }).join('')}
                 <button class="mission doktor" aria-disabled="${!unlocked}">
                     <img src="${photo('boss_doktor2')}" alt="">
-                    <span class="boss-name">DOKTOR'UN KALESİ</span>
+                    <span class="boss-name">DR. KABASAKAL</span>
                     <span class="progress">${unlocked ? 'AÇILDI' : icon('lock') + GameState.defeated.length + ' / 6'}</span>
                 </button>
             </div>

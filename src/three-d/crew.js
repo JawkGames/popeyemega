@@ -40,6 +40,11 @@ export function blade(n,x,y,z,d) {
     facets(a,points,faces,[0xf1fcff,0xd5eaf8,0x7492b4,0xaccfe7]);
     for (const i of [-1,1]) {
         ring(a,0,0,i*.37,7.46,.28,snow,metal,side);
+        ring(a,0,0,i*.43,6.18,.14,0xbdeaff,lit,side);
+        for(let j=0;j<3;j++){
+            const t=j*2*PI/3;
+            block(a,2.76*Math.cos(t),2.76*Math.sin(t),i*.57,1.3,.46,.25,gold,metal,t+.4);
+        }
         drum(a,0,0,i*.38,5.8,5.8,.25,navy,metal,side);
         ring(a,0,0,i*.54,4.4,.42,0xff4422,lit,side);
         drum(a,0,0,i*.64,2.9,2.9,.55,gold,metal,side,6);
@@ -74,7 +79,7 @@ function fuse(n,x,y,z) {
 }
 
 function crest(n,id,x,y,z,k=1) {
-    const p=joint(n,'crest',x,y,z);
+    const p=joint(n,'crest_'+id,x,y,z);
     p.scaling.setAll(k);
     if(id==='buz') {
         for(let i=-2;i<=2;i++) {
@@ -153,9 +158,10 @@ function sailorFace(h,id) {
     crest(hat,id,0,height-.14,0,1.24);
 }
 
-function bruteFace(h,id) {
-    const [c,trim,glow]=SUITS[id];
-    const hair = id==='buz' ? 0xbbecff : id==='ates' ? 0x72190f : 0x201723;
+export function bruteFace(h,id) {
+    const doctor=id==='doktor';
+    const [c,trim,glow]=doctor?[snow,gold,0x00ffff]:SUITS[id];
+    const hair = doctor ? 0x333044 : id==='buz' ? 0xbbecff : id==='ates' ? 0x72190f : 0x201723;
     const beard=id==='buz'?0x579ecc:id==='ates'?0x3b1520:0x100f1e;
     oval(h,0,.2,0,13.8,14.4,14.6,0xe99161,'complexion',0,18);
     oval(h,1,-3.6,0,15.8,10.9,16.2,beard,'paint',0,16);
@@ -193,6 +199,33 @@ function bruteFace(h,id) {
         oval(h,x-.1,-4.04+j*.078,j*1.11,1.02,1.17,1.36,0xf6dcb9);
     }
     oval(h,6.98,-5.99,0,4.86,3.71,8.55,hair);
+    if (doctor) {
+        // The same jaw, beard and scowl as the six captains. Swept silver
+        // hair, optical loupe and brass spectacle frames replace the helmet.
+        oval(h,-2,5,0,13,6,15,0xd2dcef,'paint',0,18);
+        for(let j=-5;j<=5;j++){
+            const z=j*1.33, k=Math.abs(j);
+            stroke(h,'mane'+j,u=>[4-(14+2*Math.sin(j*2))*u,5+.46*k+(6-.51*k+2*Math.cos(j*2))*u+1.55*Math.sin(PI*u),z*(.78+.81*u)],4.2,j%2?0xffffff:0xc3d5ef);
+            stroke(h,'frost'+j,u=>[3-16*u,6.6+.46*k+(6-.5*k)*u+1.45*Math.sin(PI*u),z*(.78+.81*u)],.58,snow);
+        }
+        for(const i of [-1,1]){
+            for(let j=0;j<5;j++){
+                const z=(6+j*.28)*i, x=-2+j*1.4;
+                rod(h,[x,4,z], [x-5,6+j*1.25,i*(12-j*.53)],3.7,j%2?snow:0xc5d4eb,'paint',.08,12);
+            }
+            for(let j=0;j<3;j++) rod(h,[1,3+j,6.1*i],[-10-j,2+j*2,(8+j*.8)*i],4.2,j%2?snow:0xb8cbe0,'paint',.06,10);
+            const eye=joint(h,'spectacle',7.45,1.68,i*3.47);
+            eye.rotation.y=-i*.54;
+            ring(eye,0,0,0,5.77,.76,navy,metal,face);
+            ring(eye,.4,0,0,5.52,.4,gold,metal,face);
+            oval(eye,.42,0,0,.5,5.25,5.25,0x42caff,'glass');
+            rod(eye,[.7,1.3,i*1.45],[.7,1.88,i*.46],.37,snow,lit);
+            rod(h,[5.88,1.8,i*5.78],[0,2.1,i*7.65],.52,gold,metal);
+            stroke(h,'silver'+i,t=>[3-2*t,4-7*t,i*(6.9+.4*Math.sin(t*PI))],1.85,snow);
+        }
+        rod(h,[8,2,-1],[8,2,1],.62,gold,metal);
+        return;
+    }
     oval(h,-.5,4.91,0,15.75,8.42,16.15,c,metal);
     ring(h,-.5,4,0,15.69,1.04,navy,metal);
     ring(h,-.5,4.45,0,15.81,.45,trim,metal);
@@ -329,6 +362,15 @@ export function crew(id,boss=false) {
         oval(torso,6.33,1.48,-.21,.2,1.21,1.21,snow,lit);
         for(const i of [-1,1]) for(let j=0;j<3;j++)
             block(torso,4.64-j*.15,-.21-j*.46,i*2.51,1.02,.21,1.63,navy,metal,roll(0,-i*.33));
+        // Segmented side armour, recessed cooling slots and stitched belt.
+        for (const i of [-1,1]) {
+            for(let j=0;j<3;j++){
+                const z=i*(6.83-j*.46);
+                block(torso,-1.3,-.15-j*.82,z,4.55,.76,.82,navy,metal,-.14);
+                block(torso,-1,-.04-j*.82,z+i*.45,3.7,.25,.27,j===0?glow:trim,j===0?lit:metal,-.14);
+            }
+            for(let j=-2;j<=2;j++) oval(torso,j*1.55,-3.33,i*Math.sqrt(28-j*j*2.4),.63,.64,.54,gold,metal,0,5);
+        }
         ring(torso,0,5.26,0,8.61,2.24,boss?navy:0xe52b2d);
         if(!boss) {
             oval(torso,-4.8,5.7,0,3.61,2.9,3.87,0xc92336);

@@ -110,8 +110,9 @@ const STAGES = {
             for (let i = 0; i < 5; i++) {
                 const x = i * 128 + r() * 40, w = 70 + r() * 30;
                 slab(ctx, x, 230 - r() * 20, w, 50, '#3b5274', '#7c9cc255', '#2a3d5a');
-                truss(ctx, x + w * .6, 150 - r() * 30, 10, 90, '#526e94', 6);
-                truss(ctx, x + w * .6 - 50, 150 - r() * 30, 80, 8, '#526e94', 7);
+                const beamY=150-r()*30;
+                truss(ctx, x + w * .6, beamY, 10, 104, '#526e94', 6);
+                truss(ctx, x + w * .6 - 50, beamY, 80, 8, '#526e94', 7);
             }
             ctx.fillStyle = grad(ctx, 250, H, ['#355d8a00', '#21456e', '#173455']);
             ctx.fillRect(0, 250, P, H);
@@ -126,7 +127,16 @@ const STAGES = {
                 const hx = x + 70 + r() * 30;
                 wrap(hx, 2, u => { ctx.beginPath(); ctx.moveTo(u, top + 14); ctx.lineTo(u, top + 120); ctx.stroke(); });
                 slab(ctx, hx - 4, top + 120, 8, 10, '#c8463a', '#ff8a6a');            // kanca
-                gear(ctx, x + 150, 300 - r() * 40, 18 + r() * 10, 10, '#243a5a', '#d8a84a');
+                const pier=293-r()*21;
+                slab(ctx,x-46,pier,216,H-pier,'#142e49','#7893ab','#0b1e36');
+                for(let j=0;j<5;j++) {
+                    const left=x-40+j*34, h=15+Math.floor(r()*3)*13;
+                    slab(ctx,left,pier-h,32,h,j%2?'#274565':'#503240','#927068','#192837');
+                    for(let k=0;k<5;k++)slab(ctx,left+3+k*6,pier-h+3,2,h-4,'#19273888');
+                }
+                gear(ctx,x+150,pier-6,23,10,'#243a5a','#d8a84a');
+                slab(ctx,x-3,top-13,23,8,'#293650','#668ea9');
+                for(let k=0;k<3;k++)slab(ctx,x+1+k*7,top-12,4,5,'#ffda76');
             }
         }
     },
@@ -189,14 +199,37 @@ const STAGES = {
     buz: {   // Donmuş iskele: kuzey ışıkları, buzdağları, donmuş direkler
         sky: ['#0a2a4a', '#1d6a8a', '#8ad6e0'], fog: '#5f9ab8',
         far(ctx, r) {
-            for (let i = 0; i < 3; i++) {               // kuzey ışıkları
-                ctx.strokeStyle = ['#6affc855', '#7ac8ff44', '#c08aff33'][i]; ctx.lineWidth = 14 - i * 3;
-                ctx.beginPath();
-                for (let x = 0; x <= P; x += 8) ctx.lineTo(x, 50 + i * 18 + Math.sin(TAU * (2 * x / P) + i) * 18);
-                ctx.stroke();
+            // Striated aurora and ridges with a sunlit snow cap and shadowed gullies.
+            for(let x=0;x<P;x++){
+                const u=TAU*x/P;
+                const y=67+17*Math.sin(u*2)+11*Math.cos(5*u);
+                const h=58+21*Math.sin(u*4)+8*Math.cos(u*53);
+                ctx.fillStyle=grad(ctx,y-h,y+12,['#53d7ff00','#42cde52a','#63ffd269','#78ebfe00']);
+                ctx.fillRect(x,y-h,1,h+12);
             }
-            ridge(ctx, r, 210, 46, '#bfe6f6', [1, 2, 3, 6], '#ffffff');
-            ridge(ctx, r, 250, 26, '#86bfd8', [2, 4, 7], '#e0f6ffaa');
+            for(const k of [0,1]){
+                const crest=x=>{
+                    const a=x*TAU/P;
+                    return 200+k*43-56*Math.abs(Math.sin(2*a+k))+
+                        17*Math.cos(5*a+k)+11*Math.sin(a*11)+4*Math.sin(27*a)+1.5*Math.cos(a*79);
+                };
+                for(let x=0;x<P;x++){
+                    const y=crest(x);
+                    const slope=Math.tanh((crest(x+7)-crest(x-7))*.1);
+                    const sun=slope<0;
+                    const thick=7+5*Math.sin(x*TAU*13/P)+r()*5;
+                    ctx.fillStyle=grad(ctx,y,y+132,['#e0fcff','#8ebfdf','#5185ae']);
+                    ctx.fillRect(x,y,1,H-y);
+                    ctx.fillStyle=grad(ctx,y,y+115,['#124c8d85','#1b659368','#12477100']);
+                    ctx.globalAlpha=.52+.46*slope;
+                    ctx.fillRect(x,y,1,115);
+                    ctx.globalAlpha=1;
+                    ctx.fillStyle=sun?'#f5ffff':'#c3e9f6';
+                    ctx.fillRect(x,y,1,thick);
+                    ctx.fillStyle='#14407521';
+                    ctx.fillRect(x,y+thick,1,r()*9);
+                }
+            }
             ctx.fillStyle = grad(ctx, 270, H, ['#3a7aa000', '#2a6088']);
             ctx.fillRect(0, 270, P, H);
         },
@@ -219,7 +252,18 @@ const STAGES = {
         far(ctx, r) {
             ctx.fillStyle = '#4a1414';
             ctx.beginPath(); ctx.moveTo(170, H); ctx.lineTo(290, 120); ctx.lineTo(350, 120); ctx.lineTo(470, H); ctx.fill();
+            for(let i=0;i<84;i++){
+                const d=r()*2-1;
+                ctx.beginPath();ctx.moveTo(320+d*30,120);
+                ctx.lineTo(320+d*141,H);ctx.lineTo(320+d*109,H);
+                ctx.fillStyle=i%3?'#27091639':'#df431623';ctx.fill();
+            }
+            for(let i=0;i<60;i++){
+                const h=r();
+                glow(ctx,320+Math.sin(i*1.7)*h*29+48*h,114-h*115,8+27*h,'#361e2542');
+            }
             glow(ctx, 320, 112, 90, '#ffb43aee');
+            for(let i=0;i<54;i++) glow(ctx,294+r()*52,122-r()*58,1+r()*2,'#ffd360da');
             ctx.strokeStyle = '#ff8a2a'; ctx.lineWidth = 3;
             for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(320, 124); ctx.quadraticCurveTo(320 + d * 30, 200, 320 + d * 90, H); ctx.stroke(); }
             ridge(ctx, r, 270, 16, '#2e0c10', [2, 5, 9], '#ff6a3a66');
@@ -230,6 +274,11 @@ const STAGES = {
                 const x = i * 160 + r() * 40, top = 70 + r() * 60, w = 30 + r() * 12;
                 slab(ctx, x, top, w, H - top, '#3a1612', '#8a3a2a88', '#220a08');      // baca
                 slab(ctx, x - 4, top, w + 8, 8, '#5a2218', '#b05a3a');
+                for(let y=top+22;y<H;y+=46) {
+                    slab(ctx,x-2,y,w+4,6,'#25161b','#a75234');
+                    slab(ctx,x+6,y+10,2,23,'#8a381e');
+                }
+                for(let j=0;j<4;j++)slab(ctx,x+4+j*7,top+9,4,9,'#ff9d39','#fff38b');
                 for (let s = 0; s < 4; s++) glow(ctx, x + w / 2 + s * 6, top - 14 - s * 18, 16 + s * 6, '#4a2a2a66');   // duman
                 const fx = x + 70, fy = H - 70;                                           // ocak ağzı
                 slab(ctx, fx, fy, 52, 70, '#2a0e0c', '#6a2a1a');

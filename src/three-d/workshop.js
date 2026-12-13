@@ -27,8 +27,8 @@ function surface(type) {
     if (materials.has(type)) return materials.get(type);
     const m = new StandardMaterial(type, scene);
     const polished = type === 'alloy';
-    m.specularColor = Color3.White().scale(polished ? .48 : type === 'skin' ? 0 : .09);
-    m.specularPower = polished ? 36 : 22;
+    m.specularColor = Color3.White().scale(polished ? .56 : type === 'skin' ? 0 : .09);
+    m.specularPower = polished ? 52 : 22;
     // A low, warm fill keeps the sculpt readable when it turns away from the key.
     if (type === 'complexion') {
         m.diffuseColor = new Color3(.92, .925, .95);
@@ -129,7 +129,7 @@ function stamp(parent, key, make, x, y, z, w, h, d, color, type = 'paint', rot =
     for (const i of shape.indices) dst.indices.push(i + start);
     for (let i = 0; i < shape.positions.length; i += 3) {
         Vector3.FromArrayToRef(shape.positions, i, p);
-        const shade = type === 'light' ? 1 : Math.max(.64, Math.min(1, .91 + p.y * (key.startsWith('patch:') ? .018 : .29)));
+        const shade = type === 'light' ? 1 : Math.max(.64, Math.min(1, .91 + p.y * ((key.startsWith('patch:') || key.startsWith('panel:')) ? .018 : .29)));
         Vector3.TransformCoordinatesToRef(p, transform, p);
         Vector3.FromArrayToRef(shape.normals, i, v);
         Vector3.TransformNormalToRef(v, normal, v);
@@ -152,7 +152,35 @@ export function oval(n, x,y,z, w,h,d, color, type, rot, seg = 10) {
     stamp(n, 'o'+seg, () => VertexData.CreateSphere({segments:seg}), x,y,z,w,h,d,color,type,rot);
 }
 export function block(n, x,y,z, w,h,d, color, type, rot) {
-    stamp(n, 'b', () => VertexData.CreateBox({size:1}), x,y,z,w,h,d,color,type,rot);
+    // Round the edges of large machined panels. Thin stripes remain simple quads.
+    const small=Math.min(w,h,d);
+    if (type!==metal || small<1.25 || Math.max(w,h,d)<4) {
+        stamp(n, 'b', () => VertexData.CreateBox({size:1}), x,y,z,w,h,d,color,type,rot);
+        return;
+    }
+    const radius=Math.min(.45,small*.15);
+    stamp(n,'panel:'+w+','+h+','+d,()=>{
+        const positions=[], normals=[], indices=[];
+        const dims=[w,h,d];
+        for(let axis=0;axis<3;axis++) for(const sign of [-1,1]){
+            const start=positions.length/3, a=(axis+1)%3, b=(axis+2)%3;
+            for(let j=0;j<4;j++) for(let i=0;i<4;i++){
+                const v=[0,0,0],normal=[0,0,0];
+                v[axis]=sign*(dims[axis]/2-radius);
+                normal[axis]=sign;
+                v[a]=(i<2?-1:1)*(dims[a]/2-radius);
+                v[b]=(j<2?-1:1)*(dims[b]/2-radius);
+                normal[a]=i===0?-1:i===3?1:0;
+                normal[b]=j===0?-1:j===3?1:0;
+                const r=Math.hypot(...normal);
+                positions.push(...v.map((x,k)=>x+radius*normal[k]/r));
+                normals.push(...normal.map(x=>x/r));
+                const k=start+j*4+i;
+                if(i<3&&j<3) indices.push(...(sign>0?[k,k+4,k+1,k+1,k+4,k+5]:[k,k+1,k+4,k+1,k+5,k+4]));
+            }
+        }
+        return {positions,normals,indices};
+    },x,y,z,1,1,1,color,type,rot);
 }
 export function drum(n, x,y,z, top,bottom,h, color, type, rot, sides=24) {
     const ratio = top / bottom;
@@ -257,5 +285,8 @@ export function crystal(n,x,y,z,h,r,lean=0) {
         faces.push([0,b,c],[1,c,b]);
     }
     facets(n,points,faces,[0xc6ffff,0x267ac3,0x56cdfd,0x16469d,0xf3ffff,0x5bcafb,0x52c8fc,0x225ec6,0xb0faff,0x1a85c8,0x79edff,0x37bff5]);
-    rod(n,points[6],points[0],.14,0xeaffff,lit,.03,4);
+    for(const j of [4,6,7]){
+        rod(n,points[j],points[0],r*.077,0xeaffff,lit,.022,4);
+        rod(n,points[j],points[1],r*.042,0x72eaff,lit,.015,4);
+    }
 }

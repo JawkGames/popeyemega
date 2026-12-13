@@ -17,7 +17,7 @@ export function fireVolume(scene, small = false) {
     mesh.material = mat;
     mesh.hasVertexAlpha = true;
     mesh.isPickable = false;
-    const count = small ? 6 : 13, sides = small ? 6 : 9, steps = small ? 10 : 23;
+    const count = small ? 7 : 15, sides = small ? 6 : 9, steps = small ? 12 : 25;
     const vertices = count * (steps + 1) * sides;
     const positions = new Float32Array(vertices * 3), colors = new Float32Array(vertices * 4);
     const indices = [], circle = [], tongues = [];
@@ -56,15 +56,17 @@ export function fireVolume(scene, small = false) {
                 const z=f.z + y*.11*Math.cos(wave);
                 const eddy = f.outer ? .6+.4*Math.sin(22*y-2*t) : 1;
                 const radius=f.width*(1-u)**.72*(1+.22*curl+.16*ripple)*eddy;
-                const heat=Math.max(0, f.heat*(1-u*.87) + .083*curl);
+                const heat=Math.max(0,Math.min(1, f.heat*(1-u*.87) + .083*curl + .09*(1-u)));
+                const blueBase=Math.max(0,1-u*8)*.42;
                 const alpha=f.alpha*Math.min(1,(1-u)*5)*eddy;
                 for (const [cx,cz] of circle) {
                     positions[p++]=x+radius*cx;
                     positions[p++]=y-.5;
                     positions[p++]=z+radius*cz;
-                    colors[c++]=1;
-                    colors[c++]=Math.min(1,.065+1.24*heat);
-                    colors[c++]=.012+.77*heat**3;
+                    const hot=heat*(.92+.08*cz);
+                    colors[c++]=1-blueBase;
+                    colors[c++]=Math.min(1,.032+1.31*hot);
+                    colors[c++]=Math.min(1,blueBase+.007+.98*hot**4);
                     colors[c++]=alpha*(.44+.56*Math.abs(cz));
                 }
             }

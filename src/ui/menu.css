@@ -23,7 +23,9 @@
 .panorama canvas {position:absolute;left:0;top:0;will-change:transform}
 .panorama:before {z-index:1;content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 38%,var(--sky),transparent 76%);opacity:.14}
 .panorama:after {z-index:1;content:'';position:absolute;inset:0;background:linear-gradient(#030d2040,transparent 30%,#04112555)}
-.panorama .wall {position:absolute;inset:0;overflow:hidden;-webkit-mask-image:linear-gradient(transparent 22%,#0008 52%,#000 84%);mask-image:linear-gradient(transparent 22%,#0008 52%,#000 84%)}
+.panorama .wall {position:absolute;inset:0;overflow:hidden}
+.panorama .bulkhead {position:absolute;top:0;bottom:0;width:4%;background:linear-gradient(90deg,#0a1729,#587182 9%,#1e3548 14% 25%,#0c1928 26% 70%,#28445a 71%,#50697a 89%,#091627 95%);box-shadow:0 0 1cqw #04091a}
+.panorama .bulkhead:before {content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,#061324 0 1%,#375067 1% 4%,#708796 4% 4.5%,transparent 4.5% 23%)}
 #screens {
     container-type:inline-size;position:fixed;inset:0;margin:auto;pointer-events:none;
     width:min(100vw,177.777778vh);height:min(56.25vw,100vh);overflow:hidden;z-index:3;

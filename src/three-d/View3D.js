@@ -1,3 +1,4 @@
+import { armourFX, projectileFX, discharge } from './energy.js';
 import { fireVolume } from './combustion.js';
 import { serviceDeck } from './serviceDeck.js';
 import { brickWall } from './backdrop.js';
@@ -13,7 +14,7 @@ import { shadows, effects, atmosphere, lightHalos } from './effects.js';
 //  okuyup Babylon.js sahnesinde 3D modellerini çizer:
 //    - karo haritası  -> 3D bloklar (level3d.js)
 //    - oyuncu, bosslar, düşmanlar, mermiler, toplanabilirler -> 3D modeller (models.js)
-//    - patlama / kıvılcım / şimşek / alev -> parlayan piksel kartlar
+//    - şimşek / alev -> canlı geometri, patlama / kıvılcım -> parlayan kartlar
 //    - arayüz, yazılar, dokunmatik tuşlar -> üstteki şeffaf Phaser katmanında kalır
 //  Kamera, 2D kameranın tam karşılığıdır; böylece dokunmatik tuşlar ve
 //  arayüz 3D sahneyle hizalı kalır.
@@ -22,29 +23,18 @@ import { studio } from './workshop.js';
 import { podium } from './showcase.js';
 import Phaser from 'phaser';
 import {
-    Engine, Scene, FreeCamera, Vector3, Color3, Color4, Plane,
+    Matrix, Engine, Scene, FreeCamera, Vector3, Color3, Color4, Plane,
     MeshBuilder, StandardMaterial, DynamicTexture, Texture, TransformNode, VertexBuffer, Constants,
     SceneLoader
 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
 import { ASSETS } from '../config/assets.js';
 
-// Taş kaldırma: kolun dik açısı ve eldivenin ucu (kol ekseninde, crew.js gauntlet: el ovali y -2.24, yarı boy 3.35).
-const LIFT_ARM = Math.PI;
-const HAND_TOP = new Vector3(0, -5.59, 0);
-
-/**
- * Taş kaldırırken kol ekleminin göğüsteki yüksekliği. Dik duran yumruk eklemin
- * 1.11 altından 5.59 üstüne uzanır; eklem başın (şapka dahil) en üst noktasına konunca
- * yumruğun altı başın tepesine biner, üstü başın üstünde kalır. Bir kez ölçülür.
- */
-function liftHeight(P) {
-    const chest = P.armF.parent;
-    const top = P.head.getHierarchyBoundingVectors(true).max.y;
-    const m = chest.getWorldMatrix();
-    const scaleY = Math.hypot(m.m[4], m.m[5], m.m[6]);       // göğsün dünya ölçeği (y ekseni)
-    return (top - chest.getAbsolutePosition().y) / scaleY;
-}
+// Forearm-local point between the raised knuckles.
+const HAND_TOP = new Vector3(0, -10.45, 0);
+const SIDE_ON = new Set(['enemy_hatch','enemy_popper','enemy_turret','enemy_clam',
+    'blink_block','drop_platform','gun_platform','power_door','checkpoint',
+    'boss_doktor1','boss_doktor2','pickup_hp_s','pickup_hp_l','pickup_en_s','pickup_en_l']);
 
 /** Eldivenin ucunun dünya konumu; kökten ele matrisler bu karenin değerleriyle yeniden hesaplanır. */
 function handTop(arm) {
@@ -143,6 +133,7 @@ export class View3D {
             if (nm === 'legL') parts.legL = n;
             else if (nm === 'legR') parts.legR = n;
             else if (nm === 'armF') parts.armF = n;
+            else if (nm === 'fore' && n.parent.name==='armF') parts.fore=n;
             else if (nm === 'armB') parts.armB = n;
             else if (nm === 'chest' || nm === 'head') parts[nm] = n;
             else if (nm === 'turn') parts.turns.push(n);
@@ -177,6 +168,7 @@ export class View3D {
                 m.onAfterRenderObservable.add(() => { scene.clipPlane = null; });
             }
         }
+        if (parts.head) parts.effects=armourFX(node);
         return { node, parts, tpl: t };
     }
 
@@ -317,14 +309,38 @@ export class View3D {
         const bg = hexColor(gs.def.theme.bg);
         if (VIEW3D.backdrop) {
             atmosphere(this.scenery, gs.stageId);
-            // Yakın tuğla duvar alttan yükselir, üstünde bölümün manzarası görünür.
+            // Dışarıya açılan geçitler sert kenarlı. Manzara duvardan görünmez.
             const near = document.createElement('div');
             near.className = 'wall';
             this.scenery.prepend(near);
             const wall = brickWall(near, gs.def.theme);
-            const view = vista(this.scenery, gs.stageId);
-            const deck = serviceDeck(this.scenery, gs.stageId);
-            this.scrollWall = (x, y, px) => { view(x, y); wall(x, y, px); deck(x); };
+            const deck = serviceDeck(near, gs.stageId);
+            const outside = !['doktor','bomba'].includes(gs.stageId);
+            const view = outside ? vista(this.scenery, gs.stageId) : null;
+            const start = {buz:2.1, kesici:2.4, tas:0, ates:.4, elektrik:1.1}[gs.stageId] || 0;
+            const span = gs.stageId==='buz' ? 3.4 : 2.05;
+            const jamb = document.createElement('div');
+            jamb.className='bulkhead';
+            near.append(jamb);
+            this.scrollWall = (x, y, px) => {
+                if (view) {
+                    // One moving boundary at most per viewport. Close the wall
+                    // for the arena so the skyline never crosses a boss fight.
+                    const distanceToArena=((gs.lv.cols-20)*32-x)/640*.72;
+                    const u=(Math.max(0,x)/640*.72+start)%6;
+                    const open=u>=2 && u<2+span;
+                    const edge=open ? Math.min(1,Math.max(0,distanceToArena),2+span-u)
+                        : distanceToArena<2-u ? 1 : Math.min(1,2-u+(u>=2+span?6:0));
+                    const sealed=x>=(gs.lv.cols-20)*32;
+                    near.style.clipPath=sealed ? 'none' : open
+                        ? 'inset(0 0 0 '+edge*100+'%)' : 'inset(0 '+(1-edge)*100+'% 0 0)';
+                    jamb.hidden=sealed || edge>=1;
+                    jamb.style.left=(edge*100-(open?0:4))+'%';
+                    if(!sealed && (open || edge<1)) view(x,y);
+                } else jamb.hidden=true;
+                wall(x, y, px);
+                deck(x,px);
+            };
         }
         // Kenar ışığı bölümün vurgu rengini alır (her bölüm kendi ışığıyla parlar).
         const rim = this.lights?.[2];
@@ -401,7 +417,10 @@ export class View3D {
             if (o === gs.player && gs.weapons.current.id !== 'buster') key = 'player_' + gs.weapons.current.id;
             if (e && e.key !== key) { e.node.dispose(); e = null; }
             if (!e) {
-                if (BUILDERS[key] || this.templates[key]) e = this.instantiate(key);
+                if (key==='bolt') {
+                    const node=new TransformNode('discharge',this.scene);
+                    e={node,arc:discharge(node,1)};
+                } else if (BUILDERS[key] || this.templates[key]) e = this.instantiate(key);
                 else if (TEXTURED_BOXES[key]) e = this.makeBox(o);
                 else if (key === 'flame') {
                     const fire = fireVolume(this.scene, true);
@@ -423,6 +442,7 @@ export class View3D {
                         plume.position.set(-2,10,1);
                     }
                 }
+                e.stream=projectileFX(e.node,key);
                 e.halo = this.addHalo(e.node, key);
                 e.key = key;
                 this.objects.set(o, e);
@@ -454,6 +474,14 @@ export class View3D {
         const dir = o.flipX && !climb ? -1 : 1;
         n.position.set(cx * U, -cy * U, PLANE_Z);
 
+        if (e.arc) {
+            const v=o.body.velocity;
+            n.rotation.z=Math.atan2(-v.y,v.x);
+            n.scaling.setAll(31*U);
+            e.arc(t);
+            return;
+        }
+        e.stream?.(t);
         if (e.fire) {
             e.fire.update(t);
             e.fire.mesh.visibility = o.alpha;
@@ -488,18 +516,27 @@ export class View3D {
         const angle = o === o.scene.player ? VIEW3D.playerAngle
             : e.parts.chest ? VIEW3D.crewAngle : o.owner ? .12 : VIEW3D.faceCamera;
         n.rotation.y = o.fixedYaw ?? ((climb ? -Math.PI / 2 : dir * angle) + (tpl.yaw || 0));
+        if (SIDE_ON.has(e.key)) {
+            n.rotation.y=0;
+            // Cancel lateral perspective at the object's centre. Camera lift
+            // still exposes the deck, without twisting the hinge or platform.
+            const slope=(n.position.x-this.cam.position.x)/(PLANE_Z-this.cam.position.z);
+            e.align ??= Matrix.Identity();
+            e.align.setRowFromFloats(2,slope*dir,0,1,0);
+            n.setPreTransformMatrix(e.align);
+        }
         if (o.backZ != null) n.position.z = o.backZ;   // zeminin arka tarafında duran nesneler (güç kapısı)
         n.rotation.z = -o.rotation * dir;
         // TAŞ KALDIR: taş, kaldıran elin üst yüzeyine oturur (el o.liftHand'i her kare yazar).
         const hand = o.heldBy?.liftHand;
-        if (hand) n.position.set(hand.x, hand.y + o.displayHeight * U * .5, hand.z);
+        if (hand) n.position.set(hand.x, hand.y + o.displayHeight * U * .397, hand.z);
         // The disc lives in the XY plane. Rotating its mirrored root and the
         // hub together used to cancel on return and tilt the whole silhouette.
         if (e.key === 'saw' || e.key === 'cutter') {
             n.rotation.set(0,0,0);
             n.scaling.x = s;
         }
-        if (e.key === 'fireball' && o.body) {
+        if (e.stream && o.body) {
             // Orbiting shield orbs use body.reset, so infer their tangent from the radius.
             const { x, y } = o.shield
                 ? { x: o.scene.player.y-o.y, y: o.x-o.scene.player.x }
@@ -549,7 +586,8 @@ export class View3D {
         const step = climb ? Math.sin(o.y * Math.PI / 8) : 0;
         if (P.legL) P.legL.rotation.z = climb ? .33 - step * .58 : pose === 'jump' ? .68 : sw;
         if (P.legR) P.legR.rotation.z = climb ? .33 + step * .58 : pose === 'jump' ? -0.41 : -sw;
-        if (P.armF) {
+        const lifting = hero && P.fore && o.liftRock && !o.holding;
+        if (P.armF && !lifting) {
             let r = moving ? -sw * .7 : P.chest ? -.12 : 0;
             if (pose === 'attack') r = 1.5;
             else if (pose === 'jump' && !hero) r = 2.7;
@@ -576,16 +614,11 @@ export class View3D {
             if (P.armF) P.armF.rotation.z = r;
             if (P.armB) P.armB.rotation.z = r;
         }
-        // TAŞ KALDIR: sağ el (armF) dik yukarı; taş elin üstüne oturur (konum gövde eğildikten sonra alınır).
-        const lifting = hero && !climb && P.armF && o.liftRock && !o.holding;
-        if (P.armF && hero) {
-            e.armY ??= P.armF.position.y;
-            if (lifting) {
-                e.liftY ??= liftHeight(P);
-                P.armF.rotation.z += (LIFT_ARM - P.armF.rotation.z) * (1 - Math.exp(-dt*24));
-            }
-            const y = lifting ? e.liftY : e.armY;   // yumruk başın üstüne çıkar, bırakınca omuza döner
-            P.armF.position.y += (y - P.armF.position.y) * (1 - Math.exp(-dt*20));
+        // Keep the shoulder attached. Rotate the bent forearm toward the
+        // crown, then sample its knuckles after applying the running pose.
+        if(hero && P.fore) {
+            if(lifting) P.armF.rotation.z=3.43;
+            P.fore.rotation.z=lifting ? -.19 : .48;
         }
         if (P.chest) {
             P.chest.position.y = moving ? Math.abs(sw)*1.89 : Math.sin(t*3)*.25;
@@ -593,7 +626,7 @@ export class View3D {
             P.chest.rotation.z += (lean-P.chest.rotation.z)*(1-Math.exp(-dt*13));
             if (P.head) P.head.rotation.z = -P.chest.rotation.z*.8;
         }
-        o.liftHand = lifting ? handTop(P.armF) : null;
+        o.liftHand = lifting ? handTop(P.fore) : null;
         this.motors(P, dt, t, o);
         if (e.key === 'enemy_flyer') {
             e.beat=(e.beat ?? 0)+dt*(o.state==='dive'?34:22);
@@ -619,8 +652,8 @@ export class View3D {
             const rise = o.rise ?? 1;
             const k = Math.min(1, rise / .3), up = Math.max(0, (rise - .3) / .7);
             P.pop.position.y = (up - 1) * 26;
-            if (P.lidL) P.lidL.rotation.x = -1.85 * k;
-            if (P.lidR) P.lidR.rotation.x = 1.85 * k;
+            if (P.lidL) P.lidL.position.z = -14 - 10*k;
+            if (P.lidR) P.lidR.position.z = 14 + 10*k;
             if (P.clip && P.lidL) P.clip.d = P.lidL.getAbsolutePosition().y;
             const pl = o.scene?.player;
             if (P.armF && pl) P.armF.rotation.z = Math.max(-.6, Math.min(.6, Math.atan2(o.y - pl.y, Math.abs(pl.x - o.x) + 1)));
@@ -659,9 +692,9 @@ export class View3D {
     }
 
     motors(P, dt, t, o=null) {
+        if (P.effects) for(const update of P.effects) update(t);
         for (const sp of P.spins) {
-            if (o?.texture.key === 'saw') sp.rotation.z = -o.x/14;
-            else if (o?.texture.key === 'cutter') sp.rotation.z = -o.rotation;
+            if (o?.texture.key === 'saw' || o?.texture.key === 'cutter') sp.rotation.z = -o.rotation;
             else sp.rotation.z -= dt*5;
         }
         for (const tn of P.turns) tn.rotation.y += dt * 2.2;

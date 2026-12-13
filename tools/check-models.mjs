@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { NullEngine, Scene } from '@babylonjs/core';
 import { BUILDERS, setModelScene, GLOW_CARDS, TEXTURED_BOXES } from '../src/three-d/models.js';
+import { armourFX, discharge, projectileFX } from '../src/three-d/energy.js';
 import { fireVolume } from '../src/three-d/combustion.js';
 import { piers } from '../src/three-d/backdrop.js';
 import { LEVELS } from '../src/levels/index.js';
@@ -23,6 +24,10 @@ for (const small of [false, true]) {
     const end = fire.mesh.getVerticesData('position');
     assert(end.every(Number.isFinite));
     assert(end.some((v, i) => i % 3 === 2 && Math.abs(v - start[i]) > .001));
+    const frozen=end.slice();
+    fire.update(.16,true);
+    fire.update(.52,true);
+    assert.deepEqual(fire.mesh.getVerticesData('position'),frozen);
     fire.mesh.dispose();
 }
 for (const key of Object.keys(ASSETS)) {
@@ -59,6 +64,23 @@ for (const [key, build] of Object.entries(BUILDERS)) {
     const json = JSON.parse(file.toString('utf8',20,20+file.readUInt32LE(12)));
     assert.equal(json.meshes.length,root.getChildMeshes().length,key);
     assert(existsSync('models-export/onizleme/'+key+'.png'),key);
+    if (/^(player|boss)_(ates|elektrik|buz)$/.test(key)) {
+        const effects=armourFX(root);
+        assert(effects.length>0, key+' efekt');
+        for(const update of effects) update(.32);
+    }
+    if(key.startsWith('boss_doktor')) {
+        assert(root.getDescendants().some(n=>n.name==='scientist'));
+        assert.equal(root.getDescendants().filter(n=>n.name==='spectacle').length,2);
+    }
+    if(key.startsWith('player')) assert(root.getDescendants().some(n=>n.name==='fore' && n.parent.name==='armF'));
+    const update=key==='bullet'?discharge(root,1):projectileFX(root,key);
+    if(update) {
+        const before=update.mesh.getVerticesData('position').slice();
+        update(.63);
+        const after=update.mesh.getVerticesData('position');
+        assert(after.every(Number.isFinite) && after.some((v,i)=>v!==before[i]),key+' iz');
+    }
     root.dispose();
 }
 // Sütunların en uzun haritanın sonuna kadar devam ettiğini de kontrol et.

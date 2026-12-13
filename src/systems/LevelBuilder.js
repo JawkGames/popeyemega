@@ -62,6 +62,7 @@ export function parseLevel(def) {
                 case 'K': o.drops.push(cell); break;
                 case 'M': o.platforms.push({ ...cell, axis: 'x' }); break;
                 case 'V': o.platforms.push({ ...cell, axis: 'y' }); break;
+                case 'N': o.platforms.push({ ...cell, axis: 'x', gun: true }); break;
                 case 'Z': beamCells.push(cell); break;
                 case 'F': o.pillars.push(cell); break;
                 case 'S': o.steels.push(cell); break;

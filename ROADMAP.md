@@ -54,7 +54,8 @@ Durumlar: **Yapıldı** / **Yapılacak** / **Kısmen** (kısmen yapılmışsa ne
 Harf: bölüm haritasında (`src/levels/*.js`) düşmanı yerleştiren karakter (`src/levels/legend.js`).
 
 ### 1. Uçan platform: üstüne binilir, etrafa mermi atar
-- **Durum:** Yapılacak
+- **Durum:** Yapıldı
+- **Nasıl/nerede:** `N` harfi, `src/entities/MovingPlatform.js` > `GunPlatform` (`GUN_PLATFORM` ayarları), model `gun_platform`. `M` gibi yatay gider gelir ve binilir (`platforms` grubunda, düşman değil). Oyuncu yakınken 2,6 sn'de bir, namlu ağızları parladıktan sonra (`drv_charge`) iki yana düz ve iki yana çapraz aşağı mermi atar; üstündeki oyuncuya değmez. Oyuncu mermisi değince 2,6 sn durur, gözleri kapanıp açılır (`drv_awake`; çarpışma `GameScene` > `playerShots`/`platforms` overlap). Kesici r21, Taş r17 ve Bomba r06 çukurlarında.
 - **Fikir:** Havada süzülen bir platform-robot. Oyuncu üstüne binip boşluğu geçer; robot ara ara
   etrafına (çapraz 4 yön veya 8 yön) mermi saçar. Referans: kırmızı-beyaz gözlü uçan platformlar,
   üstünde Mega Man duruyor.

@@ -492,6 +492,39 @@ function dropPlatform(n) {
     for(const x of [-24,-8,8,24]) block(w,x,-1,-13.4,3,7,1,0x6e3f17,'paint');
     for(const x of [-20,20]) { drum(w,x,-8,0,3,5,6,steel,metal); ring(w,x,-11,0,5,1,0xff4a2b,lit); }
 }
+function gunPlatform(n) {
+    // Silahlı uçan platform (ROADMAP 1): üstü düz güverte, önünde iki göz, uçlarda namlular,
+    // altında dönen pervane. Vurulunca gözler kapanır (drv_awake), ateşten önce namlu ağzı
+    // parlar (drv_charge). Yan paneller bölüm renginde.
+    block(n,0,4.5,0,96,5,28,hull,metal);
+    block(n,0,7.4,0,96,1.2,28,gold,metal);
+    for(const x of [-36,-12,12,36]) block(n,x,7.9,-14.2,10,.5,.4,mint,lit);
+    oval(n,0,-4,0,74,16,26,steel,metal,0,12);
+    const st=joint(n,'stage',0,0,0);
+    for(const i of [-1,1]) block(st,i*40,-1,-.5,14,8,27,white,'paint');
+    for(const i of [-1,1]) {
+        const x=i*15;
+        oval(n,x,-4,-11.6,14,12,4,black,metal,0,10);
+        const eye=joint(n,'drv_awake_sy_0.08',x,-4,-13);
+        oval(eye,0,0,0,11,9,2.4,0xffffff,'paint',0,10);
+        oval(eye,i*1.4,0,-1,5.2,5.2,1.4,0xe02424,lit,0,8);
+        oval(eye,i*1.4,0,-1.6,2,2,.8,black,metal,0,6);
+        // namlular: yana düz ve çapraz aşağı
+        rod(n,[i*44,-1,0],[i*52,-1,0],3.4,hull,metal);
+        rod(n,[i*38,-7,0],[i*45,-14,0],3.4,hull,metal);
+        for(const [mx,my] of [[i*52.5,-1],[i*45.5,-14.5]]) {
+            ring(n,mx,my,0,3.8,.6,gold,metal,i>0?front:-front);
+            const glow=joint(n,'drv_charge_sa_0.15',mx,my,0);
+            oval(glow,0,0,0,4.4,4.4,4.4,0xff5a1e,lit,0,6);
+        }
+    }
+    drum(n,0,-12.5,0,18,22,4,hull,metal,0,12);
+    const mast=joint(n,'rotor',0,-15.5,0);
+    mast.rotation.x=PI/2;
+    const r=joint(mast,'spin');
+    for(const k of [0,1]) block(r,0,0,0,k?30:3,k?3:30,1,0xd9f2ff,metal);
+    oval(r,0,0,0,4,4,3,gold,metal,0,6);
+}
 function pickaxe(n) {
     rod(n,[0,-8,0],[0,7,0],2.4,0x8c5a2b);
     arc(n,[[-8,3,0],[-3,7,0],[0,7.6,0],[3,7,0],[8,3,0]],2.6,steel,metal);
@@ -534,7 +567,7 @@ export const machines = {
     enemy_turret:n=>bot(n,'turret',0x11c684), enemy_jumper:n=>bot(n,'jumper',gold),
     enemy_bomber:n=>bot(n,'bomber',0x50648c),
     enemy_hatch:hatchPod, enemy_clam:clam, enemy_shielder:shieldBot, enemy_eye:eyeBot, pickaxe,
-    blink_block:blinkBlock, drop_platform:dropPlatform,
+    blink_block:blinkBlock, drop_platform:dropPlatform, gun_platform:gunPlatform,
     enemy_lava:lavaImp, enemy_popper:popper, enemy_crawler:crawler,
     enemy_propeller:propeller, enemy_plane:plane, enemy_walker_rock:n=>bot(n,'walker',0xfe3534,true),
     saw:n=>blade(n,0,0,0,28), cutter:n=>blade(n,0,0,0,18),

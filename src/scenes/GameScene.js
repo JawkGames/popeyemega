@@ -20,7 +20,7 @@ import { Attacks } from '../systems/Attacks.js';
 import { Player } from '../entities/Player.js';
 import { ENEMY_TYPES, NO_RESPAWN } from '../entities/Enemy.js';
 import { Pickup } from '../entities/Pickup.js';
-import { MovingPlatform } from '../entities/MovingPlatform.js';
+import { MovingPlatform, GunPlatform } from '../entities/MovingPlatform.js';
 import { BlinkChain, DropPlatform } from '../entities/Blocks.js';
 import { ElectricBeam, FirePillar } from '../entities/Hazards.js';
 import { PlayerWeapons } from '../weapons/PlayerWeapons.js';
@@ -90,7 +90,7 @@ export class GameScene extends Phaser.Scene {
         for (const c of o.steels) this.addBlock(c.x, c.y, 'steel');
         for (const c of o.gates) this.addBlock(c.x, c.y, 'gate');
         for (const c of o.switches) this.addBlock(c.x, c.y, 'switch');
-        for (const c of o.platforms) { const p = new MovingPlatform(this, c); this.platforms.add(p); p.setup(); }
+        for (const c of o.platforms) { const p = c.gun ? new GunPlatform(this, c) : new MovingPlatform(this, c); this.platforms.add(p); p.setup(); }
         for (const c of o.drops) { const p = new DropPlatform(this, c); this.platforms.add(p); p.setup(); }
         this.blinks = BlinkChain.group(o.blinks).map((cells) => new BlinkChain(this, cells));
         for (const b of o.beams) this.hazards.push(new ElectricBeam(this, b));
@@ -261,6 +261,9 @@ export class GameScene extends Phaser.Scene {
         P.add.collider(this.playerShots, this.layer, (s, t) => this.shotHitsWall(s, t), shotTile);
         P.add.collider(this.playerShots, this.blocks, (s, b) => this.shotHitsBlock(s, b), (s) => s.wall !== 'pass');
         P.add.collider(this.playerShots, this.doors, (s) => this.shotHitsWall(s), (s) => s.wall !== 'pass');
+        // Silahlı platform (ROADMAP 1): vurulunca bir süre durur, mermi söner
+        P.add.overlap(this.playerShots, this.platforms, (s, pl) => { if (!s.active) return; pl.hitByShot(this.time.now); this.shotHitsWall(s); },
+            (s, pl) => pl.gun && s.wall !== 'pass');
         P.add.overlap(this.playerShots, this.enemyShots, (a, b) => { if (b.active) { this.fx.pop(b.x, b.y, 0xff9030); b.destroy(); } }, (a) => a.shield);
 
         P.add.overlap(p, this.enemyShots, (pl, s) => this.enemyShotHitsPlayer(s));

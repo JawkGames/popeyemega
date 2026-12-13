@@ -76,6 +76,7 @@ export const ASSETS = {
     steel_block:   { url: null, shape: 'rect', w: 32, h: 32, color: 0x8496ae },
     gate_block:    { url: null, shape: 'rect', w: 32, h: 32, color: 0x3c4a66 },
     switch_block:  { url: null, shape: 'rect', w: 32, h: 32, color: 0x3fbf62 },
+    gun_platform:  { url: null, shape: 'rect', w: 96, h: 16, color: 0x8a96a8 },
     drop_platform: { url: null, shape: 'rect', w: 64, h: 16, color: 0xd08a3c },
     power_door:    { url: null, shape: 'rect', w: 40, h: 64, color: 0x34465f },
     checkpoint:    { url: 'assets/sprites/checkpoint.png', shape: 'rect', w: 8,  h: 32, color: 0x40ff90, frames: 2, fps: 3 },

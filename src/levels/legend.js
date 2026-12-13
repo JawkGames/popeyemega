@@ -15,6 +15,7 @@
 //   I  buz kütlesi (sadece ŞİMŞEK parçalar)
 //   M  yatay hareketli platform (3 karo genişlik, ±3 karo gider gelir)
 //   V  dikey hareketli platform (4 karo yukarı çıkar iner)
+//   N  silahlı uçan platform (M gibi binilir; ara ara yanlara/çapraz aşağı ateş eder, vurulunca durur)
 //   Z  elektrik ışını (yanıp söner, değince hasar)
 //   F  ateş sütunu (yerden belli aralıkla fışkırır)
 //   Y  yanıp sönen blok (yakın Y'ler zincir olur, sırayla belirir; zamanlayıp atla)

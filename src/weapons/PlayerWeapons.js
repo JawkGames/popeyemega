@@ -3,12 +3,12 @@
 //  Yeni silah: config/weapons.js'e ekle + burada FIRE[id] fonksiyonu yaz.
 // =====================================================================
 import { WEAPONS, WEAPON_ORDER, ENEMY_DAMAGE } from '../config/weapons.js';
-import { PLAYER, TILE } from '../config/game.js';
+import { PLAYER, TILE, PHYS } from '../config/game.js';
 import { GameState } from '../systems/GameState.js';
 import { spawnShot } from '../entities/Projectile.js';
 import { Sfx } from '../systems/Sfx.js';
 import { Controls } from '../systems/Controls.js';
-import { CHARGE, GRAB, ICE_PATH } from '../config/abilities.js';
+import { CHARGE, GRAB, ICE_PATH, SPECIAL } from '../config/abilities.js';
 
 export class PlayerWeapons {
     constructor(scene, player) {
@@ -24,6 +24,20 @@ export class PlayerWeapons {
         this.charge = 0;          // ŞARJLI VURUŞ: ateşin basılı tutulduğu süre (ms)
         this.charging = false;
         this.icePath = [];        // BUZ YOLU blokları (en eskisi önde)
+        this.chargeReadyAt = 0;   // forma özel şarjlı vuruşun yeniden hazır olacağı an (SPECIAL.cooldown)
+        this.breath = null;       // ATEŞ şarjı: alev kusma { until, next }
+        this.ring = null;         // TAŞ şarjı: düşeceği yeri gösteren halka
+        ringTexture(scene);
+    }
+
+    /** Bu formun kendine özel şarjlı vuruşu var mı (yoksa TEMEL REİS'in şarjlı mermisi). */
+    get specialCharge() { return !!CHARGED[this.current.id]; }
+
+    /** Şarjlı vuruş bekleme durumu: null = gösterme, 0..1 = dolum (1 hazır). */
+    chargeCool() {
+        if (!GameState.has('charge') || !this.specialCharge) return null;
+        const left = this.chargeReadyAt - this.scene.time.now;
+        return left <= 0 ? 1 : 1 - left / SPECIAL.cooldown;
     }
 
     get list() { return GameState.unlockedWeapons(); }
@@ -60,7 +74,7 @@ export class PlayerWeapons {
     }
 
     count(weapon) {
-        return this.scene.playerShots.getChildren().filter((s) => s.active && s.weapon === weapon && !s.fragment).length;
+        return this.scene.playerShots.getChildren().filter((s) => s.active && s.weapon === weapon && !s.fragment && !s.special).length;
     }
 
     /** Ateş tuşuna basıldı. */
@@ -80,7 +94,8 @@ export class PlayerWeapons {
     shootPressed() {
         if (this.held) { this.throwHeld(); this.charging = false; return; }
         this.fire();
-        this.charging = GameState.has('charge');
+        // forma özel şarj beklemedeyse sayılmaz (TEMEL REİS'in şarjı beklemesizdir)
+        this.charging = GameState.has('charge') && (!this.specialCharge || this.scene.time.now >= this.chargeReadyAt);
         this.charge = 0;
     }
 
@@ -104,12 +119,13 @@ export class PlayerWeapons {
         });
         this.shieldOrbs = this.shieldOrbs.filter((o) => o.active);
         this.updateCharge(delta);
+        this.updateBreath();
     }
 
     updateCharge(delta) {
         const p = this.player;
         if (!this.charging) return;
-        if (p.dead || !GameState.has('charge')) { this.charging = false; this.charge = 0; p.updateTint(); return; }
+        if (p.dead || !GameState.has('charge')) { this.charging = false; this.charge = 0; p.updateTint(); this.hideRing(); return; }
         if (Controls.down.shoot) {
             const before = this.charge;
             if (!p.locked) this.charge += delta;
@@ -118,6 +134,7 @@ export class PlayerWeapons {
                 if (full && before < CHARGE.time) Sfx.play('bossFill');
                 const blink = Math.floor(this.charge / (full ? 60 : 110)) % 2;
                 if (blink) p.setTint(full ? 0xfff07a : 0x9ff3ff); else p.updateTint();
+                if (this.current.id === 'tas') this.showRing(full);
             }
             return;
         }
@@ -125,12 +142,60 @@ export class PlayerWeapons {
         this.charging = false;
         this.charge = 0;
         p.updateTint();
-        if (ready && !p.locked) this.fireCharge();
+        const spot = this.ring && this.ring.visible ? { x: this.ring.x, y: this.ring.y } : null;
+        this.hideRing();
+        if (ready && !p.locked) this.fireCharge(spot);
     }
 
-    /** ŞARJLI VURUŞ (ELEKTRİK kapısından): her formda çalışır, delip geçer. */
-    fireCharge() {
+    // ------------------------------------------------------------ TAŞ şarjı: halka
+    /** Zıplayıp ineceği yer: önde en çok SPECIAL.tas.reach px, duvarda durur, altındaki zemin. */
+    slamSpot() {
+        const p = this.player, s = this.scene, dir = p.facing, C = SPECIAL.tas;
+        const arcY = p.body.top - TILE * 1.5;
+        let far = 0;
+        for (let d = 8; d <= C.reach; d += 8) {
+            const x = p.x + dir * d;
+            if (s.isSolidAt(x + dir * 10, arcY) || s.isSolidAt(x + dir * 10, p.body.top + 4)) break;
+            far = d;
+        }
+        const groundBelow = (x) => {
+            for (let y = p.body.top + 2; y < p.body.bottom + TILE * 5; y += 4) {
+                if (s.isSolidAt(x, y) || s.isFloorAt(x, y)) return Math.floor(y / TILE) * TILE;
+            }
+            return null;
+        };
+        for (let d = far; d >= 0; d -= 8) {
+            const x = p.x + dir * d, y = groundBelow(x);
+            if (y !== null) return { x, y };
+        }
+        return { x: p.x, y: p.body.bottom };
+    }
+
+    showRing(full) {
+        const spot = this.slamSpot();
+        if (!this.ring || !this.ring.active) this.ring = this.scene.add.image(spot.x, spot.y, 'slam_ring').setDepth(9);
+        const r = this.ring.setVisible(true).setPosition(spot.x, spot.y - 2);
+        const k = full ? 1 + 0.08 * Math.sin(this.scene.time.now / 70) : 0.75;
+        r.setDisplaySize(SPECIAL.tas.radius * 1.5 * k, 14 * k).setAlpha(full ? 1 : 0.55);
+        r.setTint(full ? 0xffd27a : 0xc8a070);
+    }
+
+    hideRing() { if (this.ring && this.ring.active) this.ring.setVisible(false); }
+
+    /**
+     * ŞARJLI VURUŞ (ELEKTRİK kapısından): her formda çalışır. TEMEL REİS'te delici mermi;
+     * diğer formlarda forma özel vuruş (CHARGED), sonra SPECIAL.cooldown bekler.
+     */
+    fireCharge(spot) {
         const p = this.player;
+        const own = CHARGED[this.current.id];
+        if (own) {
+            if (this.scene.time.now < this.chargeReadyAt) return;
+            own.call(this, p, spot);
+            this.chargeReadyAt = this.scene.time.now + SPECIAL.cooldown;
+            this.scene.events.emit('player-shoot', this.current.id);
+            return;
+        }
         this.shot('charge_shot', {
             weapon: 'buster', damage: CHARGE.enemy, bossDamage: CHARGE.boss, pierce: true, charged: true,
             vx: p.facing * CHARGE.speed, life: 1800, body: [20, 18]
@@ -138,6 +203,81 @@ export class PlayerWeapons {
         this.scene.fx.pop(p.x + p.facing * 18, p.y - 2, 0xfff07a);
         p.shootPoseUntil = this.scene.time.now + 300;
         Sfx.play('special');
+    }
+
+    /** ATEŞ şarjı: süre boyunca kol ileride, önüne alev dilleri saçar. */
+    updateBreath() {
+        const b = this.breath, p = this.player, s = this.scene;
+        if (!b) return;
+        const now = s.time.now, C = SPECIAL.ates;
+        if (now > b.until || p.dead || p.locked || this.current.id !== 'ates') {
+            this.breath = null;
+            p.breathing = false;
+            return;
+        }
+        p.breathing = true;                  // 3D: iki kol ileri
+        p.shootPoseUntil = now + 90;
+        if (now < b.next) return;
+        b.next = now + C.every;
+        const dir = p.facing;
+        const f = this.shot('flame', {
+            weapon: 'ates', special: true, charged: true, damage: C.enemy, bossDamage: C.boss, pierce: true,
+            wall: 'destroy', life: C.life, dx: dir * 6, dy: -2, body: [16, 16],
+            vx: dir * C.speed, vy: (Math.random() - 0.5) * 70,
+            behavior: (shot, time) => {
+                const k = Math.min(1, (time - shot.born) / C.life);
+                shot.setDisplaySize(18 + 46 * k, 26 + 34 * k);
+                shot.setAlpha(1 - k * k);
+            }
+        });
+        f.setRotation(dir * Math.PI / 2);    // 3D alev dili yatar, ucu ileri bakar
+        if (Math.floor(now / C.every) % 3 === 0) Sfx.play('special');
+    }
+
+    /** TAŞ şarjı indi: deprem vuruşu, sarsıntı, yanına alınabilir bir taş düşer. */
+    slamLand() {
+        const p = this.player, s = this.scene, C = SPECIAL.tas;
+        if (p.dead || !p.active) return;
+        const x = p.x, y = p.body.bottom;
+        s.attacks.explode(x, y - 12, C.radius, {
+            owner: 'player', weapon: 'tas', damage: C.enemy, bossDamage: C.boss, breakBlocks: false, color: 0xc89060
+        });
+        s.fx.shake(340, 0.015);
+        for (const dx of [-C.radius * 0.6, -C.radius * 0.25, C.radius * 0.25, C.radius * 0.6]) s.fx.pop(x + dx, y - 4, 0x9a6b3c);
+        this.dropRock(p.facing, y);
+    }
+
+    /** Yere (alınabilir) taş bloğu düşür: önce önüne, olmazsa arkasına. */
+    dropRock(dir, groundY) {
+        const p = this.player, s = this.scene;
+        const cy = Math.floor((groundY - 1) / TILE);
+        const pc = Math.floor(p.x / TILE);
+        const onFloor = (cx) => s.isSolidAt(cx * TILE + 16, (cy + 1) * TILE + 4) || s.isFloorAt(cx * TILE + 16, (cy + 1) * TILE + 4);
+        const cx = [pc + dir, pc + dir * 2, pc - dir, pc - dir * 2].find((c) => this.freeCell(c, cy) && onFloor(c));
+        if (cx === undefined) return;
+        const tx = cx * TILE + 16, ty = cy * TILE + 16;
+        const img = s.add.image(tx, ty - 200, 'rock').setDepth(11).setDisplaySize(28, 28);
+        s.tweens.add({
+            targets: img, y: ty, duration: 300, ease: 'Quad.easeIn', onComplete: () => {
+                img.destroy();
+                if (!this.freeCell(cx, cy)) return;
+                s.addBlock(cx, cy, 'rock');
+                s.fx.pop(tx, ty + 12, 0x9a6b3c);
+                Sfx.play('land');
+            }
+        });
+    }
+
+    /** Bu karo boş mu (karo, blok, kapı ve oyuncu yok). */
+    freeCell(cx, cy) {
+        const p = this.player, scene = this.scene;
+        if (cy < 0 || cx < 0 || cx >= scene.lv.cols || cy >= scene.lv.rows) return false;
+        if (scene.tileIndexAt(cx * TILE + 16, cy * TILE + 16) !== -1) return false;
+        if (scene.blockAt(cx * TILE + 16, cy * TILE + 16)) return false;
+        const d = scene.door;
+        if (d && cx === d.x) return false;
+        const L = cx * TILE, R = L + TILE, T = cy * TILE, Bm = T + TILE, pb = p.body;
+        return !(pb.right > L && pb.left < R && pb.bottom > T && pb.top < Bm);
     }
 
     /** ÖZEL tuşu: TUT-AT (yakın düşmanı yakala) ya da BUZ YOLU. */
@@ -204,19 +344,11 @@ export class PlayerWeapons {
         if (e.active) { this.scene.fx.explosion(e.x, e.y, 22); e.destroy(); }
     }
 
-    /** BUZ YOLU: önüne (havadaysa ayağının altına) buz blok koyar. 11.'si gelince ilki erir. */
+    /** BUZ YOLU: önüne (havadaysa ayağının altına) buz blok koyar. 11.'si gelince ilki erir. Mana (TEMEL REİS'te can) harcar. */
     buildIce() {
         const p = this.player, scene = this.scene;
         const col = (x) => Math.floor(x / TILE);
-        const free = (cx, cy) => {
-            if (cy < 0 || cx < 0 || cx >= scene.lv.cols || cy >= scene.lv.rows) return false;
-            if (scene.tileIndexAt(cx * TILE + 16, cy * TILE + 16) !== -1) return false;
-            if (scene.blockAt(cx * TILE + 16, cy * TILE + 16)) return false;
-            const d = scene.door;
-            if (d && cx === d.x) return false;
-            const L = cx * TILE, R = L + TILE, T = cy * TILE, Bm = T + TILE, pb = p.body;
-            return !(pb.right > L && pb.left < R && pb.bottom > T && pb.top < Bm);
-        };
+        const free = (cx, cy) => this.freeCell(cx, cy);
         let cx, cy;
         const feet = Math.floor((p.body.bottom + 2) / TILE);
         if (p.onGround) {
@@ -228,6 +360,14 @@ export class PlayerWeapons {
             cy = Math.ceil(p.body.bottom / TILE);    // havada: ayağının altına
         }
         if (!free(cx, cy)) return false;
+        // v1.4.5: her blok formun manasından ICE_PATH.mana yer; TEMEL REİS'te candan ICE_PATH.hp
+        if (this.current.id === 'buster') {
+            if (p.hp <= ICE_PATH.hp) { Sfx.play('error'); return true; }
+            p.hp -= ICE_PATH.hp;
+            p.setTint(0xff6060);
+            scene.time.delayedCall(90, () => p.active && p.updateTint());
+            scene.hud?.refresh();
+        } else if (!this.useEnergy(ICE_PATH.mana)) return true;
         if (this.icePath.length >= ICE_PATH.max) {
             const old = this.icePath.shift();
             if (old.active) scene.breakBlock(old);
@@ -275,17 +415,10 @@ const FIRE = {
     // Bumerang bıçak: ileri gider, geri döner, düşmanları deler.
     kesici(p) {
         if (this.count('kesici') >= 1 || !this.useEnergy(WEAPONS.kesici.cost)) return false;
-        const t0 = this.scene.time.now;
         this.shot('cutter', {
             weapon: 'kesici', pierce: true, wall: 'pass', life: 3000, spin: 900, offscreenKill: false,
             vx: p.facing * 360, vy: Controls.down.up ? -160 : 0,
-            behavior: (s, time) => {
-                if (time - t0 < 330) return;
-                const dx = p.x - s.x, dy = p.y - s.y;
-                const d = Math.hypot(dx, dy) || 1;
-                s.body.setVelocity(dx / d * 400, dy / d * 400);
-                if (d < 18 || p.dead) s.destroy();
-            }
+            behavior: boomerang(p, this.scene.time.now, 330, 400)
         });
         Sfx.play('special');
         return true;
@@ -309,7 +442,8 @@ const FIRE = {
         // yakındaki taşı bul (yanında ya da ayağının altında)
         const rock = scene.blocks.getChildren().find((b) => b.kind === 'rock' && b.active &&
             Math.abs(b.x - p.x) < TILE * 1.2 && Math.abs(b.y - p.y) < TILE * 1.2);
-        if (!rock) { Sfx.play('error'); return false; }
+        // şarjlı vuruş varsa taşsız basış sessiz: basılı tutunca deprem zıplaması (CHARGED.tas)
+        if (!rock) { if (!GameState.has('charge')) Sfx.play('error'); return false; }
         rock.destroy();
         this.heldRock = scene.add.image(p.x, p.y - 28, 'rock').setDepth(11);
         this.heldRock.setDisplaySize(28, 28);
@@ -396,3 +530,107 @@ const FIRE = {
     }
 };
 
+
+/** Bumerang bıçak: `out` ms gider, sonra oyuncuya döner (dönerken `returning`: kalkanlıya arkadan vurur). */
+function boomerang(p, t0, out, speed) {
+    return (s, time) => {
+        if (time - t0 < out) return;
+        s.returning = true;
+        const dx = p.x - s.x, dy = p.y - s.y;
+        const d = Math.hypot(dx, dy) || 1;
+        s.body.setVelocity(dx / d * speed, dy / d * speed);
+        if (d < 18 || p.dead) s.destroy();
+    };
+}
+
+/** TAŞ şarjı halkası dokusu (bir kez üretilir). */
+function ringTexture(scene) {
+    if (scene.textures.exists('slam_ring')) return;
+    const g = scene.make.graphics({ x: 0, y: 0 }, false);
+    g.lineStyle(6, 0xffffff, 1).strokeEllipse(64, 16, 120, 26);
+    g.lineStyle(2, 0xffffff, 0.6).strokeEllipse(64, 16, 84, 16);
+    g.generateTexture('slam_ring', 128, 32);
+    g.destroy();
+}
+
+/** ŞİMŞEK şarjı: gökten (ekranın üstünden) bir noktaya şimşek iner. */
+function strike(scene, x, top, y) {
+    const x0 = x + (Math.random() - 0.5) * 80, y0 = top - 24;
+    const b = scene.add.image((x0 + x) / 2, (y0 + y) / 2, 'bolt').setDepth(21);
+    b.boltLen = Math.hypot(x - x0, y - y0);           // 3D: View3D bu uzunlukta şimşek çizer
+    b.boltAngle = Math.atan2(-(y - y0), x - x0);
+    scene.fx.pop(x, y, 0xfff07a);
+    scene.time.delayedCall(140, () => b.active && b.setVisible(false));
+    scene.time.delayedCall(200, () => b.active && b.setVisible(true));
+    scene.time.delayedCall(420, () => b.destroy());
+}
+
+// ---------------------------------------------------------------------
+//  v1.4.5: forma özel ŞARJLI VURUŞLAR (config/abilities.js > SPECIAL). "this" = PlayerWeapons
+//  Bırakınca bir kez çalışır, sonra SPECIAL.cooldown bekler. Burada olmayan form (TEMEL REİS, BUZ)
+//  eski delici şarj mermisini atar.
+// ---------------------------------------------------------------------
+const CHARGED = {
+    // Saat yönlerinin hepsine bıçak: aynı mesafe gider, geri döner.
+    kesici(p) {
+        const C = SPECIAL.kesici, t0 = this.scene.time.now, out = C.range / C.speed * 1000;
+        for (let i = 0; i < C.knives; i++) {
+            const a = i * Math.PI * 2 / C.knives;
+            this.shot('cutter', {
+                from: 'body', weapon: 'kesici', special: true, charged: true, damage: C.enemy, bossDamage: C.boss,
+                pierce: true, wall: 'pass', life: 4000, spin: 900, offscreenKill: false,
+                vx: Math.cos(a) * C.speed, vy: Math.sin(a) * C.speed,
+                behavior: boomerang(p, t0, out, C.speed * 1.05)
+            });
+        }
+        this.scene.fx.pop(p.x, p.y, WEAPONS.kesici.color);
+        Sfx.play('special');
+    },
+
+    // Halkanın gösterdiği yere zıplar, inince deprem gibi vurur, oraya taş düşer.
+    tas(p, spot) {
+        const C = SPECIAL.tas, g = PHYS.gravity;
+        spot = spot || this.slamSpot();
+        const dy = spot.y - p.body.bottom, disc = C.jump * C.jump + 2 * g * dy;
+        const T = disc > 0 ? (-C.jump + Math.sqrt(disc)) / g : 0.6;
+        const vx = Math.max(-420, Math.min(420, (spot.x - p.x) / Math.max(0.25, T)));
+        p.startSlam(vx, C.jump, () => this.slamLand());
+        this.scene.fx.pop(p.x, p.body.bottom, 0x9a6b3c);
+        Sfx.play('jump');
+    },
+
+    // Ekrandaki her düşmana gökten şimşek: her birine bu formun bir vuruşu kadar.
+    elektrik() {
+        const s = this.scene, v = s.cameras.main.worldView;
+        const inView = (o) => o.active && o.visible && o.x > v.left && o.x < v.right && o.y > v.top && o.y < v.bottom;
+        for (const e of s.enemies.getChildren().filter(inView)) {
+            strike(s, e.x, v.top, e.y);
+            s.damageEnemy(e, { weapon: 'elektrik', x: e.x, y: e.y, charged: true });
+        }
+        if (s.boss && !s.boss.dead && inView(s.boss)) {
+            strike(s, s.boss.x, v.top, s.boss.y);
+            s.boss.takeHit({ weapon: 'elektrik', x: s.boss.x });
+        }
+        for (let i = 0; i < 4; i++) strike(s, v.left + v.width * (i + Math.random()) / 4, v.top, v.bottom - Math.random() * v.height * 0.35);
+        s.fx.flash(140);
+        s.fx.shake(260, 0.01);
+        Sfx.play('special');
+    },
+
+    // Kolunu ileri uzatıp alev kusar (SPECIAL.ates.ms boyunca).
+    ates() {
+        const now = this.scene.time.now;
+        this.breath = { until: now + SPECIAL.ates.ms, next: now };
+    },
+
+    // Büyük bomba: patlayınca küçük bombalara ayrılır, onlar da patlar.
+    bomba(p) {
+        const C = SPECIAL.bomba;
+        this.scene.attacks.lobBomb(p, p.x + p.facing * 170, {
+            owner: 'player', weapon: 'bomba', damage: C.enemy, bossDamage: C.boss, radius: C.radius, flight: 0.7,
+            fuse: 450, breakBlocks: true, charged: true, special: true, scale: C.scale,
+            cluster: { n: C.mini, radius: C.miniRadius, damage: C.miniEnemy }
+        });
+        Sfx.play('special');
+    }
+};

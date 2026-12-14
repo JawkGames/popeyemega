@@ -47,6 +47,8 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite {
         this.spin = o.spin || 0;
         this.shield = !!o.shield;
         this.fragment = !!o.fragment;
+        this.special = !!o.special;   // forma özel şarjlı vuruşun parçası: normal atış sayısına girmez
+        this.returning = false;       // bumerang bıçak geri dönüyor
         this.offscreenKill = o.offscreenKill ?? true;
         this.hitTimes = new Map();
         this.data2 = {};

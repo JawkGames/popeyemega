@@ -5,6 +5,7 @@ import { Sfx } from '../systems/Sfx.js';
 // =====================================================================
 import { PLAYER, ENERGY_MAX } from '../config/game.js';
 import { GameState } from '../systems/GameState.js';
+import { JET } from '../config/abilities.js';
 import { icon, photo, screen, suit, medal, notches, fill } from './menu.js';
 import { WEAPONS } from '../config/weapons.js';
 import { up, sectionName } from '../config/lang.js';
@@ -16,6 +17,7 @@ export class Hud {
             <div class="status">${medal('')}
                 <div class="meters"><div class="stats"><span></span><b></b></div>
                     ${notches('health')}${notches('energy')}
+                    <div class="gauges">${notches('jet', 12)}${notches('cool', 12)}</div>
                 </div>
             </div>
             <div class="route" aria-live="polite">
@@ -26,6 +28,8 @@ export class Hud {
                 <div class="meters"><div class="stats"></div>${notches('health')}</div>
             </div>`);
         this.hero = panel.querySelector('.status');
+        this.jetBar = this.hero.querySelector('.jet');       // v1.4.5: jetpack yakıtı
+        this.coolBar = this.hero.querySelector('.cool');     // v1.4.5: forma özel şarjlı vuruş beklemesi
         this.rival = panel.querySelector('.rival');
         this.bossVisible = false;
         this.route = panel.querySelector('.route');
@@ -67,6 +71,21 @@ export class Hud {
         this.route.hidden = this.bossVisible || !s.def.sections;
         if (this.bossVisible) {
             fill(this.rival.querySelector('.health'), this.bossHp / this.bossMax);
+        }
+    }
+
+    /** Her kare: jetpack yakıtı ve şarjlı vuruş beklemesi (DOM'a yalnız değişince yazar). */
+    tick() {
+        const s = this.scene;
+        const jet = GameState.has('jetpack');
+        if (this.jetBar.hidden === jet) this.jetBar.hidden = !jet;
+        if (jet) fill(this.jetBar, s.player.fuel / JET.fuel);
+        const cool = s.weapons.chargeCool();
+        if (this.coolBar.hidden === (cool !== null)) this.coolBar.hidden = cool === null;
+        if (cool !== null) {
+            fill(this.coolBar, cool);
+            const ready = cool >= 1;
+            if (this.coolReady !== ready) { this.coolBar.classList.toggle('ready', ready); this.coolReady = ready; }
         }
     }
 

@@ -1,4 +1,4 @@
-import { crystal, joint, oval, block, drum, ring, arc, rod, metal, lit, roll, PI } from './workshop.js';
+import { crystal, joint, oval, block, drum, ring, arc, rod, facets, metal, lit, roll, PI } from './workshop.js';
 import { blade, flame, bruteFace } from './crew.js';
 import { sailorHead } from './sailor.js';
 
@@ -268,19 +268,30 @@ function supply(n,d,hp) {
         }
     }
 }
+// v1.4.5: taş tek parça, köşeli bir kaya (eskiden çemberli parçalı bir yığındı).
+// Bir kez bölünmüş ikosahedron; köşeler sabit tohumla oynatılır, alt yüzü düzleşir.
+const ROCK_MESH = (() => {
+    const t=(1+Math.sqrt(5))/2;
+    const v=[[-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],[0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],[t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]];
+    let f=[[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],
+        [3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]];
+    const mid=new Map();
+    const m=(a,b)=>{
+        const k=a<b?a+'_'+b:b+'_'+a;
+        if(!mid.has(k)){ v.push(v[a].map((c,i)=>(c+v[b][i])/2)); mid.set(k,v.length-1); }
+        return mid.get(k);
+    };
+    f=f.flatMap(([a,b,c])=>{ const ab=m(a,b),bc=m(b,c),ca=m(c,a); return [[a,ab,ca],[b,bc,ab],[c,ca,bc],[ab,bc,ca]]; });
+    const unit=v.map(([x,y,z],i)=>{
+        const l=Math.hypot(x,y,z), j=1+.12*Math.sin(i*2.31+1)+.07*Math.cos(i*5.13);
+        return [x/l*j, y/l*j, z/l*j];
+    });
+    return { unit, faces:f };
+})();
 function stone(n,d) {
-    for(let j=0;j<5;j++){
-        const t=j*2.4;
-        const x=Math.sin(t)*d*.29, y=Math.cos(t)*d*.27;
-        rod(n,[x,y,-d*.43],[x+d*.09,y+d*.11,-d*.48],d*.038,0x593320,'paint',d*.014,5);
-        rod(n,[x+d*.09,y+d*.11,-d*.48],[x+d*.18,y+d*.1,-d*.44],d*.036,0xf4b561,metal,.03,5);
-    }
-    drum(n,0,0,0,d*.89,d, d*.89,0x8c5335,undefined,.09,7);
-    for(let i=0;i<8;i++) {
-        const t=i*PI/4;
-        drum(n,d*.34*Math.sin(t),i%2?d*.04:-d*.03,d*.34*Math.cos(t),d*.32,d*.52,d*.78,
-            [0xdd9445,0xb8743e,0x975430][i%3],undefined,roll(.17,t,.2),5);
-    }
+    const r=d*.5;
+    const pts=ROCK_MESH.unit.map(([x,y,z])=>[x*r*1.06, Math.max(y*r*.9,-r*.66), z*r*.98]);
+    facets(n,pts,ROCK_MESH.faces,[0x8d6b4d,0x7b5d42,0x96785a,0x6f533b,0x86694d,0x7f6248],'paint');
 }
 function pulse(n,c) {
     // Bright centre, dark separation ring and luminous outer rim.

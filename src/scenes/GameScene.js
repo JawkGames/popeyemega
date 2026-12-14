@@ -750,6 +750,7 @@ export class GameScene extends Phaser.Scene {
         this.updateSpawns();
         p.update(time, delta);
         this.weapons.update(delta);
+        this.hud.tick();
         this.perks.update(time);
         for (const bc of this.blinks) bc.update(time);
         if (this.boss && !this.boss.dead) this.boss.update(time, delta);

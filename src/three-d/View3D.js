@@ -483,9 +483,15 @@ export class View3D {
         n.position.set(cx * U, -cy * U, PLANE_Z);
 
         if (e.arc) {
-            const v=o.body.velocity;
-            n.rotation.z=Math.atan2(-v.y,v.x);
-            n.scaling.setAll(31*U);
+            if (o.boltLen) {
+                // ŞİMŞEK şarjı: gökten inen uzun şimşek (PlayerWeapons strike)
+                n.rotation.z = o.boltAngle;
+                n.scaling.set(o.boltLen*U, 110*U, 110*U);
+            } else {
+                const v=o.body.velocity;
+                n.rotation.z=Math.atan2(-v.y,v.x);
+                n.scaling.setAll(31*U);
+            }
             e.arc(t);
             return;
         }
@@ -495,6 +501,7 @@ export class View3D {
             e.fire.mesh.visibility = o.alpha;
             if (n === e.fire.mesh) {
                 n.scaling.set(o.displayWidth*U, o.displayHeight*U, o.displayWidth*U);
+                n.rotation.z = -o.rotation;          // ATEŞ şarjı: alev dili yatık, ucu ileri
                 return;
             }
         }
@@ -558,6 +565,71 @@ export class View3D {
         if (e.shadow) e.shadow.setEnabled(!!(o.body?.blocked.down || o.body?.touching.down));
         this.applyTint(o, e);
         this.animate(o, e, dt, t, climb);
+        if (o === o.scene.player) this.updateJets(o, e, dt, t);
+    }
+
+    /**
+     * v1.4.5 JETPACK roketleri: yetenek alınınca iki ayağın altında delikli roket ağzı.
+     * Yerdeyken tabanın içine girer (görünmez), zıplayınca / uçunca çıkar ve alev atar.
+     */
+    updateJets(o, e, dt, t) {
+        const P = e.parts;
+        if (!P || !P.legL || !P.legR) return;
+        if (!o.jetGear) { if (e.jets) for (const j of e.jets) j.root.setEnabled(false); return; }
+        e.jets ??= [P.legL, P.legR].map((leg) => this.makeJet(leg));
+        const goal = o.jetOut ? 1 : 0;
+        e.jetK = (e.jetK ?? 0) + (goal - (e.jetK ?? 0)) * (1 - Math.exp(-dt * 14));
+        const k = e.jetK, power = o.jetPower || 0;
+        for (const j of e.jets) {
+            j.root.setEnabled(k > 0.03 && o.alpha > 0.2);
+            j.root.scaling.set(1, Math.max(0.03, k), 1);
+            const lit = k > 0.55 && power > 0;
+            j.fire.mesh.setEnabled(lit);
+            if (!lit) continue;
+            const h = 4 + 9 * power + Math.sin(t * 40 + j.root.uniqueId) * 0.8;
+            j.fire.mesh.scaling.set(2.6 + power, h / k, 2.6 + power);
+            j.fire.mesh.position.y = -3.3 - h / k / 2;
+            j.fire.update(t);
+        }
+    }
+
+    makeJet(leg) {
+        const sc = this.scene;
+        const root = new TransformNode('jet', sc);
+        root.parent = leg;
+        root.position.set(1.1, -9.4, 0);
+        if (!this.jetMats) {
+            const metal = new StandardMaterial('jetMetal', sc);
+            metal.diffuseColor = new Color3(.36, .39, .45);
+            metal.specularColor = new Color3(.7, .7, .7);
+            metal.specularPower = 48;
+            const dark = new StandardMaterial('jetDark', sc);
+            dark.diffuseColor = new Color3(.06, .06, .08);
+            dark.specularColor = Color3.Black();
+            const glow = new StandardMaterial('jetGlow', sc);
+            glow.disableLighting = true;
+            glow.emissiveColor = new Color3(1, .55, .16);
+            this.jetMats = { metal, dark, glow };
+        }
+        const M = this.jetMats;
+        const part = (mesh, mat, y) => { mesh.parent = root; mesh.position.y = y; mesh.material = mat; mesh.isPickable = false; return mesh; };
+        part(MeshBuilder.CreateCylinder('jetBell', { height: 3, diameterTop: 3, diameterBottom: 4.4, tessellation: 14 }, sc), M.metal, -1.6);
+        part(MeshBuilder.CreateTorus('jetLip', { diameter: 4.3, thickness: .45, tessellation: 16 }, sc), M.metal, -3.1);
+        part(MeshBuilder.CreateCylinder('jetMouth', { height: .25, diameter: 3.5, tessellation: 14 }, sc), M.glow, -3.15);
+        // delikli yaka: bileziğin çevresinde soğutma delikleri
+        for (let i = 0; i < 8; i++) {
+            const a = i * Math.PI / 4;
+            const hole = part(MeshBuilder.CreateCylinder('jetHole', { height: .3, diameter: .7, tessellation: 6 }, sc), M.dark, -1.2);
+            hole.position.x = Math.cos(a) * 1.75;
+            hole.position.z = Math.sin(a) * 1.75;
+            hole.rotation.z = Math.PI / 2;
+            hole.rotation.y = -a;
+        }
+        const fire = fireVolume(sc, true);
+        fire.mesh.parent = root;
+        fire.mesh.rotation.z = Math.PI;      // alev aşağı
+        fire.mesh.setEnabled(false);
+        return { root, fire };
     }
 
     applyTint(o, e) {
@@ -615,6 +687,11 @@ export class View3D {
                 r = recoil > 0 ? 1.57 + .19 * recoil ** 3 : 1.19 + sw*.23;
             }
             P.armB.rotation.z += (r-P.armB.rotation.z)*(1-Math.exp(-dt*29));
+        }
+        // ATEŞ şarjı: alev kusarken iki kol dümdüz ileri.
+        if (hero && !climb && o.breathing) {
+            if (P.armF) P.armF.rotation.z = 1.55;
+            if (P.armB) P.armB.rotation.z = 1.6;
         }
         // TUT-AT: uzanırken kollar ileri, düşman elde iken iki kol başın üstünde.
         if (hero && !climb && (o.holding || o.scene.time.now < o.reachUntil)) {

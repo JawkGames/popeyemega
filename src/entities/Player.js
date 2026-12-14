@@ -47,7 +47,12 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         this.fuel = JET.fuel;         // JETPACK yakıtı (sn)
         this.airDash = true;          // havada bir atılma hakkı
         this.dashUntil = 0;
+        this.dashReadyAt = 0;         // v1.4.5: atılma DASH.cooldown ms bekler
         this.dashDir = 1;
+        this.slam = null;             // TAŞ şarjı: deprem zıplaması { vx, at, land }
+        this.jetGear = false;         // 3D: jetpack ayak roketleri (yetenek alınınca)
+        this.jetOut = false;          // 3D: havada roketler dışarı çıkar, yerde içeri girer
+        this.jetPower = 0;            // 3D: roket alevi gücü 0..1
         this.tapDir = 0;              // atılma: son yön basışı ve zamanı (çift basış)
         this.tapAt = -9999;
         this.trailAt = 0;
@@ -112,6 +117,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
             if (!this.wasOnGround && body.velocity.y >= 0) Sfx.play('land');
         }
         this.wasOnGround = ground;
+        this.jetGear = GameState.has('jetpack');
+        this.jetOut = !ground && !this.climbing;
+        this.jetPower = this.jetOut ? 0.35 : 0;
 
         // Donmuş / sersemlemiş
         if (time < this.frozenUntil) {
@@ -135,6 +143,22 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
         if (c.pressed.jump) this.jumpPressedAt = time;
 
+        // ---------------- TAŞ şarjı: halkanın gösterdiği yere zıpla, inince deprem ----------------
+        if (this.slam) {
+            const sl = this.slam;
+            if ((ground && time > sl.at + 150) || time > sl.at + 2500) {
+                this.slam = null;
+                sl.land();
+            } else {
+                this.moveInput = 0;
+                this.moveVx = 0;
+                const blocked = (sl.vx > 0 && body.blocked.right) || (sl.vx < 0 && body.blocked.left);
+                body.setVelocityX(blocked ? 0 : sl.vx);
+                if (body.blocked.up && body.velocity.y < 0) body.setVelocityY(0);
+                return;
+            }
+        }
+
         // ---------------- MERDİVEN ----------------
         if (!this.climbing) {
             const center = this.tileAt(body.center.x, body.center.y);
@@ -152,9 +176,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         }
 
         // ---------------- ATILMA (KESİCİ kapısı): ATIL tuşu ya da aynı yöne iki kez seri bas ----------------
-        const canDash = () => GameState.has('dash') && time >= this.dashUntil && (ground || this.airDash);
+        const canDash = () => GameState.has('dash') && time >= this.dashUntil && time >= this.dashReadyAt && (ground || this.airDash);
         const startDash = (dir) => {
             this.dashUntil = time + DASH.ms;
+            this.dashReadyAt = time + DASH.cooldown;
             this.dashDir = dir;
             this.setFacing(dir);
             if (!ground) this.airDash = false;
@@ -222,12 +247,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
             // JETPACK (ATEŞ kapısı): yakıt bitene kadar hafif yükselir, sonra yavaş süzülür.
             const g = PHYS.gravity * dt;
             if (this.fuel > 0) {
-                this.fuel -= dt;
+                this.fuel = Math.max(0, this.fuel - dt);
                 body.setVelocityY(approach(body.velocity.y, JET.lift, JET.accel * dt) - g);
                 this.trail(time, 70, 0xff8a24);
+                this.jetPower = 1;
             } else if (body.velocity.y > JET.glide) {
                 body.setVelocityY(JET.glide - g);
                 this.trail(time, 140, 0xffc060);
+                this.jetPower = 0.6;
             }
         }
         // değişken yükseklik: tuş bırakılınca kes
@@ -235,6 +262,15 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
         // tavana çarpınca hemen düş
         if (body.blocked.up && body.velocity.y < 0) body.setVelocityY(0);
+    }
+
+    /** TAŞ şarjı: (vx, vy) ile zıpla; yere inince land() çağrılır. */
+    startSlam(vx, vy, land) {
+        if (this.climbing) this.stopClimb();
+        this.dashUntil = 0;
+        this.slam = { vx, at: this.scene.time.now, land };
+        this.body.setVelocity(vx, vy);
+        if (vx) this.setFacing(Math.sign(vx));
     }
 
     /** Atılma / jetpack izi: aralıklı küçük parlamalar. */
@@ -346,6 +382,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     }
 
     die(fell = false) {
+        this.slam = null;
         if (this.dead) return;
         this.dead = true;
         this.hp = 0;

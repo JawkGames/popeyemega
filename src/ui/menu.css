@@ -127,6 +127,12 @@ h2 {font:400 3.65cqw/1.05 Anton,sans-serif;letter-spacing:.08cqw;position:relati
 .seg.health i.on {background:linear-gradient(#ffffff,#fff3b0 30%,#ffc83a 70%,#d58a12);box-shadow:0 0 .25cqw #ffd45e88}
 .seg.energy i {height:.7cqw}
 .seg.energy i.on {background:linear-gradient(#ffffff,var(--wc,#64e6ff) 45%,color-mix(in srgb,var(--wc,#64e6ff),#000 35%));box-shadow:0 0 .22cqw var(--wc,#64e6ff)}
+.gauges {display:flex;gap:.4cqw;margin-top:.15cqw}
+.gauges .seg {flex:1}
+.seg.jet i, .seg.cool i {height:.5cqw}
+.seg.jet i.on {background:linear-gradient(#ffffff,#ffb04a 45%,#d4560e);box-shadow:0 0 .22cqw #ff8a24}
+.seg.cool i.on {background:linear-gradient(#ffffff,#c89bff 45%,#6a36c8);box-shadow:0 0 .22cqw #a46cff}
+.seg.cool.ready i.on {background:linear-gradient(#ffffff,#fff07a 45%,#d6a90e);box-shadow:0 0 .3cqw #fff07a}
 .seg.low i.on {animation:seglow .45s infinite alternate}
 @keyframes seglow {to {filter:brightness(.45)}}
 .rival {right:2.25%;left:auto;flex-direction:row-reverse}

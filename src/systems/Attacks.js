@@ -14,15 +14,22 @@ export class Attacks {
      * opts: owner ('enemy'|'player'), damage, radius, flight (saniye), breakBlocks
      */
     lobBomb(src, tx, opts = {}) {
-        const s = this.scene;
         const g = 900;
         const flight = opts.flight ?? 0.9;
         const vx = Phaser.Math.Clamp((tx - src.x) / flight, -320, 320);
         const vy = -0.5 * g * flight;
+        return this.bomb(src.x, src.y - 16, vx, vy, opts);
+    }
+
+    /** Verilen hızla bomba at (lobBomb ve küçük bombalar). opts.scale: boy katı. */
+    bomb(x, y, vx, vy, opts = {}) {
+        const s = this.scene;
+        const g = 900;
         const owner = opts.owner || 'enemy';
         const group = owner === 'player' ? s.playerShots : s.enemyShots;
-        const bomb = spawnShot(s, group, src.x, src.y - 16, 'bomb', {
+        const bomb = spawnShot(s, group, x, y, 'bomb', {
             owner, weapon: opts.weapon || null, damage: 0, vx, vy, gravity: g, life: 5000,
+            charged: opts.charged, special: opts.special,
             wall: (shot) => {
                 // duvara/yere değince dur ve fitil
                 if (!shot.data2.fuse) shot.data2.fuse = s.time.now + (opts.fuse ?? 350);
@@ -35,6 +42,7 @@ export class Attacks {
             onHit: (shot) => this.detonate(shot, opts),
             spin: 360
         });
+        if (opts.scale) bomb.setDisplaySize(bomb.displayWidth * opts.scale, bomb.displayHeight * opts.scale);
         bomb.isBomb = true;
         return bomb;
     }
@@ -52,23 +60,34 @@ export class Attacks {
                 });
             }
         }
+        // v1.4.5: oyuncunun şarjlı bombası patlayınca küçük bombalara ayrılır (yelpaze), onlar da patlar.
+        if (opts.cluster) {
+            const c = opts.cluster;
+            for (let i = 0; i < c.n; i++) {
+                const a = -Math.PI / 2 + (i - (c.n - 1) / 2) * 0.48;
+                this.bomb(x, y - 8, Math.cos(a) * 190, Math.sin(a) * 330, {
+                    owner: opts.owner, weapon: opts.weapon, damage: c.damage, radius: c.radius, fuse: 140,
+                    breakBlocks: opts.breakBlocks, special: true, scale: 0.6
+                });
+            }
+        }
         this.explode(x, y, opts.radius ?? 48, {
             owner: opts.owner || 'enemy', damage: opts.damage ?? 4, weapon: opts.weapon || null,
-            breakBlocks: opts.breakBlocks ?? false
+            breakBlocks: opts.breakBlocks ?? false, bossDamage: opts.bossDamage
         });
     }
 
     /** Alan hasarı. */
     explode(x, y, radius, opts) {
         const s = this.scene;
-        s.fx.explosion(x, y, radius, opts.owner === 'player' ? 0xffe070 : 0xff8040);
+        s.fx.explosion(x, y, radius, opts.color ?? (opts.owner === 'player' ? 0xffe070 : 0xff8040));
         Sfx.play('explode');
         const inRange = (o) => o.active && Phaser.Math.Distance.Between(x, y, o.x, o.y) < radius + Math.max(o.displayWidth, o.displayHeight) * 0.4;
         if (opts.owner === 'enemy') {
             if (inRange(s.player)) s.player.hurt(opts.damage, x);
         } else {
             for (const e of s.enemies.getChildren().slice()) if (inRange(e)) s.damageEnemy(e, { x, y, radius, weapon: opts.weapon, damage: opts.damage, pierce: true });
-            if (s.boss && inRange(s.boss)) s.boss.takeHit({ weapon: opts.weapon, fragment: false, x });
+            if (s.boss && inRange(s.boss)) s.boss.takeHit({ weapon: opts.weapon, fragment: false, x, bossDamage: opts.bossDamage });
         }
         if (opts.breakBlocks) {
             for (const b of s.blocks.getChildren().slice()) {

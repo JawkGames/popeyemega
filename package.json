@@ -1,6 +1,6 @@
 {
   "name": "kabasakal-3d",
-  "version": "1.4.4",
+  "version": "1.4.5",
   "private": true,
   "type": "module",
   "description": "Kabasakal Avcısı 3D: Phaser 4 oyun kuralları + Babylon.js 3D görünüm, mobil uyumlu",

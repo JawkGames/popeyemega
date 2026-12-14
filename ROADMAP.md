@@ -422,4 +422,17 @@ Harf: bölüm haritasında (`src/levels/*.js`) düşmanı yerleştiren karakter 
 - `Scale.EXPAND` ile her telefonda tam ekran; tuş simgeleri HTML katmanında net çizilir.
 - v1.4.4: dokunmatik simgeler Cemre'nin simge sayfasından 512 px webp. AAB derlemesi yalnız elle başlar (push başlatmaz, aynı anda tek derleme), Gradle 4 GB bellek.
 
+### 39. Forma özel şarjlı vuruşlar ve yetenek dengesi (Cemre, 14 Aralık)
+- **Durum:** Yapıldı (v1.4.5). Değerler `src/config/abilities.js` > `SPECIAL`, kod `PlayerWeapons.js` > `CHARGED`.
+- Delici şarj mermisi yalnız TEMEL REİS'in (BUZ'un şarjı henüz söylenmedi, şimdilik aynı mermi).
+- KESİCİ: saat yönlerinin hepsine 12 bıçak, aynı mesafe gidip döner. Dönen bıçak kalkanlıya arkadan değerse vurur, önden değerse seker (bıçağın gidiş yönüne bakılır).
+- TAŞ: taş olmasa da basılı tutulur; önde yerde halka düşeceği yeri gösterir, bırakınca oraya zıplar, deprem vuruşu, yanına alınabilir taş düşer. Taş modeli tek parça köşeli kaya.
+- ŞİMŞEK: ekrandaki her düşmana gökten şimşek, her birine şimşeğin bir vuruşu kadar.
+- ATEŞ: kollar ileride, 1.6 sn ileri alev kusar (alev dilleri büyüyerek gider).
+- BOMBA: büyük bomba; patlayınca 6 küçük bombaya ayrılır, onlar da patlar.
+- Forma özel şarjlar 10 sn bekler (HUD'da mor çubuk, hazırken sarı).
+- Atılma 3 sn bekler. Buz yolu: her blok 2 mana, TEMEL REİS'te 1 can (son can yenmez).
+- Jetpack: yakıt %25 az, süzülme daha hızlı düşer, HUD'da turuncu yakıt çubuğu. Yetenek alınınca her formda ayakların altında delikli roket ağzı: yerde tabana girer, havada çıkar ve alev atar.
+- Düşman tutma (TAŞ kapısı) zaten her formda çalışıyor.
+
 ---

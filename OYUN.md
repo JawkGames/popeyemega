@@ -59,6 +59,12 @@ Her bölümün boss kapısı yanındaki güç kapısından (YUKARI ile, yalnızc
 | Buz | Buz yolu | Özel tuşu: önüne buz blok (en çok 10) |
 | Taş | Tut ve at | Özel ile tut, ateş ile at |
 
+v1.4.5 (`SPECIAL` / `CHARGED`): şarjlı vuruş TEMEL REİS'te (ve şimdilik BUZ'da) delici mermi; diğer formlarda forma özel ve 10 sn beklemeli:
+KESİCİ 12 yöne dönen bıçak, TAŞ halkalı deprem zıplaması (oraya alınabilir taş düşer), ŞİMŞEK ekrandaki her düşmana bir vuruş,
+ATEŞ 1.6 sn alev kusma, BOMBA küçük bombalara ayrılan büyük bomba. Atılma 3 sn bekler. Buz yolu bloğu 2 mana (TEMEL REİS'te 1 can).
+Jetpack yakıtı 0.64 sn, süzülme düşüşü 130; HUD'da yakıt (turuncu) ve şarj beklemesi (mor) çubukları. Jetpack alınınca ayak altında roket ağzı (havada görünür, alev atar).
+Dönen KESİCİ bıçağı kalkanlıya arkadan vurur.
+
 ## Reklam katmanı (`src/systems/Ads.js`, ayarlar `src/config/ads.js`)
 - Telefonda `@capacitor-community/admob` 9, tarayıcıda 3 sn'lik sahte "REKLAM" ekranı. Reklam açıkken sahne durur (`GameScene.watchAd`) ve ses susar (`Sfx.hold`).
 - **Geçiş:** boss yenilip DEVAM'a basınca, Doktor yenilince, OYUN BİTTİ'den BÖLÜM SEÇ'e dönerken. İki geçiş arası en az 60 sn.

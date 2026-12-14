@@ -518,8 +518,12 @@ class Shielder extends Enemy {
     onSetup() { this.open = 0; this.state = 'guard'; this.until = 0; }
     hurt(dmg, shot) {
         if (shot && this.open < 0.5 && !(this.cfg.weak && shot.weapon === this.cfg.weak)) {
+            // v1.4.5: bıçak (KESİCİ) gidiş yönüne bakar: geri dönerken arkadan gelip kalkanlıya
+            // değerse vurmuş sayılır, kalkana önden gelirse sayılmaz.
+            const vx = shot.weapon === 'kesici' ? shot.body?.velocity.x ?? 0 : 0;
             const sx = shot.body?.center.x ?? shot.x;
-            if ((sx - this.x) * this.facing > 0) { Sfx.play('deflect'); return 'deflect'; }
+            const front = Math.abs(vx) > 20 ? vx * this.facing < 0 : (sx - this.x) * this.facing > 0;
+            if (front) { Sfx.play('deflect'); return 'deflect'; }
         }
         return super.hurt(dmg, shot);
     }

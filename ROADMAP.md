@@ -381,7 +381,7 @@ Harf: bölüm haritasında (`src/levels/*.js`) düşmanı yerleştiren karakter 
 - **Durum:** Yapıldı (v1.3.8, versionCode 10308)
 - **Android projesi:** Capacitor 9 (`android/`, `capacitor.config.json`), paket `com.jawkgames.popeyemega`, yatay, tam ekran.
   AdMob uygulama kimliği manifestte (`@string/admob_app_id`), reklam kimlikleri gerçek, `ADS.testing: false`.
-- **Derleme:** bulutta Android SDK inmediği için AAB GitHub Actions'ta (`.github/workflows/android-aab.yml`, `aab-*` etiketi) üretilir.
+- **Derleme:** bulutta Android SDK inmediği için AAB GitHub Actions'ta (`.github/workflows/android-aab.yml`, dal gönderiminde) üretilir.
 - **İmza:** yükleme anahtarı (upload key) depoya konmaz; Cemre'de saklanır.
 
 ---

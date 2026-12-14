@@ -1,12 +1,13 @@
 # Google Play için imzalı AAB üretir.
-# Tetikleme: "aab-" ile başlayan bir etiket (tag) gönderilince ya da elle (Actions > Android AAB > Run).
+# Tetikleme: main ya da claude/* dalına android/, src/, package.json değişikliği gönderilince ya da elle (Actions > Android AAB > Run).
 # İmza: depo gizli değişkenleri UPLOAD_KEYSTORE_B64 (base64 .jks), UPLOAD_KEYSTORE_PASS, UPLOAD_KEY_ALIAS.
-# Çıktı: aynı adlı GitHub sürümüne (release) popeye-mega-<sürüm>.aab olarak eklenir.
+# Çıktı: "aab-<sürüm>-<çalışma no>" adlı GitHub ön sürümüne (pre-release) eklenir.
 name: Android AAB
 
 on:
   push:
-    tags: ['aab-*']
+    branches: ['main', 'claude/**']
+    paths: ['android/**', 'src/**', 'package.json', '.github/workflows/android-aab.yml']
   workflow_dispatch:
 
 permissions:
@@ -71,7 +72,9 @@ jobs:
           path: ${{ env.OUT }}
 
       - name: Sürüme ekle
-        if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${GITHUB_REF_NAME}" "$OUT" --prerelease --title "${GITHUB_REF_NAME}" --notes "Google Play AAB" || gh release upload "${GITHUB_REF_NAME}" "$OUT" --clobber
+        run: |
+          VER=$(node -p "require('./package.json').version")
+          TAG="aab-$VER-$GITHUB_RUN_NUMBER"
+          gh release create "$TAG" "$OUT" --target "$GITHUB_SHA" --prerelease --title "$TAG" --notes "Google Play AAB ($GITHUB_SHA)"

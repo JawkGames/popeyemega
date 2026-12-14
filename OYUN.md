@@ -66,7 +66,7 @@ Her bölümün boss kapısı yanındaki güç kapısından (YUKARI ile, yalnızc
 - `AndroidManifest.xml`: `com.google.android.gms.ads.APPLICATION_ID` = `@string/admob_app_id` (= `ADS.appId`), `AD_ID` izni.
 - İkonlar `public/icon-512.png`'den (adaptive, lacivert arka plan); Play ikonu `store/play-icon-512.png`.
 - Sürüm: `android/app/build.gradle` > `versionCode` / `versionName` (her yüklemede versionCode artmalı).
-- AAB: `.github/workflows/android-aab.yml`; `aab-<sürüm>` etiketi gönderilince GitHub'da derlenir, sürüme (release) eklenir.
+- AAB: `.github/workflows/android-aab.yml`; `android/`, `src/` ya da `package.json` değişip main veya claude/* dalına gönderilince GitHub'da derlenir, `aab-<sürüm>-<no>` ön sürümüne eklenir.
   Depo gizli değişkenleri (UPLOAD_KEYSTORE_B64/PASS, UPLOAD_KEY_ALIAS) varsa imzalı çıkar, yoksa elle `jarsigner` ile imzalanır.
 - Kimlikler (gerçek): uygulama `ca-app-pub-7983529419004158~2515889522` · geçiş `ca-app-pub-7983529419004158/1246719082` ·
   ödüllü geçiş `ca-app-pub-7983529419004158/7385072821` · ödüllü `ca-app-pub-7983529419004158/1514458186`.

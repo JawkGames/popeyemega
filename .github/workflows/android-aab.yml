@@ -7,7 +7,7 @@ name: Android AAB
 on:
   push:
     branches: ['main', 'claude/**']
-    paths: ['android/**', 'src/**', 'package.json', '.github/workflows/android-aab.yml']
+    paths: ['android/**', 'src/**', 'package.json', '.github/workflows/**']
   workflow_dispatch:
 
 permissions:
@@ -17,64 +17,33 @@ jobs:
   aab:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
 
-      - name: Android SDK
-        run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "platform-tools"
-
-      - name: Web derlemesi + Capacitor
-        run: |
-          npm ci
-          rm -rf dist && npx vite build
-          npx cap sync android
-
-      - name: AAB (bundleRelease)
-        working-directory: android
-        run: |
-          chmod +x gradlew
-          ./gradlew --no-daemon bundleRelease
-
-      - name: İmzala
+      - name: Derle ve imzala (günlük build.log)
         env:
           KS_B64: ${{ secrets.UPLOAD_KEYSTORE_B64 }}
           KS_PASS: ${{ secrets.UPLOAD_KEYSTORE_PASS }}
           KS_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
         run: |
-          VER=$(node -p "require('./package.json').version")
-          OUT="popeye-mega-$VER.aab"
-          cp android/app/build/outputs/bundle/release/app-release.aab "$OUT"
-          if [ -n "$KS_B64" ]; then
-            echo "$KS_B64" | base64 -d > upload.jks
-            jarsigner -sigalg SHA256withRSA -digestalg SHA-256 \
-              -keystore upload.jks -storepass "$KS_PASS" "$OUT" "$KS_ALIAS"
-            jarsigner -verify "$OUT"
-            rm upload.jks
-          else
-            mv "$OUT" "popeye-mega-$VER-imzasiz.aab"; OUT="popeye-mega-$VER-imzasiz.aab"
-          fi
-          echo "OUT=$OUT" >> "$GITHUB_ENV"
+          set -o pipefail
+          bash .github/workflows/build-aab.sh 2>&1 | tee build.log
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: aab
-          path: ${{ env.OUT }}
-
-      - name: Sürüme ekle
+      - name: Sürüme ekle (başarısızsa sadece günlük)
+        if: always()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           VER=$(node -p "require('./package.json').version")
           TAG="aab-$VER-$GITHUB_RUN_NUMBER"
-          gh release create "$TAG" "$OUT" --target "$GITHUB_SHA" --prerelease --title "$TAG" --notes "Google Play AAB ($GITHUB_SHA)"
+          FILES="build.log"; [ -n "$OUT" ] && [ -f "$OUT" ] && FILES="$OUT build.log"
+          gh release create "$TAG" $FILES --target "$GITHUB_SHA" --prerelease --title "$TAG" --notes "Google Play AAB ($GITHUB_SHA)"

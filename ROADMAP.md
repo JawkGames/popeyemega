@@ -377,4 +377,11 @@ Harf: bölüm haritasında (`src/levels/*.js`) düşmanı yerleştiren karakter 
 - **Ses:** gürültü tamponları önbellekte (her patlamada yeniden üretilmiyor).
 - **Belge:** `OYUN.md` (MappyBlast `OYUN.md` düzeninde): oyunun yapısı + 11 dilde Google Play mağaza metinleri.
 
+### 34. Google Play AAB (Cemre, 14 Aralık)
+- **Durum:** Yapıldı (v1.3.8, versionCode 10308)
+- **Android projesi:** Capacitor 9 (`android/`, `capacitor.config.json`), paket `com.jawkgames.popeyemega`, yatay, tam ekran.
+  AdMob uygulama kimliği manifestte (`@string/admob_app_id`), reklam kimlikleri gerçek, `ADS.testing: false`.
+- **Derleme:** bulutta Android SDK inmediği için AAB GitHub Actions'ta (`.github/workflows/android-aab.yml`, `aab-*` etiketi) üretilir.
+- **İmza:** yükleme anahtarı (upload key) depoya konmaz; Cemre'de saklanır.
+
 ---

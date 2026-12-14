@@ -1,0 +1,9 @@
+{
+  "appId": "com.jawkgames.popeyemega",
+  "appName": "Popeye Mega",
+  "webDir": "dist",
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  }
+}

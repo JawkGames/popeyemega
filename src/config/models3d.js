@@ -29,6 +29,7 @@ export const MODELS3D = {
     boss_bomba:    { url: null, scale: 1, yaw: 0 },
     boss_doktor1:  { url: null, scale: 1, yaw: 0 },
     boss_doktor2:  { url: null, scale: 1, yaw: 0 },
+    boss_doktor3:  { url: null, scale: 1, yaw: 0 },
     enemy_walker:  { url: null, scale: 1, yaw: 0 },
     enemy_flyer:   { url: null, scale: 1, yaw: 0 },
     enemy_turret:  { url: null, scale: 1, yaw: 0 },

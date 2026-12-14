@@ -436,4 +436,10 @@ Harf: bölüm haritasında (`src/levels/*.js`) düşmanı yerleştiren karakter 
 - Jetpack: yakıt %25 az, süzülme daha hızlı düşer, HUD'da turuncu yakıt çubuğu. Yetenek alınınca her formda ayakların altında delikli roket ağzı: yerde tabana girer, havada çıkar ve alev atar.
 - Düşman tutma (TAŞ kapısı) zaten her formda çalışıyor.
 
+
+### 40. Gizli bölüm ve Doktor'un dev robotu (Cemre, 14 Aralık)
+- **Durum:** Yapıldı (v1.4.7). Ayrıntı `OYUN.md` > "Gizli bölüm".
+- Uçan robot yarı canda kaçar. Bölüm seçiminde gizli kart; şartlar: Doktor, 6 bölüm gücü, her bölüm kendi formuyla 2. kez.
+- Gizli bölüm: 6 bölümün son kısmı, kapıdan kapıya; sonda dev robot (taramalı seri atış her mermi 1 can, güdümlü roket, zıplama, robot sesleri).
+- Açık: robot sesleri Pixabay'den mp3 olarak gelirse `Sfx.js` sentezinin yerine konacak (bu ortamdan Pixabay'e erişilemedi).
 ---

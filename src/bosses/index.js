@@ -5,7 +5,7 @@ import { ElektrikBoss } from './ElektrikBoss.js';
 import { BuzBoss } from './BuzBoss.js';
 import { AtesBoss } from './AtesBoss.js';
 import { BombaBoss } from './BombaBoss.js';
-import { DoktorMachine, DoktorCapsule } from './DoktorBoss.js';
+import { DoktorMachine, DoktorCapsule, DoktorMech } from './DoktorBoss.js';
 
 export const BOSS_CLASSES = {
     kesici: KesiciBoss,
@@ -15,5 +15,6 @@ export const BOSS_CLASSES = {
     ates: AtesBoss,
     bomba: BombaBoss,
     doktor1: DoktorMachine,
-    doktor2: DoktorCapsule
+    doktor2: DoktorCapsule,
+    doktor3: DoktorMech
 };

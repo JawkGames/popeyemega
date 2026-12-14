@@ -1,4 +1,4 @@
-# Popeye Mega (Kabasakal Avcısı 3D) — v1.4.4
+# Popeye Mega (Kabasakal Avcısı 3D) — v1.4.7
 
 ## Yapı (2026-12-14, v1.3.8)
 - Phaser 4 (oyun mantığı, Arcade fizik) + Babylon.js 9 (3D görünüm), Vite. Kaynak `src/`, oynanabilir derleme `play/` (depoya eklenir).
@@ -46,6 +46,15 @@
 | Ateş | Ateş Kabasakal | Ateş kalkanı | Kazan dairesi, Lav nehri, Yanardağ, Erime kulesi, Son kapı |
 | Bomba | Bombacı Kabasakal | Bomba | Cephanelik, Maden asansörleri, Barut iskelesi, Fitil hattı, Son kapı |
 | Doktor | Doktor Kabasakal (2 aşama) | – | Dış sur, Soğuk depo, Laboratuvar, Güç yolu, Saat kulesi, Reaktör, İç kale … |
+
+### Gizli bölüm ve Doktor'un dev robotu (v1.4.7)
+- Doktor bölümünde uçan robot (2. aşama) canı yarıya inince ölmez, uçup kaçar; bitişte "Doktor kaçtı, gizli bölüm seni bekliyor" yazar.
+- Bölüm seçiminde Doktor kartı yarıya daraldı, sağında GİZLİ BÖLÜM kartı (`boss_doktor3`). Kilitliyken dokununca şartlar çıkar:
+  1. Doktoru yen. 2. Her bölümün güç kapısı yeteneğini al (6/6). 3. Her bölümü 2. kez bitir: boss kapısına o bölümün formuyla gir (bölüm kartında mor ikinci tik, `GameState.formClears`).
+- Oynanış (`GameScene.secretSetup/secretNext`, `SECRET_ORDER`): kesici → taş → elektrik → buz → ateş → bomba sırasıyla her bölümün son kısmı; bossa giden kontrol noktasından bir öncekinden başlanır, 4 karo arkasında geri dönülmeyen duvar. 1-5. bölümde boss kapısı sıradaki bölüme götürür; bombanın boss kapısında dev robot. Ölünce aynı bölümün son kısmı baştan.
+- Dev robot (`DoktorMech`, `DOKTOR_MECH`): can 28 (uçan robotla aynı, silah hasarı `doktor2` tablosundan). Oyuncuya yürür (ağır adım sesi, hafif sarsıntı), taramalı: başlarken oyuncunun yerine kilitlenir (kırmızı hedef), oraya 9 mermi; her mermi 1 can, dokunulmazlığa bakmaz (`chip`). İki güdümlü roket, oyuncuya doğru zıplayıp yere iner (sarsıntı). Yenince bitiş ekranı + `GameState.secretDone`.
+- Roket modeli (`missile`) gerçek roket gibi: beyaz gövde, kırmızı burun, koyu kanatçıklar, turuncu alev.
+- Robot sesleri `Sfx.js` (robotStep, robotLand, servo, spinUp, gatling, rocket, chip) dosyasız sentez.
 - Haritalar: `src/levels/*.js` (20×12 ASCII ekranlar, harfler `legend.js`). Doğrulama: `npm run check-levels`.
 
 ## Form yetenekleri (`src/config/abilities.js`)

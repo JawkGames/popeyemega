@@ -12,13 +12,13 @@ import { t } from '../config/lang.js';
 export class GameOverScene extends Phaser.Scene {
     constructor() { super('GameOver'); }
 
-    init(data) { this.stage = data.stage; this.checkpoint = data.checkpoint ?? -1; }
+    init(data) { this.stage = data.stage; this.checkpoint = data.checkpoint ?? -1; this.secret = !!data.secret; }
 
     create() {
         this.options = [
             // ödüllü reklam: canlar dolar, son kontrol noktasından devam
             { label: icon('play') + t('adContinue'), ad: true, action: () => this.continueByAd() },
-            { label: 'TEKRAR DENE', action: () => { GameState.refillEnergy(); this.scene.start('Game', { stage: this.stage }); } },
+            { label: t('retry'), action: () => { GameState.refillEnergy(); this.scene.start('Game', { stage: this.stage, secret: this.secret }); } },
             // ana ekrana dönerken geçiş reklamı
             { label: TEXT.stageSelect, action: () => Ads.interstitial().then(() => this.scene.start('StageSelect')) }
         ];
@@ -54,7 +54,7 @@ export class GameOverScene extends Phaser.Scene {
         }
         GameState.lives = PLAYER.startLives;
         GameState.refillEnergy();
-        this.scene.start('Game', { stage: this.stage, checkpoint: this.checkpoint });
+        this.scene.start('Game', { stage: this.stage, checkpoint: this.checkpoint, secret: this.secret });
     }
 
     update() {

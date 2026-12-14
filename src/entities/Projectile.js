@@ -44,6 +44,7 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite {
         this.onHit = o.onHit || null;
         this.onExpire = o.onExpire || null;
         this.freeze = !!o.freeze;
+        this.chip = !!o.chip;      // v1.4.7: dokunulmazlığa bakmayan taramalı mermi
         this.spin = o.spin || 0;
         this.shield = !!o.shield;
         this.fragment = !!o.fragment;

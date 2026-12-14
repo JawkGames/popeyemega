@@ -32,7 +32,7 @@ import { ASSETS } from '../config/assets.js';
 const HAND_TOP = new Vector3(0, -10.45, 0);
 const SIDE_ON = new Set(['enemy_hatch','enemy_popper','enemy_turret','enemy_clam',
     'blink_block','drop_platform','gun_platform','power_door','checkpoint',
-    'boss_doktor1','boss_doktor2','pickup_hp_s','pickup_hp_l','pickup_en_s','pickup_en_l']);
+    'boss_doktor1','boss_doktor2','boss_doktor3','pickup_hp_s','pickup_hp_l','pickup_en_s','pickup_en_l']);
 
 /** Eldivenin ucunun dünya konumu; kökten ele matrisler bu karenin değerleriyle yeniden hesaplanır. */
 function handTop(arm) {

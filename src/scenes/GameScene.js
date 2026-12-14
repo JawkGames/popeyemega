@@ -4,7 +4,8 @@
 // =====================================================================
 import Phaser from 'phaser';
 import { TILE, GAME_WIDTH, SCREEN_ROWS, ENERGY_MAX, PLAYER } from '../config/game.js';
-import { BOSSES, DOKTOR } from '../config/bosses.js';
+import { BOSSES, DOKTOR, DOKTOR_MECH, SECRET_ORDER } from '../config/bosses.js';
+import { t } from '../config/lang.js';
 import { ENEMY_DAMAGE, WEAPONS, STAGE_WEAK, STAGE_WEAK_MULT } from '../config/weapons.js';
 import { ABILITIES } from '../config/abilities.js';
 import { TEXT } from '../config/texts.js';
@@ -45,6 +46,7 @@ export class GameScene extends Phaser.Scene {
     init(data) {
         this.stageId = data.stage || 'kesici';
         this.checkpointIndex = data.checkpoint ?? -1;
+        this.secret = !!data.secret;   // v1.4.7: gizli bölüm (her bölümün son kısmı, sonda dev robot)
         GameState.clearBoosts(this.stageId);   // reklamla alınan yetenekler sadece kendi bölümünde kalır
     }
 
@@ -52,6 +54,7 @@ export class GameScene extends Phaser.Scene {
         const def = this.def = LEVELS[this.stageId];
         const lv = this.lv = parseLevel(def);
         const o = lv.objects;
+        if (this.secret) this.secretSetup(lv);
         this.mapW = lv.cols * TILE;
         this.mapH = lv.rows * TILE;
         // 3D sürüm: arka planı Babylon.js çiziyor (three-d/View3D.js), 2D katman şeffaf
@@ -389,7 +392,7 @@ export class GameScene extends Phaser.Scene {
 
     enemyShotHitsPlayer(s) {
         if (!s.active) return;
-        const hurt = this.player.hurt(s.damage ?? 2, s.x, { freeze: s.freeze });
+        const hurt = this.player.hurt(s.damage ?? 2, s.x, { freeze: s.freeze, chip: s.chip });
         if (s.onHit) s.onHit(s, this.player);
         else if (hurt && !s.pierce) s.destroy();
     }
@@ -422,6 +425,8 @@ export class GameScene extends Phaser.Scene {
     touchDoor() {
         if (this.doorState !== 'idle' || this.player.dead) return;
         if (this.player.x > this.door.x * TILE) return; // sadece soldan
+        this.doorForm = GameState.form;   // v1.4.7: kapıya hangi formla girildi (gizli bölüm şartı)
+        if (this.secret && this.stageId !== SECRET_ORDER[SECRET_ORDER.length - 1]) { this.secretNext(); return; }
         this.doorState = 'walking';
         Sfx.play('door');
         for (const d of this.door.parts) { d.body.enable = false; d.setAlpha(0.25); }
@@ -594,6 +599,37 @@ export class GameScene extends Phaser.Scene {
         return best;
     }
 
+    // =================================================================
+    //  GİZLİ BÖLÜM (v1.4.7)
+    // =================================================================
+    /** Bossa giden kontrol noktasından bir öncekinden başla; arkasına geri dönülmeyen duvar koy. */
+    secretSetup(lv) {
+        const o = lv.objects, cps = o.checkpoints;
+        if (!cps.length) return;
+        const i = Math.max(0, cps.length - 2);
+        if (this.checkpointIndex < i) this.checkpointIndex = i;
+        const wx = Math.max(0, cps[i].x - 4);
+        for (let y = 0; y < lv.rows; y++) {
+            lv.tiles[y][wx] = T.SOLID;
+            const g = lv.grid[y];
+            if (typeof g === 'string') lv.grid[y] = g.slice(0, wx) + '#' + g.slice(wx + 1);
+            else g[wx] = '#';
+        }
+        o.enemies = o.enemies.filter((c) => c.x > wx);
+    }
+
+    /** 1-5. bölümün boss kapısı: sıradaki bölümün son kısmına geç. */
+    secretNext() {
+        this.doorState = 'next';
+        Sfx.play('door');
+        this.player.locked = true;
+        this.player.invulnUntil = this.time.now + 99999;
+        this.weapons.dropHeld(false);
+        const next = SECRET_ORDER[SECRET_ORDER.indexOf(this.stageId) + 1];
+        this.cameras.main.fadeOut(600, 0, 0, 0);
+        this.time.delayedCall(650, () => this.scene.start('Game', { stage: next, secret: true }));
+    }
+
     closeDoorAndStartBoss() {
         this.doorState = 'closed';
         this.player.autoWalk = 0;
@@ -603,6 +639,10 @@ export class GameScene extends Phaser.Scene {
     }
 
     bossConfig(phaseIndex) {
+        if (this.secret) {
+            const m = DOKTOR_MECH;
+            return { damageKey: m.damageKey, name: m.label, texture: m.texture, hp: m.hp, contactDamage: m.contactDamage, color: DOKTOR.color, classKey: m.key };
+        }
         if (this.def.boss === 'doktor') {
             const ph = DOKTOR.phases[phaseIndex];
             return { damageKey: ph.key, name: ph.label, texture: ph.texture, hp: ph.hp, contactDamage: ph.contactDamage, color: DOKTOR.color, classKey: ph.key };
@@ -667,13 +707,26 @@ export class GameScene extends Phaser.Scene {
             return;
         }
         this.ending = true;
+        if (boss.fled) {
+            const txt = this.add.text(this.scale.width / 2, this.scale.height / 2 - 60, t('fled'), {
+                fontFamily: 'Anton', fontSize: '26px', color: '#ffda6b', stroke: '#04192c', strokeThickness: 6, resolution: 2
+            }).setOrigin(0.5).setScrollFactor(0).setDepth(200);
+            this.tweens.add({ targets: txt, scale: 1.12, duration: 420, yoyo: true, repeat: 3 });
+        }
         this.time.delayedCall(1600, () => Sfx.play('victory'));
         this.time.delayedCall(3600, () => {
-            if (this.def.boss === 'doktor') {
+            if (this.secret) {
+                GameState.secretDone = true;
+                GameState.save();
+                Ads.interstitial().then(() => this.scene.start('Ending', { secret: true }));
+            } else if (this.def.boss === 'doktor') {
                 GameState.finished = true;
                 GameState.save();
-                Ads.interstitial().then(() => this.scene.start('Ending'));
+                Ads.interstitial().then(() => this.scene.start('Ending', { fled: !!boss.fled }));
             } else {
+                // v1.4.7: daha önce yenilmiş bölüm, kapıya o bölümün formuyla girildiyse 2. tik
+                const b = BOSSES[this.def.boss];
+                if (GameState.isDefeated(b.id) && this.doorForm === b.weapon) GameState.formClear(b.id);
                 GameState.defeat(this.def.boss);
                 GameState.refillEnergy();
                 this.scene.start('WeaponGet', { boss: this.def.boss });
@@ -719,9 +772,9 @@ export class GameScene extends Phaser.Scene {
             GameState.lives--;
             if (GameState.lives < 0) {
                 GameState.lives = PLAYER.startLives;
-                this.scene.start('GameOver', { stage: this.stageId, checkpoint: this.checkpointIndex });
+                this.scene.start('GameOver', { stage: this.stageId, checkpoint: this.checkpointIndex, secret: this.secret });
             } else {
-                this.scene.restart({ stage: this.stageId, checkpoint: this.checkpointIndex });
+                this.scene.restart({ stage: this.stageId, checkpoint: this.checkpointIndex, secret: this.secret });
             }
         });
     }

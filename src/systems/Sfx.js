@@ -77,7 +77,15 @@ const SOUNDS = {
     victory: () => [392, 523, 659, 784, 659, 784, 1046].forEach((f, i) => tone({ from: f, dur: 0.14, delay: i * 0.13 })),
     freeze: () => { tone({ type: 'triangle', from: 1400, to: 2200, dur: 0.09, vol: 0.4 }); tone({ type: 'triangle', from: 1800, to: 2600, dur: 0.08, delay: 0.06, vol: 0.3 }); },
     shatter: () => { noise(0.18, 0.7); tone({ type: 'triangle', from: 2400, to: 900, dur: 0.12, vol: 0.35 }); },
-    stomp: () => { noise(0.25, 1); tone({ type: 'triangle', from: 90, to: 40, dur: 0.3 }); }
+    stomp: () => { noise(0.25, 1); tone({ type: 'triangle', from: 90, to: 40, dur: 0.3 }); },
+    // v1.4.7: gizli bölüm robotu (dosyasız sentez; Pixabay'den mp3 gelirse bunların yerine konur)
+    robotStep: () => { tone({ type: 'sawtooth', from: 220, to: 330, dur: 0.09, vol: 0.16 }); tone({ type: 'triangle', from: 110, to: 45, dur: 0.18, vol: 0.85, delay: 0.08 }); noise(0.12, 0.35); },
+    robotLand: () => { noise(0.4, 1.1); tone({ type: 'triangle', from: 80, to: 32, dur: 0.45, vol: 1 }); tone({ type: 'square', from: 160, to: 60, dur: 0.12, vol: 0.25, delay: 0.05 }); },
+    servo: () => { tone({ type: 'sawtooth', from: 180, to: 520, dur: 0.3, vol: 0.18 }); tone({ type: 'square', from: 360, to: 1040, dur: 0.28, vol: 0.06 }); },
+    spinUp: () => { tone({ type: 'sawtooth', from: 90, to: 700, dur: 0.5, vol: 0.22 }); tone({ type: 'square', from: 45, to: 350, dur: 0.5, vol: 0.08 }); },
+    gatling: () => { noise(0.05, 0.45); tone({ type: 'square', from: 1300, to: 260, dur: 0.035, vol: 0.18 }); },
+    rocket: () => { noise(0.35, 0.5); tone({ type: 'sawtooth', from: 160, to: 520, dur: 0.35, vol: 0.2 }); },
+    chip: () => tone({ type: 'square', from: 420, to: 260, dur: 0.04, vol: 0.35 })
 };
 
 export const Sfx = {

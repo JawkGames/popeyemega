@@ -7,11 +7,11 @@
 
 #scenery {position:fixed;overflow:hidden;background:#07192c}
 .mission.kesici,.mission.tas,.mission.elektrik,.mission.buz { --atlas:url('/assets/world/north.webp') }
-.mission.ates,.mission.bomba,.mission.doktor,.chart { --atlas:url('/assets/world/south.webp') }
+.mission.ates,.mission.bomba,.mission.doktor,.mission.gizli,.chart { --atlas:url('/assets/world/south.webp') }
 .mission.kesici,.mission.ates { --pos:0% 0% }
 .mission.tas,.mission.bomba { --pos:100% 0% }
 .mission.elektrik,.mission.doktor { --pos:0% 100% }
-.mission.buz,.chart { --pos:100% 100% }
+.mission.buz,.mission.gizli,.chart { --pos:100% 100% }
 .chart:before,.mission:before {
     content:'';position:absolute;inset:0;background:var(--atlas) var(--pos)/201% 201% no-repeat;
 }
@@ -72,9 +72,9 @@ svg {width:1.45em;height:1.45em;flex:none}
 .chart {background:#06152b}
 .chart:before {opacity:.19}
 h2 {font:400 3.65cqw/1.05 Anton,sans-serif;letter-spacing:.08cqw;position:relative;margin:2.05cqw auto;color:#ffda6b;text-shadow:0 .21cqw #a45421,0 .4cqw .2cqw #02122e;transform:skew(-6deg)}
-.targets {display:grid;width:83%;margin:auto;grid-template-columns:repeat(3,1fr);gap:1.35cqw;grid-template-rows:16.35cqw 16.35cqw 6.9cqw}
+.targets {display:grid;width:83%;margin:auto;grid-template-columns:repeat(6,1fr);gap:1.35cqw;grid-template-rows:16.35cqw 16.35cqw 6.9cqw}
 .mission {
-    position:relative;overflow:hidden;border-radius:.9cqw;background:#051327;
+    position:relative;overflow:hidden;border-radius:.9cqw;background:#051327;grid-column:span 2;
     box-shadow:0 0 0 .14cqw #7199ab,0 .5cqw #010c1d;
 }
 .mission:before {opacity:.7}
@@ -91,11 +91,24 @@ h2 {font:400 3.65cqw/1.05 Anton,sans-serif;letter-spacing:.08cqw;position:relati
     box-shadow:0 0 0 .12cqw #ffda6b;color:#ffda6b;font:800 1.35cqw 'Barlow Condensed',sans-serif;white-space:nowrap;
     opacity:0;transform:translateY(-.3cqw);transition:opacity .14s,transform .14s;pointer-events:none}
 .power:hover .tip,.power.show .tip {opacity:1;transform:none}
-.doktor.mission {grid-column:span 3}
+.doktor.mission,.gizli.mission {grid-column:span 3}
 .doktor.mission:after {background:#06052447}
-.doktor.mission:before {opacity:.52}
-.doktor.mission img {width:13%;left:13%;top:-22%}
-.doktor .boss-name {bottom:auto;font-size:2.47cqw}
+.gizli.mission:after {background:linear-gradient(90deg,#1a063a99,#06052447)}
+.doktor.mission:before,.gizli.mission:before {opacity:.52}
+.doktor.mission img,.gizli.mission img {width:25%;left:5%;top:-22%}
+.doktor .boss-name,.gizli .boss-name {bottom:auto;left:33%;font-size:2.2cqw;text-align:left}
+/* v1.4.7: ikinci tik (bölüm kendi formuyla 2. kez) ve gizli bölüm şartları */
+.mission b.formc {top:calc(6% + 5.2cqw);background:#7a2fd0}
+.secret-req {position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:58%;padding:2cqw 2.4cqw;z-index:5;
+    border-radius:1.2cqw;background:#06102af2;box-shadow:0 0 0 .2cqw #b98cff,0 .6cqw 2cqw #000a}
+.secret-req[hidden] {display:none}
+.secret-req h3 {margin:0 0 1.2cqw;font:400 2.4cqw Anton,sans-serif;color:#d8aaff}
+.secret-req ul {list-style:none;margin:0;padding:0;text-align:left;font-size:1.55cqw}
+.secret-req li {display:flex;gap:1cqw;align-items:center;margin:.8cqw 0;color:#b9c3d6}
+.secret-req li svg {flex:none;width:1.7cqw;height:1.7cqw;color:#ff8f8f}
+.secret-req li.ok {color:#a5ffcf}
+.secret-req li.ok svg {color:#3dff9a}
+.secret-req .cta {margin-top:1.4cqw}
 .progress {position:absolute;right:5%;display:flex;gap:1cqw;align-items:center;z-index:1;color:#ffdf88;font-size:1.6cqw}
 .reset {position:absolute;right:8.5%;bottom:.45%;padding:.58cqw;color:#f1e2c6;letter-spacing:.07cqw;font-size:1.1cqw}
 .award h2 {font-size:5.2cqw;margin:.8cqw 0 2.5cqw}

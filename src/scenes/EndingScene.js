@@ -9,11 +9,17 @@ import { t, up } from '../config/lang.js';
 export class EndingScene extends Phaser.Scene {
     constructor() { super('Ending'); }
 
+    init(data) { this.data2 = data || {}; }
+
     create() {
+        // v1.4.7: Doktor kaçtıysa gizli bölümü haber ver; gizli bölüm bittiyse dev robot da yıkıldı.
+        const lines = [...TEXT.endingLines];
+        if (this.data2.fled) lines[0] = t('endEscape');
+        if (this.data2.secret) lines[3] = t('endSecret');
         const panel = screen(this,'award',`<div class="title-left">
             <div class="mark">${icon('anchor')}</div>
             <h2>${TEXT.endingTitle}</h2>
-            ${TEXT.endingLines.filter(Boolean).map(l=>'<div class="caption">'+l+'</div>').join('')}
+            ${lines.filter(Boolean).map(l=>'<div class="caption">'+l+'</div>').join('')}
             <button class="cta" disabled>${up(t('home'))}</button>
         </div>`);
         this.ok = inputGuard(this, 2700);

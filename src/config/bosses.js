@@ -1,4 +1,4 @@
-import { up, heroName, villainName, DOCTOR, DR_SHORT, MECHA } from './lang.js';
+import { up, t, heroName, villainName, DOCTOR, DR_SHORT, MECHA } from './lang.js';
 // =====================================================================
 //  BOSS LİSTESİ — İSİMLER, RENKLER, ZAYIFLIKLAR (TEK YER)
 //
@@ -76,6 +76,12 @@ export const DOKTOR = {
         { key: 'doktor2', label: up(DOCTOR), texture: 'boss_doktor2', hp: 28, contactDamage: 6 }
     ]
 };
+
+/** v1.4.7: Gizli bölüm. Her bölümün son kısmı (bossa giden kontrol noktasından bir önceki) sırayla
+ *  oynanır; 1-5. bölümde boss kapısı sıradaki bölüme götürür, sonuncunun kapısında Doktor'un dev robotu var.
+ *  Canı uçan robotla (doktor2) aynı, silah hasarı da onun tablosundan. */
+export const SECRET_ORDER = BOSS_ORDER;
+export const DOKTOR_MECH = { key: 'doktor3', damageKey: 'doktor2', label: up(DR_SHORT) + ' • ' + t('mechName'), texture: 'boss_doktor3', hp: 28, contactDamage: 7 };
 
 /** Oyuncunun adı (sadece yazılarda geçer). */
 export const PLAYER_NAME = up(heroName('buster'));

@@ -16,6 +16,8 @@ export const GameState = {
     finished: false,
     form: 'buster',     // son seçilen form: ölünce, boss odasında ve yeni bölümde aynı kalır
     abilities: [],      // güç kapılarından alınan yetenekler (config/abilities.js)
+    formClears: [],     // v1.4.7: boss kapısına o bölümün formuyla girilip 2. kez yenilen bölümler (gizli bölüm şartı)
+    secretDone: false,  // v1.4.7: gizli bölümün dev robotu yenildi
     allWeapons: false,  // POPO hilesi: bütün formlar açık (bosslar yenilmiş sayılmaz)
     boosts: {},         // reklamla geçici alınan yetenekler: id → { ms (kalan; null = bölüm boyu), stage } (kaydedilmez)
 
@@ -31,13 +33,15 @@ export const GameState = {
             this.abilities = Array.isArray(d.abilities) ? d.abilities.filter((a) => ids.includes(a)) : [];
             if (typeof d.form === 'string') this.form = d.form;
             this.allWeapons = !!d.allWeapons;
+            this.formClears = Array.isArray(d.formClears) ? d.formClears.filter((id) => BOSSES[id]) : [];
+            this.secretDone = !!d.secretDone;
         } catch (e) { /* kayıt bozuksa yok say */ }
     },
 
     save() {
         if (!SAVE_PROGRESS) return;
         try {
-            localStorage.setItem(SAVE_KEY, JSON.stringify({ defeated: this.defeated, finished: this.finished, abilities: this.abilities, form: this.form, allWeapons: this.allWeapons }));
+            localStorage.setItem(SAVE_KEY, JSON.stringify({ defeated: this.defeated, finished: this.finished, abilities: this.abilities, form: this.form, allWeapons: this.allWeapons, formClears: this.formClears, secretDone: this.secretDone }));
         } catch (e) { /* gizli sekme vb. */ }
     },
 
@@ -46,6 +50,8 @@ export const GameState = {
         this.finished = false;
         this.abilities = [];
         this.allWeapons = false;
+        this.formClears = [];
+        this.secretDone = false;
         this.boosts = {};
         this.form = 'buster';
         this.lives = PLAYER.startLives;
@@ -96,6 +102,27 @@ export const GameState = {
         this.allWeapons = true;
         this.refillEnergy();
         this.save();
+    },
+
+    /** v1.4.7: bölüm kendi formuyla 2. kez bitti (ikinci tik). */
+    formClear(id) {
+        if (BOSSES[id] && !this.formClears.includes(id)) this.formClears.push(id);
+        this.save();
+    },
+
+    /** v1.4.7: gizli bölüm şartları: Doktor yenildi, bütün bölüm güçleri, her bölüm kendi formuyla 2. kez. */
+    secretReqs() {
+        const powers = Object.values(ABILITIES).map((a) => a.id);
+        return {
+            doktor: this.finished,
+            powers: powers.filter((a) => this.abilities.includes(a)).length, powersMax: powers.length,
+            forms: BOSS_ORDER.filter((id) => this.formClears.includes(id)).length, formsMax: BOSS_ORDER.length
+        };
+    },
+
+    secretOpen() {
+        const r = this.secretReqs();
+        return r.doktor && r.powers >= r.powersMax && r.forms >= r.formsMax;
     },
 
     allBossesDefeated() { return BOSS_ORDER.every((id) => this.defeated.includes(id)); },

@@ -658,6 +658,133 @@ function powerDoor(n) {
     }
     block(n,0,-31.6,-1,40,1.2,8,steel,metal);
 }
+
+// ---------------------------------------------------------------------
+//  v1.4.7 GİZLİ BÖLÜM BOSSU: DOKTOR ROBOTU (Matrix APU gibi içine binilen, kollu-elli dev robot).
+//  Doktor Kabasakal açık kokpitte oturur, iki kolu kumanda kollarında.
+// ---------------------------------------------------------------------
+function doctorMech(n) {
+    const purple=0x514391, neon=0x66fff4, red=0xff3627;
+    // --- bacaklar (kuş bacağı gibi, hidrolik pistonlu) ---
+    for (const i of [-1,1]) {
+        const leg=joint(n,i===1?'legL':'legR',i*9,-22,i*17);
+        oval(leg,0,0,0,17,17,17,hull,metal);
+        ring(leg,0,0,0,16,1.6,steel,metal,side);
+        rod(leg,[0,0,0],[9,-21,0],12,hull,metal,10);
+        oval(leg,4,-9,0,15,22,15,purple,metal,roll(0,0,.35));
+        block(leg,7,-8,-7.2,6,12,.8,neon,lit,roll(0,0,.35));
+        oval(leg,9,-21,0,12,12,12,steel,metal);
+        oval(leg,12.4,-21,0,6,10,10,gold,metal);
+        rod(leg,[9,-21,0],[1,-42,0],9,steel,metal,7);
+        block(leg,6,-31,0,6,16,11,purple,metal,roll(0,0,-.37));
+        for(const z of [-5,5]) {
+            rod(leg,[3,-5,z],[6,-33,z],2.6,steel,metal);
+            rod(leg,[3,-5,z],[4.5,-19,z],3.8,black,metal);
+        }
+        oval(leg,1,-42,0,9,9,9,hull,metal);
+        block(leg,5,-47,0,26,7,17,purple,metal);
+        ring(leg,5,-44,0,14,1,neon,lit);
+        for(const z of [-5,5]) oval(leg,18,-48.5,z,11,6,7,black,metal);
+        oval(leg,-9,-48.5,0,9,6,13,black,metal);
+        drum(leg,4,-51,0,25,25,2.5,black,metal,0,12);
+    }
+    // --- kalça ---
+    block(n,-2,-16,0,30,12,30,hull,metal);
+    ring(n,-2,-11,0,32,1.6,neon,lit);
+    rivets(n,15.5,-16,14);
+    // --- gövde kabuğu (arkada) + reaktör ---
+    oval(n,-13,10,0,34,46,44,purple,metal);
+    for(const j of [-1,0,1]) ring(n,-13,10+j*12,0,(44-Math.abs(j)*10),1.6,steel,metal,side);
+    const core=joint(n,'reactor',-12,10,-21);
+    core.rotation.y=PI/2;
+    lens(core,0,0,0,20,neon);
+    block(n,-28,12,0,10,28,30,hull,metal);
+    for(const z of [-9,9]) {
+        drum(n,-29,32,z,6,8,16,steel,metal);
+        ring(n,-29,40,z,6,1.2,neon,lit);
+        drum(n,-29,41,z,4,4,2,black,metal,0,10);
+    }
+    for(let j=0;j<5;j++) block(n,-34,4+j*5,0,1.4,2.4,24,j%2?gold:steel,metal);
+    // --- açık kokpit: koltuk, kafes, kumanda ---
+    block(n,-1,13,0,4,22,20,black,metal);
+    block(n,6,2,0,14,3,20,black,metal);
+    oval(n,-1,25,0,5,6,16,0x2a2440,'paint');
+    for (const z of [-12,12]) {
+        arc(n,[[-4,-6,z],[-4,30,z],[10,36,z],[24,26,z],[26,6,z],[20,-6,z]],2.6,steel,metal);
+        oval(n,24,26,z,4,4,4,gold,metal,0,6);
+    }
+    for (const p of [[-4,30],[10,36],[24,26],[26,6]]) rod(n,[p[0],p[1],-12],[p[0],p[1],12],2.2,hull,metal);
+    rod(n,[22,-2,-12],[22,-2,12],3,hull,metal);
+    // ön üst projektörler
+    for (const z of [-7,7]) {
+        drum(n,27,24,z,4,5,5,hull,metal,front);
+        oval(n,29.6,24,z,1.4,4,4,0xfff4c8,lit);
+    }
+    // kumanda kolları
+    for (const z of [-7,7]) {
+        rod(n,[14,1,z],[16,9,z],1.6,steel,metal);
+        oval(n,16,10,z,3,3,3,red,lit,0,8);
+        block(n,14,1,z,6,2,5,hull,metal);
+    }
+    // --- Doktor Kabasakal (pilot) ---
+    const doc=joint(n,'pilot',6,11,0);
+    doc.rotation.y=.62;
+    oval(doc,0,0,0,15,13,19,0xf9fbff,'paint',0,16);
+    for(const i of [-1,1]) {
+        oval(doc,.3,0,i*9,8,8,7,white);
+        rod(doc,[2,-1,i*9.6],[9,-5,i*8],4.6,white);
+        oval(doc,9.6,-5.5,i*7.6,4.8,4.4,4.4,hull,metal);
+        rod(doc,[-3,-6,i*5],[7,-9,i*5],6,0x2a2440,'paint');
+    }
+    block(doc,6,1,0,2,7,3.4,hull,metal);
+    block(doc,7,2,0,1,3.4,2,red,metal);
+    const head=joint(doc,'scientist',0,11,0);
+    head.scaling.setAll(1.18);
+    bruteFace(head,'doktor');
+    // --- omuzlar ve kollar (ön kol kameraya yakın: -z) ---
+    for (const i of [-1,1]) {
+        const arm=joint(n,i<0?'armF':'armB',-6,22,i*30);
+        oval(arm,0,4,0,26,22,26,purple,metal);
+        for(const j of [-1,1]) ring(arm,0,4+j*4,0,25,1.6,steel,metal);
+        block(arm,0,13,0,18,3,8,hull,metal);
+        block(arm,0,15,0,12,1,9,neon,lit);
+        rod(arm,[0,0,0],[6,-18,0],10,hull,metal,8);
+        for(const z of [-3,3]) rod(arm,[2,-3,z],[6,-15,z],2,steel,metal);
+        oval(arm,6,-18,0,12,12,12,steel,metal);
+        oval(arm,6,-18,i*-6.4,5,5,2,gold,metal);
+        rod(arm,[6,-18,0],[24,-25,0],15,purple,metal,12);
+        for(const t of [.35,.7]) ring(arm,6+18*t,-18-7*t,0,13.6-t*2,1.5,steel,metal,roll(0,0,PI/2-.37));
+        block(arm,15,-19,i*-6.9,10,2.4,.8,neon,lit,roll(0,0,-.37));
+        // el
+        const hand=joint(arm,'hand',27,-26,0);
+        hand.rotation.z=-.37;
+        oval(hand,0,0,0,8,8,8,hull,metal);
+        block(hand,5,0,0,9,11,11,steel,metal);
+        for (const z of [-3.6,0,3.6]) {
+            arc(hand,[[9,3,z],[14,3.5,z],[18,0,z],[18,-4,z]],2.8,black,metal);
+            oval(hand,18,-4.6,z,3,3,3,gold,metal,0,6);
+        }
+        arc(hand,[[7,-4,-5],[11,-8,-6],[15,-8,-5]],3,black,metal);
+        oval(hand,15.5,-7.8,-5,3,3,3,gold,metal,0,6);
+    }
+    // --- sırtta iki döner top + mermi şeridi ---
+    for (const z of [-15,15]) {
+        const gun=joint(n,'gun',-14,38,z);
+        drum(gun,-4,0,0,9,9,10,gold,metal,side);
+        drum(gun,0,0,0,11,11,8,hull,metal,front);
+        for(let k=0;k<6;k++) {
+            const a=k*PI/3;
+            rod(gun,[2,3*Math.cos(a),3*Math.sin(a)],[28,3*Math.cos(a),3*Math.sin(a)],2,steel,metal);
+        }
+        rod(gun,[2,0,0],[28,0,0],3,black,metal);
+        ring(gun,20,0,0,9,1.2,hull,metal,front);
+        ring(gun,28,0,0,9,1.3,steel,metal,front);
+        oval(gun,29,0,0,1,7,7,neon,lit);
+        arc(n,[[-18,33,z],[-24,28,z*.8],[-28,20,z*.6]],3.4,gold,metal);
+        rod(n,[-14,30,z],[-12,22,z*.7],4,hull,metal);
+    }
+}
+
 export const machines = {
     power_door: powerDoor,
     charge_shot(n) {
@@ -670,7 +797,7 @@ export const machines = {
         }
         ring(n,-5,0,0,19,1.43,0xffdf72,lit,front);
     },
-    boss_doktor1:n=>doctor(n,true), boss_doktor2:n=>doctor(n,false),
+    boss_doktor1:n=>doctor(n,true), boss_doktor2:n=>doctor(n,false), boss_doktor3:doctorMech,
     enemy_walker:n=>bot(n,'walker',0xfe3534), enemy_flyer:hornet,
     enemy_turret:n=>bot(n,'turret',0x11c684), enemy_jumper:n=>bot(n,'jumper',gold),
     enemy_bomber:n=>bot(n,'bomber',0x50648c),
@@ -696,11 +823,19 @@ export const machines = {
         for(let j=-1;j<=1;j++) flame(tail,j*3,1,-4,16-Math.abs(j)*5);
     },
     missile(n) {
-        drum(n,0,0,0,6,6,13,0xff2954,metal,front);
-        drum(n,8.5,0,0,0,6,5,steel,metal,front);
-        for(const i of [-1,1]) block(n,-5,3*i,0,5,4,1,hull,metal,i*.35);
-        ring(n,-6,0,0,6,1,gold,metal,front);
-        drum(joint(n,'flame',-6,0,0),-3,0,0,0,5,7,0xff9f27,lit,PI/2);
+        // v1.4.7: gerçek roket gibi: beyaz gövde, kırmızı burun, koyu kanatçıklar, turuncu alev.
+        drum(n,0,0,0,5.2,5.2,15,white,metal,front);
+        drum(n,4.5,0,0,5.3,5.3,2.2,0xd22a2a,metal,front);
+        drum(n,10,0,0,0,5.2,6,0xd22a2a,metal,front);
+        ring(n,-7.2,0,0,5.4,.9,0x3a3f4a,metal,front);
+        for(const i of [-1,1]) {
+            block(n,-5,4.4*i,0,6,4,.9,0x2c3140,metal,i*.4);
+            block(n,-5,0,4.4*i,6,.9,4,0x2c3140,metal);
+        }
+        drum(n,-8.6,0,0,4,3,1.6,0x3a3f4a,metal,front);
+        const f=joint(n,'flame',-9.5,0,0);
+        drum(f,-3,0,0,0,4.2,6,0xff8a1e,lit,PI/2);
+        drum(f,-2.2,0,0,0,2.4,4.5,0xffe58a,lit,PI/2);
     },
     checkpoint(n) {
         drum(n,0,-2,0,2.45,4.6,26,steel,metal);

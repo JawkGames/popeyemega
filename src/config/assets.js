@@ -30,6 +30,7 @@ export const ASSETS = {
     boss_ates:     { url: 'assets/sprites/boss_ates.png', shape: 'rect', w: 42, h: 46, color: 0xff5a1e, face: true, frames: 4, fps: 6, poses: { idle: [0], move: [0, 1], jump: [2], attack: [3] } },
     boss_bomba:    { url: 'assets/sprites/boss_bomba.png', shape: 'rect', w: 44, h: 46, color: 0x3c3c48, face: true, frames: 4, fps: 6, poses: { idle: [0], move: [0, 1], jump: [2], attack: [3] } },
     boss_doktor1:  { url: 'assets/sprites/boss_doktor1.png', shape: 'rect', w: 112, h: 80, color: 0x7a2fd0, face: true, frames: 2, fps: 6 },
+    boss_doktor3:  { url: null, shape: 'rect', w: 92, h: 116, color: 0x7a2fd0, face: true },
     boss_doktor2:  { url: 'assets/sprites/boss_doktor2.png', shape: 'circle', w: 56, h: 56, color: 0xb05cff, face: true, frames: 2, fps: 6 },
 
     // --- Düşmanlar ----------------------------------------------------

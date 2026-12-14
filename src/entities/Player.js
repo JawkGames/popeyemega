@@ -348,8 +348,21 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     /** Hasar al. fromX: saldırının geldiği yön (geri itilme için). */
     hurt(amount, fromX = null, opts = {}) {
         const time = this.scene.time.now;
-        if (this.dead || time < this.invulnUntil || amount <= 0) return false;
+        if (this.dead || amount <= 0) return false;
         if (time < this.dashUntil + DASH.safe) return false;   // v1.3.6: atılırken vurulmaz
+        // v1.4.7: taramalı mermi (chip) dokunulmazlığa bakmaz, her mermi 1 can götürür, geri itmez.
+        if (opts.chip) {
+            if (time < (this.chipUntil || 0)) return false;
+            this.chipUntil = time + 60;
+            this.hp = Math.max(0, this.hp - amount);
+            this.scene.hud?.refresh();
+            if (this.hp <= 0) { this.die(); return true; }
+            Sfx.play('chip');
+            this.setTint(0xff7070);
+            this.scene.time.delayedCall(70, () => this.scene && this.updateTint());
+            return true;
+        }
+        if (time < this.invulnUntil) return false;
         this.hp = Math.max(0, this.hp - amount);
         this.scene.hud?.refresh();
         if (this.hp <= 0) { this.die(); return true; }

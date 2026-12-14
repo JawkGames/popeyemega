@@ -425,7 +425,9 @@ export class GameScene extends Phaser.Scene {
     touchDoor() {
         if (this.doorState !== 'idle' || this.player.dead) return;
         if (this.player.x > this.door.x * TILE) return; // sadece soldan
-        this.doorForm = GameState.form;   // v1.4.7: kapıya hangi formla girildi (gizli bölüm şartı)
+        // v1.4.8: 2. geçişte güç kapısı alınmadan boss kapısına gelinirse önce otomatik güç kapısına gidilir
+        const pd = this.powerDoor;
+        if (!this.secret && pd && !GameState.owns(pd.ability.id) && GameState.hasWeapon(pd.need)) { this.autoPower(); return; }
         if (this.secret && this.stageId !== SECRET_ORDER[SECRET_ORDER.length - 1]) { this.secretNext(); return; }
         this.doorState = 'walking';
         Sfx.play('door');
@@ -494,7 +496,43 @@ export class GameScene extends Phaser.Scene {
         this.enterPowerDoor();
     }
 
-    enterPowerDoor() {
+    /** v1.4.8: o bölümün formuna dönüş, güç kapısına geri yürü, gir, gücü al, çık, boss kapısına yürü. */
+    autoPower() {
+        const pd = this.powerDoor, p = this.player;
+        this.doorState = 'auto';
+        this.weapons.dropHeld(false);
+        p.locked = true;
+        p.autoWalk = 0;
+        p.body.setVelocityX(0);
+        p.invulnUntil = this.time.now + 15000;
+        this.hints.hide();
+        const walkTo = (x, done) => {
+            const t0 = this.time.now;
+            const ev = this.time.addEvent({ delay: 30, loop: true, callback: () => {
+                if (p.dead) { ev.remove(); return; }
+                const dx = x - p.x;
+                if (Math.abs(dx) < 6 || this.time.now - t0 > 5000) {
+                    ev.remove();
+                    p.autoWalk = 0;
+                    p.body.setVelocityX(0);
+                    if (Math.abs(dx) >= 6) p.x = x;
+                    done();
+                } else p.autoWalk = Math.sign(dx);
+            } });
+        };
+        const go = () => walkTo(pd.x, () => this.time.delayedCall(250, () => this.enterPowerDoor(() => {
+            this.time.delayedCall(1400, () => {
+                this.doorState = 'idle';
+                p.autoWalk = 1;   // kilitli kalır, boss kapısına yürür (touchDoor devralır)
+            });
+        })));
+        if (this.weapons.current.id !== pd.need) {
+            this.weapons.select(pd.need);
+            this.time.delayedCall(500, go);
+        } else go();
+    }
+
+    enterPowerDoor(after) {
         const pd = this.powerDoor, p = this.player, img = pd.img;
         this.powerEntering = true;
         this.weapons.dropHeld();
@@ -517,10 +555,11 @@ export class GameScene extends Phaser.Scene {
                     this.hints.gain(pd.ability.name, pd.ability.how);
                     p.setVisible(true);
                     this.fx.pop(pd.x, pd.floorY - 30, 0xffffff);
-                    p.locked = false;
-                    p.invulnUntil = this.time.now + 600;
                     this.powerEntering = false;
                     this.hud.refresh();
+                    if (after) { after(); return; }
+                    p.locked = false;
+                    p.invulnUntil = this.time.now + 600;
                 });
             }
         });
@@ -724,9 +763,6 @@ export class GameScene extends Phaser.Scene {
                 GameState.save();
                 Ads.interstitial().then(() => this.scene.start('Ending', { fled: !!boss.fled }));
             } else {
-                // v1.4.7: daha önce yenilmiş bölüm, kapıya o bölümün formuyla girildiyse 2. tik
-                const b = BOSSES[this.def.boss];
-                if (GameState.isDefeated(b.id) && this.doorForm === b.weapon) GameState.formClear(b.id);
                 GameState.defeat(this.def.boss);
                 GameState.refillEnergy();
                 this.scene.start('WeaponGet', { boss: this.def.boss });

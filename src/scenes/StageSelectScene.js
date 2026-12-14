@@ -38,7 +38,6 @@ export class StageSelectScene extends Phaser.Scene {
                         <span class="number">0${i+1}</span>
                         ${GameState.isDefeated(id)?'<b>'+icon('check')+'</b>':''}
                         ${powerTick(id)}
-                        ${GameState.formClears.includes(id) ? '<b class="formc">' + icon('check') + '</b>' : ''}
                         <span class="boss-name">${b.name}</span>
                     </button>`;
                 }).join('')}
@@ -50,7 +49,7 @@ export class StageSelectScene extends Phaser.Scene {
                 <button class="mission gizli" aria-disabled="${!secret}">
                     <img src="${photo('boss_doktor3')}" alt="">
                     <span class="boss-name">${t('secretStage')}</span>
-                    <span class="progress">${secret ? (GameState.secretDone ? icon('check') : t('unlocked')) : icon('lock') + ((req.doktor ? 1 : 0) + (req.powers >= req.powersMax ? 1 : 0) + (req.forms >= req.formsMax ? 1 : 0)) + ' / 3'}</span>
+                    <span class="progress">${secret ? (GameState.secretDone ? icon('check') : t('unlocked')) : icon('lock') + req.powers + ' / ' + req.powersMax}</span>
                 </button>
             </div>
             <button class="reset">${TEXT.resetSave}</button>
@@ -59,7 +58,6 @@ export class StageSelectScene extends Phaser.Scene {
                 <ul>
                     ${line(req.doktor, t('reqDoktor'))}
                     ${line(req.powers >= req.powersMax, t('reqPowers') + ' (' + req.powers + ' / ' + req.powersMax + ')')}
-                    ${line(req.forms >= req.formsMax, t('reqForms') + ' (' + req.forms + ' / ' + req.formsMax + ')')}
                 </ul>
                 <button class="cta">${t('close')}</button>
             </div>`);

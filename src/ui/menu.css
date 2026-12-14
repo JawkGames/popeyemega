@@ -98,7 +98,6 @@ h2 {font:400 3.65cqw/1.05 Anton,sans-serif;letter-spacing:.08cqw;position:relati
 .doktor.mission img,.gizli.mission img {width:25%;left:5%;top:-22%}
 .doktor .boss-name,.gizli .boss-name {bottom:auto;left:33%;font-size:2.2cqw;text-align:left}
 /* v1.4.7: ikinci tik (bölüm kendi formuyla 2. kez) ve gizli bölüm şartları */
-.mission b.formc {top:calc(6% + 5.2cqw);background:#7a2fd0}
 .secret-req {position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:58%;padding:2cqw 2.4cqw;z-index:5;
     border-radius:1.2cqw;background:#06102af2;box-shadow:0 0 0 .2cqw #b98cff,0 .6cqw 2cqw #000a}
 .secret-req[hidden] {display:none}

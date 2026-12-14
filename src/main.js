@@ -3,7 +3,8 @@ import './ui/menu.css';
 //  GİRİŞ NOKTASI — Phaser 4 oyun ayarları.
 // =====================================================================
 import Phaser from 'phaser';
-import { GAME_WIDTH, GAME_HEIGHT, PHYS, DEBUG_PHYSICS } from './config/game.js';
+import { GAME_WIDTH, GAME_HEIGHT, VIEW, PHYS, DEBUG_PHYSICS } from './config/game.js';
+import { applyLang, t } from './config/lang.js';
 import { Controls } from './systems/Controls.js';
 import { BootScene } from './scenes/BootScene.js';
 import { TitleScene } from './scenes/TitleScene.js';
@@ -27,7 +28,8 @@ const game = new Phaser.Game({
     pixelArt: false,
     roundPixels: true,
     scale: {
-        mode: Phaser.Scale.FIT,
+        // v1.4.3: EXPAND = siyah kenar yok, her telefon/tablette tam ekran (ölçü VIEW'de)
+        mode: Phaser.Scale.EXPAND,
         fullscreenTarget: document.documentElement,
         autoCenter: Phaser.Scale.CENTER_BOTH
     },
@@ -39,6 +41,17 @@ const game = new Phaser.Game({
     scene: [BootScene, TitleScene, StageSelectScene, GameScene, WeaponGetScene,
         PauseScene, GameOverScene, EndingScene, TouchScene]
 });
+
+applyLang();   // v1.4.3: cihaz diline göre yön (ar/ur sağdan sola) ve <html lang>
+const syncView = () => {
+    VIEW.w = game.scale.width;
+    VIEW.h = game.scale.height;
+    const r = game.canvas?.getBoundingClientRect();
+    if (r) document.documentElement.style.setProperty('--gk', (r.height / VIEW.h).toFixed(4));
+};
+game.scale.on(Phaser.Scale.Events.RESIZE, syncView);
+game.events.once(Phaser.Core.Events.READY, syncView);
+syncView();
 
 Controls.attach(game);
 Ads.init();   // telefonda AdMob'u başlatır, reklamları önceden yükler
@@ -73,10 +86,10 @@ function showCrash(text) {
 window.addEventListener('error', (e) => showCrash((e.message || 'bilinmeyen') + (e.filename ? ' @ ' + e.filename.split('/').pop() + ':' + e.lineno : '')));
 window.addEventListener('unhandledrejection', (e) => showCrash(String(e.reason?.message || e.reason)));
 for (const c of document.querySelectorAll('canvas')) {
-    c.addEventListener('webglcontextlost', () => showCrash('görüntü kartı bağlantısı koptu (WebGL), birkaç saniye bekle'));
+    c.addEventListener('webglcontextlost', () => showCrash(t('crash')));
 }
 game.events.once(Phaser.Core.Events.READY, () => game.canvas.addEventListener('webglcontextlost',
-    () => showCrash('görüntü kartı bağlantısı koptu (WebGL), birkaç saniye bekle')));
+    () => showCrash(t('crash'))));
 
 // Konsoldan test için
 window.__game = game;

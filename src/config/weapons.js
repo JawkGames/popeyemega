@@ -1,3 +1,4 @@
+import { t } from './lang.js';
 // =====================================================================
 //  SİLAHLAR VE HASAR TABLOSU (TAŞ-KAĞIT-MAKAS)
 //
@@ -13,13 +14,13 @@
 // =====================================================================
 
 export const WEAPONS = {
-    buster:   { id: 'buster',   name: 'MERMİ',        short: 'M', color: 0xffffaa, cost: 0 },
-    kesici:   { id: 'kesici',   name: 'KESİCİ BIÇAK', short: 'K', color: 0xe8eef8, cost: 1 },
-    tas:      { id: 'tas',      name: 'TAŞ KALDIR',   short: 'T', color: 0x9a6b3c, cost: 1 },
-    elektrik: { id: 'elektrik', name: 'ŞİMŞEK',       short: 'Ş', color: 0xfff35c, cost: 1 },
-    buz:      { id: 'buz',      name: 'BUZ IŞINI',    short: 'B', color: 0xc8f4ff, cost: 1 },
-    ates:     { id: 'ates',     name: 'ATEŞ KALKANI', short: 'A', color: 0xff7a1a, cost: 1 },
-    bomba:    { id: 'bomba',    name: 'BOMBA',        short: 'O', color: 0x9090a0, cost: 1 }
+    buster:   { id: 'buster',   name: t('w_buster'), short: 'M', color: 0xffffaa, cost: 0 },
+    kesici:   { id: 'kesici',   name: t('w_kesici'), short: 'K', color: 0xe8eef8, cost: 1 },
+    tas:      { id: 'tas',      name: t('w_tas'), short: 'T', color: 0x9a6b3c, cost: 1 },
+    elektrik: { id: 'elektrik', name: t('w_elektrik'), short: 'Ş', color: 0xfff35c, cost: 1 },
+    buz:      { id: 'buz',      name: t('w_buz'), short: 'B', color: 0xc8f4ff, cost: 1 },
+    ates:     { id: 'ates',     name: t('w_ates'), short: 'A', color: 0xff7a1a, cost: 1 },
+    bomba:    { id: 'bomba',    name: t('w_bomba'), short: 'O', color: 0x9090a0, cost: 1 }
 };
 
 /** Silah değiştirme sırası. */

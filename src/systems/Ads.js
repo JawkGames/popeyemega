@@ -9,6 +9,7 @@
 // =====================================================================
 import { ADS } from '../config/ads.js';
 import { Sfx } from './Sfx.js';
+import { t } from '../config/lang.js';
 
 const native = () => !!window.Capacitor?.isNativePlatform?.();
 
@@ -78,8 +79,8 @@ function fakeAd(kind) {
     return new Promise((done) => {
         const el = document.createElement('div');
         el.className = 'fake-ad';
-        const name = { interstitial: 'GEÇİŞ', rewarded: 'ÖDÜLLÜ', rewardedInterstitial: 'ÖDÜLLÜ GEÇİŞ' }[kind];
-        el.innerHTML = `<b>REKLAM</b><span>${name} · tarayıcı testi (telefonda gerçek reklam çıkar)</span><i></i>`;
+        const name = { interstitial: t('adInter'), rewarded: t('adRew'), rewardedInterstitial: t('adRewInter') }[kind];
+        el.innerHTML = `<b>${t('adWord')}</b><span>${name} · ${t('adTest')}</span><i></i>`;
         document.body.append(el);
         const i = el.querySelector('i');
         let left = Math.ceil(ADS.fakeMs / 1000);

@@ -6,11 +6,6 @@
 @import '@fontsource/barlow/latin-ext-700.css';
 
 #scenery {position:fixed;overflow:hidden;background:#07192c}
-.harbor {
-    background:linear-gradient(90deg,#00112eb8,transparent 61%),
-        linear-gradient(0deg,#03132dd9,transparent 33%),
-        url('/assets/world/harbor.webp') center/cover !important;
-}
 .mission.kesici,.mission.tas,.mission.elektrik,.mission.buz { --atlas:url('/assets/world/north.webp') }
 .mission.ates,.mission.bomba,.mission.doktor,.chart { --atlas:url('/assets/world/south.webp') }
 .mission.kesici,.mission.ates { --pos:0% 0% }
@@ -249,3 +244,14 @@ h2 {font:400 3.65cqw/1.05 Anton,sans-serif;letter-spacing:.08cqw;position:relati
     gap:12px;font:700 16px 'Barlow Condensed',sans-serif;text-align:center}
 .fake-ad b {font:400 48px Anton,sans-serif;color:#ffd45e;letter-spacing:4px}
 .fake-ad i {font-style:normal;font-size:36px;width:64px;height:64px;border:3px solid #ffd45e;border-radius:50%;display:flex;align-items:center;justify-content:center}
+
+/* v1.4.3: tam ekran — bölümler 16:9 kutudan taşar, telefonun tüm ekranını kaplar (yazı boyu cqw ile aynı kalır). */
+#screens {
+    overflow:visible;
+    --sx:calc((100vw - min(100vw,177.777778vh)) / 2);
+    --sy:calc((100vh - min(100vh,56.25vw)) / 2);
+}
+#screens > section {inset:calc(-1 * var(--sy)) calc(-1 * var(--sx))}
+#screens > section.chart {inset:0;box-shadow:0 0 0 100vmax #06152b}
+/* v1.4.3: menü arka planı 3D sahne (fotoğraf yok); yazılar okunsun diye sol ve alt koyulaşır. */
+#screens > section.title,#screens > section.award {background:linear-gradient(90deg,#00112eb8,transparent 61%),linear-gradient(0deg,#03132dd9,transparent 33%)}

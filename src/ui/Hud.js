@@ -7,6 +7,7 @@ import { PLAYER, ENERGY_MAX } from '../config/game.js';
 import { GameState } from '../systems/GameState.js';
 import { icon, photo, screen, suit, medal, notches, fill } from './menu.js';
 import { WEAPONS } from '../config/weapons.js';
+import { up, sectionName } from '../config/lang.js';
 
 export class Hud {
     constructor(scene) {
@@ -38,7 +39,7 @@ export class Hud {
         this.route.hidden = !names;
         if (!names) return;
         const current = checkpointIndex + 1;
-        this.route.querySelector('strong').textContent = names[current].toLocaleUpperCase('tr');
+        this.route.querySelector('strong').textContent = up(sectionName(names[current]));
         this.route.querySelector('b').textContent = (current + 1) + ' / ' + names.length;
         this.route.querySelector('.stops').innerHTML = names.map((_, i) =>
             i <= current ? '<i class="reached"></i>' : '<i></i>').join('');

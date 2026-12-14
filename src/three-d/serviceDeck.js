@@ -1,4 +1,5 @@
 // Duvar ile oynanabilir zemin arasında, bölüm başına bir kez çizilen tesisat.
+import { VIEW } from '../config/game.js';
 const palettes = {
     kesici:['#54edff','#ffbe59','DOCK'], tas:['#ffb34c','#ff744b','ORE'],
     elektrik:['#ab88ff','#fce652','GRID'], buz:['#72faff','#8ebdff','ICE'],
@@ -8,8 +9,10 @@ const palettes = {
 export function serviceDeck(element,stage) {
     const [cold,warm,label]=palettes[stage] || palettes.kesici;
     const canvas=document.createElement('canvas'), c=canvas.getContext('2d');
-    canvas.width=2560; canvas.height=720;
-    canvas.style.cssText='width:200%;height:100%;top:0;position:absolute;left:0';
+    // v1.4.3: geniş ekranda (VIEW.w > 640) bir desen daha; ölçek ekran boyundan (360 birim) gelir.
+    const tiles=1+Math.ceil(VIEW.w/640);
+    canvas.width=1280*tiles; canvas.height=720;
+    canvas.style.cssText='width:'+(100*640*tiles/VIEW.w)+'%;height:'+(100*360/VIEW.h)+'%;top:0;position:absolute;left:0';
     c.scale(2,2);
     const box=(x,y,w,h,color)=>{ c.fillStyle=color; c.fillRect(x,y,w,h); };
     const steel=(x,y,w,h,...colors)=>{
@@ -40,7 +43,7 @@ export function serviceDeck(element,stage) {
             c.lineWidth=w;c.strokeStyle=color;c.stroke();
         }
     }
-    for(let k=0;k<2;k++){
+    for(let k=0;k<tiles;k++){
         c.save();c.translate(k*640,154);
         // Overhead service runs are part of the wall, not a translucent layer.
         for(const y of [-109,-95]){
@@ -110,5 +113,5 @@ export function serviceDeck(element,stage) {
         c.restore();
     }
     element.append(canvas);
-    return (x,px)=>{canvas.style.transform='translateX('+(-50*(((x*.36+px*.1)%640+640)%640)/640)+'%)';};
+    return (x,px)=>{canvas.style.transform='translateX('+(-100/tiles*(((x*.36+px*.1)%640+640)%640)/640)+'%)';};
 }

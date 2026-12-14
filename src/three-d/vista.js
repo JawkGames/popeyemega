@@ -1,4 +1,4 @@
-import { GAME_WIDTH, GAME_HEIGHT } from '../config/game.js';
+import { GAME_HEIGHT, VIEW } from '../config/game.js';
 
 // Bölüm arka planı: uzak manzara + orta katman + yakın duvar, üç ayrı hızda kayar.
 // Her bölüm Temel Reis dünyasına özgü kendi manzarasını boyar (tersane vinçleri,
@@ -415,14 +415,17 @@ function paint(stage, layer, scale) {
     return tile;
 }
 
+// v1.4.3: ekran ölçüsü VIEW (her telefonda tam ekran). Ekran desenden uzunsa (tablet) desen
+// oranı bozulmadan büyütülür (f).
+const fit = () => Math.max(1, VIEW.h * 1.04 / H);
 function strip(element, stage, layer, scale) {
     const canvas = document.createElement('canvas');
-    const w = GAME_WIDTH + P;
+    const f = fit(), w = VIEW.w / f + P;
     canvas.width = w * scale;
     canvas.height = H * scale;
-    canvas.style.width = 100 * w / GAME_WIDTH + '%';
-    canvas.style.height = 100 * H / GAME_HEIGHT + '%';
-    canvas.style.top = -50 * (H - GAME_HEIGHT) / GAME_HEIGHT + '%';
+    canvas.style.width = 100 * w * f / VIEW.w + '%';
+    canvas.style.height = 100 * H * f / VIEW.h + '%';
+    canvas.style.top = -50 * (H * f - VIEW.h) / VIEW.h + '%';
     const ctx = canvas.getContext('2d');
     ctx.fillStyle = ctx.createPattern(paint(stage, layer, scale), 'repeat-x');
     ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -438,9 +441,9 @@ export function horizon(stage) {
 export function vista(element, stage) {
     // Telefonda bellek: uzak katman yumuşak olabilir, orta katman biraz daha keskin.
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const mid = strip(element, stage, 'mid', Math.max(1, Math.min(2, Math.ceil(window.innerWidth * dpr / GAME_WIDTH))));
+    const mid = strip(element, stage, 'mid', Math.max(1, Math.min(2, Math.ceil(window.innerWidth * dpr / VIEW.w))));
     const far = strip(element, stage, 'far', 1);
-    const w = GAME_WIDTH + P, pad = (H - GAME_HEIGHT) / 2;
+    const f = fit(), w = VIEW.w / f + P, pad = (H * f - VIEW.h) / 2 / f;
     const span = (v) => ((v % P) + P) % P;
     let y0 = null;
     return (x, y) => {

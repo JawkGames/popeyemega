@@ -1,3 +1,4 @@
+import { up, heroName, villainName, DOCTOR, DR_SHORT, MECHA } from './lang.js';
 // =====================================================================
 //  BOSS LİSTESİ — İSİMLER, RENKLER, ZAYIFLIKLAR (TEK YER)
 //
@@ -9,7 +10,7 @@
 export const BOSSES = {
     kesici: {
         id: 'kesici',
-        name: 'KESİCİ KABASAKAL',
+        name: up(villainName('kesici')),
         weapon: 'kesici',          // yenince verdiği silah (config/weapons.js)
         texture: 'boss_kesici',    // config/assets.js anahtarı
         color: 0xb8c0cc,
@@ -18,7 +19,7 @@ export const BOSSES = {
     },
     tas: {
         id: 'tas',
-        name: 'KOCA KABASAKAL',
+        name: up(villainName('tas')),
         weapon: 'tas',
         texture: 'boss_tas',
         color: 0x8b5a2b,
@@ -27,7 +28,7 @@ export const BOSSES = {
     },
     elektrik: {
         id: 'elektrik',
-        name: 'ELEKTRİK KABASAKAL',
+        name: up(villainName('elektrik')),
         weapon: 'elektrik',
         texture: 'boss_elektrik',
         color: 0xffe12e,
@@ -36,7 +37,7 @@ export const BOSSES = {
     },
     buz: {
         id: 'buz',
-        name: 'BUZ KABASAKAL',
+        name: up(villainName('buz')),
         weapon: 'buz',
         texture: 'boss_buz',
         color: 0x9fe6ff,
@@ -45,7 +46,7 @@ export const BOSSES = {
     },
     ates: {
         id: 'ates',
-        name: 'ATEŞ KABASAKAL',
+        name: up(villainName('ates')),
         weapon: 'ates',
         texture: 'boss_ates',
         color: 0xff5a1e,
@@ -54,7 +55,7 @@ export const BOSSES = {
     },
     bomba: {
         id: 'bomba',
-        name: 'BOMBACI KABASAKAL',
+        name: up(villainName('bomba')),
         weapon: 'bomba',
         texture: 'boss_bomba',
         color: 0x3c3c48,
@@ -68,13 +69,13 @@ export const BOSS_ORDER = ['kesici', 'tas', 'elektrik', 'buz', 'ates', 'bomba'];
 /** Final bossu: iki aşamalı. Önce dev makine, sonra uçan kapsül. */
 export const DOKTOR = {
     id: 'doktor',
-    name: 'DOKTOR KABASAKAL',
+    name: up(DOCTOR),
     color: 0x7a2fd0,
     phases: [
-        { key: 'doktor1', label: 'DR. KABASAKAL • MEKA', texture: 'boss_doktor1', hp: 28, contactDamage: 8 },
-        { key: 'doktor2', label: 'DOKTOR KABASAKAL', texture: 'boss_doktor2', hp: 28, contactDamage: 6 }
+        { key: 'doktor1', label: up(DR_SHORT) + ' • ' + MECHA, texture: 'boss_doktor1', hp: 28, contactDamage: 8 },
+        { key: 'doktor2', label: up(DOCTOR), texture: 'boss_doktor2', hp: 28, contactDamage: 6 }
     ]
 };
 
 /** Oyuncunun adı (sadece yazılarda geçer). */
-export const PLAYER_NAME = 'TEMEL REİS';
+export const PLAYER_NAME = up(heroName('buster'));

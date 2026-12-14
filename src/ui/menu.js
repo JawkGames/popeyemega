@@ -1,8 +1,9 @@
 import { WEAPON_ORDER } from '../config/weapons.js';
 import { Sfx } from '../systems/Sfx.js';
 import { SOUND } from '../config/game.js';
+import { t, heroName } from '../config/lang.js';
 
-export const forms = ['Temel Reis','Kesici Reis','Taş Reis','Elektrik Reis','Buz Reis','Ateş Reis','Bombacı Reis'];
+export const forms = WEAPON_ORDER.map((id) => heroName(id));   // v1.4.3: cihazın dilinde (Popeye ...)
 export const suit = id => id === 'buster' ? 'player' : 'player_' + id;
 export const suitName = id => forms[WEAPON_ORDER.indexOf(id)];
 export const photo = key => 'assets/portraits/' + key + '.webp';
@@ -52,7 +53,7 @@ export function soundButton(panel) {
     const btn = panel.querySelector('.sound');
     function update() {
         btn.innerHTML = icon(SOUND.enabled ? 'sound' : 'muted');
-        btn.setAttribute('aria-label', SOUND.enabled ? 'Sesi kapat' : 'Sesi aç');
+        btn.setAttribute('aria-label', SOUND.enabled ? t('soundOff') : t('soundOn'));
     }
     update();
     btn.onclick = () => {

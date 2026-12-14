@@ -9,6 +9,7 @@ import { ENERGY_MAX } from '../config/game.js';
 import { GameState } from '../systems/GameState.js';
 import { Sfx } from '../systems/Sfx.js';
 import { medal, photo, suit, suitName } from './menu.js';
+import { t, up } from '../config/lang.js';
 
 export class FormPicker {
     /** onClose: liste kapanınca çağrılır. */
@@ -18,13 +19,13 @@ export class FormPicker {
         const cur = scene.weapons.current.id;
         const el = this.el = document.createElement('section');
         el.className = 'forms';
-        el.innerHTML = `<h2>KARAKTER SEÇ</h2><div class="grid">${WEAPON_ORDER.map((id) => {
+        el.innerHTML = `<h2>${t('pickChar')}</h2><div class="grid">${WEAPON_ORDER.map((id) => {
             const ok = open.includes(id);
             const en = id === 'buster' ? '∞' : Math.round(100 * GameState.energy[id] / ENERGY_MAX) + '%';
             return `<button data-id="${id}" class="${ok ? '' : 'locked'} ${id === cur ? 'current' : ''}" ${ok ? '' : 'disabled'}>
-                ${medal(photo(suit(id)))}<span>${ok ? suitName(id).toLocaleUpperCase('tr') : '???'}</span>
-                <small>${ok ? WEAPONS[id].name + ' · ' + en : 'KİLİTLİ'}</small></button>`;
-        }).join('')}</div><button class="close">KAPAT</button>`;
+                ${medal(photo(suit(id)))}<span>${ok ? up(suitName(id)) : '???'}</span>
+                <small>${ok ? WEAPONS[id].name + ' · ' + en : t('locked')}</small></button>`;
+        }).join('')}</div><button class="close">${t('close')}</button>`;
         el.querySelectorAll('.grid button').forEach((b) => {
             b.onclick = (e) => {
                 e.stopPropagation();

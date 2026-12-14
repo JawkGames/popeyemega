@@ -1,4 +1,4 @@
-# Kabasakal Avcısı 3D
+# Popeye Mega (eski adı: Kabasakal Avcısı 3D)
 
 > Geliştirmeye başlamadan önce **[ROADMAP.md](ROADMAP.md)** (tasarım kuralları ve yapılacaklar) ve
 > **[CLAUDE.md](CLAUDE.md)** (komutlar, kod haritası) dosyalarını oku.

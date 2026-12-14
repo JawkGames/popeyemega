@@ -1,0 +1,1 @@
+import{$ as e}from"./2.0-DRt4l-BK.js";var t=class extends e{constructor(e,t){super(e,t,3)}};export{t};

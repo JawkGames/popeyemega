@@ -7,6 +7,7 @@ import { Sfx } from '../systems/Sfx.js';
 import { inputGuard } from './ui-helpers.js';
 import { Ads } from '../systems/Ads.js';
 import { icon, screen, suit, suitName } from '../ui/menu.js';
+import { t, up } from '../config/lang.js';
 
 export class WeaponGetScene extends Phaser.Scene {
     constructor() { super('WeaponGet'); }
@@ -20,11 +21,11 @@ export class WeaponGetScene extends Phaser.Scene {
         const panel = screen(this, 'award', `
             <div class="title-left">
                 <div class="mark">${icon('anchor')}</div>
-                <p class="caption">${boss.name} YENİLDİ</p>
-                <h2>${suitName(w.id).toLocaleUpperCase('tr')}</h2>
+                <p class="caption">${t('bossBeaten', { boss: boss.name })}</p>
+                <h2>${up(suitName(w.id))}</h2>
                 <h3>${w.name}</h3>
-                <div class="caption">${GameState.allBossesDefeated()?"DOKTOR'UN KALESİ AÇILDI!":"Q / E İLE ZIRH DEĞİŞTİR"}</div>
-                <button class="cta" disabled>DEVAM ${icon('next')}</button>
+                <div class="caption">${GameState.allBossesDefeated()?t('castleOpen'):t('switchSuit')}</div>
+                <button class="cta" disabled>${t('resume')} ${icon('next')}</button>
             </div>`);
         this.time.delayedCall(560, () => {
             this.form = suit(w.id);

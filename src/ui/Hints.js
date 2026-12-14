@@ -4,7 +4,6 @@
 //  Kapı doğru formla açılabiliyorsa yukarı
 //  oku çıkar. Yetenek alınınca kısa bir duyuru gösterilir.
 // =====================================================================
-import { GAME_WIDTH, GAME_HEIGHT } from '../config/game.js';
 import { icon, photo, screen, suit } from './menu.js';
 
 export class Hints {
@@ -24,8 +23,8 @@ export class Hints {
     show(x, y, form, canEnter = false) {
         const v = this.scene.cameras.main.worldView;
         const b = this.bubble;
-        b.style.left = (x - v.x) / GAME_WIDTH * 100 + '%';
-        b.style.top = (y - v.y) / GAME_HEIGHT * 100 + '%';
+        b.style.left = (x - v.x) / v.width * 100 + '%';
+        b.style.top = (y - v.y) / v.height * 100 + '%';
         const key = form + '|' + canEnter;
         if (key !== this.key) {
             this.key = key;

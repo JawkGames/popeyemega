@@ -1,4 +1,4 @@
-import { GAME_WIDTH, GAME_HEIGHT } from '../config/game.js';
+import { VIEW } from '../config/game.js';
 import { block, drum, joint, lit, model } from './workshop.js';
 
 // Bir sıra yarım tuğla kayar. Desen hem örgünün hem de her üç sıradaki
@@ -71,12 +71,12 @@ function masonry(theme, scale) {
 // yalnızca katmanı taşımaya yeter. Kamera durunca duvar da durur.
 export function brickWall(element, theme) {
     const canvas = document.createElement('canvas');
-    const w = GAME_WIDTH + WIDTH, h = GAME_HEIGHT + HEIGHT;
-    const scale = Math.min(3, Math.max(2, Math.ceil(window.innerWidth * window.devicePixelRatio / GAME_WIDTH)));
+    const w = VIEW.w + WIDTH, h = VIEW.h + HEIGHT;   // v1.4.3: ekran boyuna göre (tam ekran)
+    const scale = Math.min(3, Math.max(2, Math.ceil(window.innerWidth * window.devicePixelRatio / VIEW.w)));
     canvas.width = w * scale;
     canvas.height = h * scale;
-    canvas.style.width = 100 * w / GAME_WIDTH + '%';
-    canvas.style.height = 100 * h / GAME_HEIGHT + '%';
+    canvas.style.width = 100 * w / VIEW.w + '%';
+    canvas.style.height = 100 * h / VIEW.h + '%';
     const ctx = canvas.getContext('2d');
     ctx.fillStyle = ctx.createPattern(masonry(theme, scale), 'repeat');
     ctx.fillRect(0, 0, canvas.width, canvas.height);

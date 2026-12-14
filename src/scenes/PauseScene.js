@@ -8,6 +8,7 @@ import { GameState } from '../systems/GameState.js';
 import { Sfx } from '../systems/Sfx.js';
 import { screen, photo, suit, suitName } from '../ui/menu.js';
 import { inputGuard } from './ui-helpers.js';
+import { t, up } from '../config/lang.js';
 
 export class PauseScene extends Phaser.Scene {
     constructor() { super('Pause'); }
@@ -19,7 +20,7 @@ export class PauseScene extends Phaser.Scene {
         this.weapons = this.game_.weapons;
         this.items = [...this.weapons.list.map(id => ({ kind:'weapon',id })), { kind:'resume' }, { kind:'quit' }];
         this.panel = screen(this,'pause',`
-            <h2>DURAKLATILDI</h2>
+            <h2>${t('pausedTitle')}</h2>
             <div class="locker">
                 <div class="portrait"><img alt=""><div></div></div>
                 <div class="loadout">
@@ -45,7 +46,7 @@ export class PauseScene extends Phaser.Scene {
         this.rows.forEach((r,i) => r.classList.toggle('selected',i===this.index));
         const id = this.items[this.index].id || this.weapons.current.id;
         this.panel.querySelector('.portrait img').src = photo(suit(id));
-        this.panel.querySelector('.portrait div').textContent = suitName(id).toLocaleUpperCase('tr');
+        this.panel.querySelector('.portrait div').textContent = up(suitName(id));
     }
 
     choose() {

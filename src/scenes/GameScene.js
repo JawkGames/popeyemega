@@ -147,7 +147,7 @@ export class GameScene extends Phaser.Scene {
         // ---------------- GİRİŞ "HAZIR" ----------------
         this.player.locked = true;
         this.player.setVisible(false);
-        const ready = this.add.text(GAME_WIDTH / 2, 150, TEXT.ready, {
+        const ready = this.add.text(this.scale.width / 2, this.scale.height / 2 - 30, TEXT.ready, {
             fontFamily: 'Anton', fontSize: '24px', color: '#ffffff', stroke: '#04192c', strokeThickness: 5, resolution: 2
         }).setOrigin(0.5).setScrollFactor(0).setDepth(200);
         this.time.addEvent({ delay: 180, repeat: 7, callback: () => ready.setVisible(!ready.visible) });
@@ -434,7 +434,9 @@ export class GameScene extends Phaser.Scene {
         const a = this.arena;
         cam.pan(a.x + a.w / 2, a.y + a.h / 2, 900, 'Sine.easeInOut', true, (c, prog) => {
             if (prog >= 1) {
-                cam.setBounds(a.x, a.y, a.w, a.h);
+                // v1.4.3: geniş/uzun ekranda oda ortada kalsın (taşan kısım iki yana eşit)
+                const px = Math.max(0, (cam.width - a.w) / 2), py = Math.max(0, (cam.height - a.h) / 2);
+                cam.setBounds(a.x - px, a.y - py, a.w + 2 * px, a.h + 2 * py);
                 cam.startFollow(this.player, true, 0.18, 0.18);
             }
         });
@@ -625,7 +627,7 @@ export class GameScene extends Phaser.Scene {
             P.add.overlap(boss, this.playerShots, (b, s) => this.bossHitByShot(b, s))
         ];
         // isim yazısı
-        const name = this.add.text(GAME_WIDTH / 2, 120, cfg.name, {
+        const name = this.add.text(this.scale.width / 2, this.scale.height / 2 - 60, cfg.name, {
             fontFamily: 'Anton', fontSize: '20px', color: '#ffffff', stroke: '#04192c', strokeThickness: 5, resolution: 2
         }).setOrigin(0.5).setScrollFactor(0).setDepth(200);
         this.player.locked = true;

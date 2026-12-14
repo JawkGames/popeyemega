@@ -414,3 +414,12 @@ Harf: bölüm haritasında (`src/levels/*.js`) düşmanı yerleştiren karakter 
   dörtte birin altında yanıp söner. HUD ve bölüm paneli altın kenarlı koyu lacivert, Anton yazı.
 
 ---
+
+### 38. Dil, tam ekran, 3D menü arka planı, net tuşlar (Cemre, 14 Aralık)
+- **Durum:** Yapıldı (v1.4.3)
+- Bütün oyun içi yazılar 11 dilde (`src/config/lang.js`); oyunun adı her dilde Popeye Mega.
+- Menü arka planı fotoğraf yerine oyundaki 3D modellerle derinlikli sahne (`View3D.buildMenuSet`).
+- `Scale.EXPAND` ile her telefonda tam ekran; tuş simgeleri HTML katmanında net çizilir.
+- Bekleyen: 8K simge sayfası buraya gelmedi; gelince simgeler 512 px webp yapılacak.
+
+---

@@ -4,7 +4,7 @@
 //  Değerleri değiştirip oyunun hissini kolayca ayarlayabilirsin.
 // =====================================================================
 
-export const GAME_TITLE = 'KABASAKAL AVCISI';
+export const GAME_TITLE = 'Popeye Mega';   // v1.4.3: bütün dillerde aynı ad
 
 /** Bir karonun (tile) piksel boyutu. Bölüm haritalarındaki her karakter = 1 karo. */
 export const TILE = 32;
@@ -12,6 +12,12 @@ export const TILE = 32;
 /** Oyunun iç çözünürlüğü (yatay). Ekrana sığacak şekilde otomatik büyütülür. */
 export const GAME_WIDTH = 640;
 export const GAME_HEIGHT = 360;
+/**
+ * v1.4.3: ekranın gerçek oyun ölçüsü. Oyun (Phaser.Scale.EXPAND) her telefonda ekranı tam kaplar:
+ * yükseklik 360 kalır, geniş telefonda genişlik büyür (ör. 20:9 = 800). Tablette (4:3) yükseklik büyür.
+ * main.js ekran boyu değişince günceller. Kenara yaslanan her şey (tuşlar, HUD, arka plan) bunu kullanır.
+ */
+export const VIEW = { w: GAME_WIDTH, h: GAME_HEIGHT };
 
 /** Bölümler kaç "ekran"lık parçalardan oluşuyor (levels/ klasörüne bak). */
 export const SCREEN_COLS = 20;

@@ -1,4 +1,4 @@
-# Popeye Mega (Kabasakal Avcısı 3D)
+# Popeye Mega (Kabasakal Avcısı 3D) — v1.4.3
 
 ## Yapı (2026-12-14, v1.3.8)
 - Phaser 4 (oyun mantığı, Arcade fizik) + Babylon.js 9 (3D görünüm), Vite. Kaynak `src/`, oynanabilir derleme `play/` (depoya eklenir).
@@ -8,11 +8,19 @@
 - PWA: `public/manifest.webmanifest` (`short_name` "Popeye Mega", yatay, tam ekran), ikonlar `public/icon-192.png`, `public/icon-512.png`.
 - Mağaza görselleri oyuna girmez: `store/banner-1024x500.png` (Play Console öne çıkan görsel).
 
-## Dil sistemi
-- Oyun içi yazılar şimdilik yalnızca Türkçe (`src/config/texts.js`, silah / boss / yetenek adları kendi `config` dosyalarında).
-- Mağaza metinleri 11 dilde hazır (bkz. "Google Play mağaza metinleri"), MappyBlast ile aynı sıra:
-  `tr` Türkçe, `en` English, `zh` 中文 (sadeleştirilmiş), `hi` हिन्दी, `es` Español, `fr` Français, `ar` العربية, `bn` বাংলা, `pt` Português, `ru` Русский, `ur` اردو.
-- Oyun içine çeviri eklenecekse: Mappy'deki gibi anahtar → 11 dillik dizi sözlüğü, `t(key)`, varsayılan tarayıcı dili, yoksa İngilizce.
+## Dil sistemi (v1.4.3)
+- Oyun içi bütün yazılar 11 dilde: `src/config/lang.js` (`D` sözlüğü, `t(key, vars)`, `up()` dile göre büyük harf). Diller tr, en, zh, hi, es, fr, ar, bn, pt, ru, ur.
+- Dil cihazdan gelir; `?lang=xx` veya localStorage `pm_lang` ile değişir; bilinmeyen dil = İngilizce. ar/ur'da düzen aynalanmaz (yalnız yazı sağdan sola).
+- Adlar: Türkçe Temel Reis / Kabasakal, diğer dillerde Popeye / Bluto (`heroName`, `villainName`, `DOCTOR`). Bölüm adları `sectionName`.
+- Oyunun adı bütün dillerde **Popeye Mega** (`GAME_TITLE`, sayfa başlığı, manifest).
+- Yeni yazı: düz metin yazma, `D`ye anahtar ekle (en az tr + en), `t('anahtar')` kullan.
+
+## Tam ekran ve menü arka planı (v1.4.3)
+- `Phaser.Scale.EXPAND`: her telefon / tablette siyah kenar yok. Gerçek ölçü `VIEW {w,h}` (`config/game.js`), boyut değişince güncellenir.
+  Menü ekranları (`#screens > section`) pencereyi kaplar; bölüm seçme haritası 16:9 kalır. Oyunda oda kamerası geniş ekranda ortalanır.
+- Giriş / menü arka planı fotoğraf değil: `View3D.menuBackdrop()` + `buildMenuSet()` oyundaki 3D modellerle (iskele ayakları, uçan makineler, uzaktaki boss'lar, sis) derinlikli sahne. `harbor.webp` silindi.
+- Dokunmatik tuş simgeleri HTML `#touch` katmanında cihaz çözünürlüğünde çizilir (net), ekranın kenarlarına göre yerleşir (`TouchScene` `EDGE`).
+  Simge kaynakları şimdilik 192 px webp; 8K simge sayfası gelince 512 px webp'ye çevrilecek.
 
 ## Oynanış
 - Yandan görünüşlü aksiyon platform oyunu. Temel Reis mavi denizci zırhıyla başlar; altı Kabasakal bölümünü istediği sırayla seçer.

@@ -12,6 +12,7 @@ import { GameState } from '../systems/GameState.js';
 import { Ads } from '../systems/Ads.js';
 import { Sfx } from '../systems/Sfx.js';
 import { icon, photo, screen, suit } from './menu.js';
+import { t } from '../config/lang.js';
 
 const byId = Object.fromEntries(Object.entries(ABILITIES).map(([form, a]) => [a.id, { ...a, form }]));
 
@@ -21,9 +22,9 @@ export class AdOffer {
         const panel = screen(scene, 'adoffer', `
             <div class="offer" hidden>
                 <div class="badge"><img alt=""></div>
-                <div class="txt"><small>REKLAM İZLE, DENE</small><b></b></div>
-                <button class="trial">${icon('play')}30 SN</button>
-                <button class="whole">${icon('play')}BU BÖLÜM</button>
+                <div class="txt"><small>${t('adTry')}</small><b></b></div>
+                <button class="trial">${icon('play')}${t('sec', { n: 30 })}</button>
+                <button class="whole">${icon('play')}${t('thisStage')}</button>
                 <i class="bar"><i></i></i>
             </div>
             <div class="boosts"></div>
@@ -84,7 +85,7 @@ export class AdOffer {
         Sfx.play('select');
         const ok = await s.watchAd(kind);
         if (!s.sys.isActive()) return;   // sahne kapandıysa
-        if (!ok) { if (Ads.noFill) this.toast('ŞU AN REKLAM YOK, SONRA DENE'); return; }
+        if (!ok) { if (Ads.noFill) this.toast(t('noAd')); return; }
         GameState.boost(a.id, ms, s.stageId);
         Sfx.play('oneUp');
         s.hints.gain(a.name, a.how);
@@ -106,7 +107,7 @@ export class AdOffer {
         const html = Object.entries(GameState.boosts).map(([id, b]) => {
             const a = byId[id];
             if (!a) return '';
-            const sec = b.ms == null ? 'BÖLÜM' : Math.ceil(b.ms / 1000) + ' SN';
+            const sec = b.ms == null ? t('stage') : t('sec', { n: Math.ceil(b.ms / 1000) });
             const low = b.ms != null && b.ms < 5000 ? ' class="low"' : '';
             return `<div${low}><img src="${photo(suit(a.form))}" alt="">${a.name}<b>${sec}</b></div>`;
         }).join('');

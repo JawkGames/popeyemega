@@ -1,3 +1,4 @@
+import { t } from './lang.js';
 // =====================================================================
 //  FORM YETENEKLERİ — her bölümün boss kapısı yanındaki güç kapısından
 //  (biraz geride, YUKARI ile girilir, sadece o bölümün formu girebilir)
@@ -12,12 +13,12 @@
 // =====================================================================
 
 export const ABILITIES = {
-    elektrik: { id: 'charge',  name: 'ŞARJLI VURUŞ', how: 'ATEŞİ BASILI TUT, BIRAK' },
-    bomba:    { id: 'double',  name: 'ÇİFT ZIPLAMA', how: 'HAVADA TEKRAR ZIPLA' },
-    kesici:   { id: 'dash',    name: 'ATILMA',       how: 'ATIL TUŞU (YA DA İLERİYE İKİ KEZ BAS)' },
-    ates:     { id: 'jetpack', name: 'JETPACK',      how: 'HAVADA ZIPLAYI BASILI TUT' },
-    buz:      { id: 'icepath', name: 'BUZ YOLU',     how: 'ÖZEL TUŞU: ÖNÜNE BUZ' },
-    tas:      { id: 'grab',    name: 'TUT VE AT',    how: 'ÖZEL İLE TUT, ATEŞ İLE AT' }
+    elektrik: { id: 'charge',  name: t('a_charge'), how: t('h_charge') },
+    bomba:    { id: 'double',  name: t('a_double'), how: t('h_double') },
+    kesici:   { id: 'dash',    name: t('a_dash'), how: t('h_dash') },
+    ates:     { id: 'jetpack', name: t('a_jetpack'), how: t('h_jetpack') },
+    buz:      { id: 'icepath', name: t('a_icepath'), how: t('h_icepath') },
+    tas:      { id: 'grab',    name: t('a_grab'), how: t('h_grab') }
 };
 
 /** Şarjlı vuruş: ne kadar basılı tutulur, hasarı. Tutup atılan düşman da bu kadar vurur (dev 2 kat). */

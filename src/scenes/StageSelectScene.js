@@ -7,6 +7,7 @@ import { GameState } from '../systems/GameState.js';
 import { Sfx } from '../systems/Sfx.js';
 import { inputGuard } from './ui-helpers.js';
 import { icon, photo, screen } from '../ui/menu.js';
+import { t, up, DR_SHORT } from '../config/lang.js';
 
 /** Bölümün güç kapısından alınan yetenek tiki (alınmadıysa boş). */
 function powerTick(stage) {
@@ -25,7 +26,7 @@ export class StageSelectScene extends Phaser.Scene {
         this.slots = [...BOSS_ORDER,'doktor'];
         const unlocked = GameState.allBossesDefeated();
         const panel = screen(this, 'chart', `
-            <button class="home round" aria-label="Ana menü">${icon('home')}</button>
+            <button class="home round" aria-label="${t('home')}">${icon('home')}</button>
             <h2>${TEXT.stageSelect}</h2>
             <div class="targets">
                 ${BOSS_ORDER.map((id,i) => {
@@ -40,8 +41,8 @@ export class StageSelectScene extends Phaser.Scene {
                 }).join('')}
                 <button class="mission doktor" aria-disabled="${!unlocked}">
                     <img src="${photo('boss_doktor2')}" alt="">
-                    <span class="boss-name">DR. KABASAKAL</span>
-                    <span class="progress">${unlocked ? 'AÇILDI' : icon('lock') + GameState.defeated.length + ' / 6'}</span>
+                    <span class="boss-name">${up(DR_SHORT)}</span>
+                    <span class="progress">${unlocked ? t('unlocked') : icon('lock') + GameState.defeated.length + ' / 6'}</span>
                 </button>
             </div>
             <button class="reset">${TEXT.resetSave}</button>`);
@@ -74,7 +75,7 @@ export class StageSelectScene extends Phaser.Scene {
             return;
         }
         this.resetArmed = true;
-        this.resetText.textContent = 'EMİN MİSİN? TEKRAR DOKUN';
+        this.resetText.textContent = t('sure');
         this.time.delayedCall(2500, () => { this.resetArmed = false; this.resetText.textContent = TEXT.resetSave; });
     }
 

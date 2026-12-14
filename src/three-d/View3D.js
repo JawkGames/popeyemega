@@ -1,7 +1,7 @@
 import { armourFX, projectileFX, discharge } from './energy.js';
 import { fireVolume } from './combustion.js';
 import { serviceDeck } from './serviceDeck.js';
-import { brickWall } from './backdrop.js';
+import { brickWall, piers } from './backdrop.js';
 import { vista, horizon } from './vista.js';
 import { surface, iceSurface } from './surfaces.js';
 import { hazardEffects } from './hazards3d.js';
@@ -42,7 +42,7 @@ function handTop(arm) {
     return Vector3.TransformCoordinates(HAND_TOP, arm.getWorldMatrix());
 }
 import { MODELS3D, VIEW3D } from '../config/models3d.js';
-import { GAME_HEIGHT } from '../config/game.js';
+import { VIEW } from '../config/game.js';
 import { BUILDERS, TEXTURED_BOXES, GLOW_CARDS, setModelScene } from './models.js';
 import { buildLevel } from './level3d.js';
 import { STAGE_LOOK } from '../entities/Enemy.js';
@@ -68,7 +68,7 @@ export class View3D {
         this.cam.fov = VIEW3D.fov;
         this.cam.minZ = 0.3;
         this.cam.maxZ = 300;
-        this.dist = (GAME_HEIGHT * U) / 2 / Math.tan(VIEW3D.fov / 2);
+        this.dist = (VIEW.h * U) / 2 / Math.tan(VIEW3D.fov / 2);   // v1.4.3: ekran boyu telefona göre (EXPAND)
 
         this.lights = studio(scene);
         this.shadow = shadows(scene);
@@ -268,6 +268,9 @@ export class View3D {
         Object.assign(this.canvas.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
         Object.assign(this.scenery.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
         this.engine.resize();
+        // v1.4.3: tam ekran. Oyun alanının boyu değişirse kamera uzaklığı da değişir (piksel = piksel).
+        const dist = (VIEW.h * U) / 2 / Math.tan(VIEW3D.fov / 2);
+        if (Math.abs(dist - this.dist) > 1e-6) { this.dist = dist; this.fogZoom = null; this.scenery.classList.remove('menu'); }
     }
 
     frame() {
@@ -281,6 +284,7 @@ export class View3D {
         const inGame = gs && gs.layer && (st === Phaser.Scenes.RUNNING || st === Phaser.Scenes.PAUSED);
         if (inGame) {
             if (this.showcase) this.showcase.root.setEnabled(false);
+            if (this.menuSet) this.menuSet.root.setEnabled(false);
             if (this.levelLayer !== gs.layer) this.loadLevel(gs);
             this.level?.update(st === Phaser.Scenes.PAUSED ? 0 : dt);
             this.hazardFx?.update(st === Phaser.Scenes.PAUSED ? 0 : dt);
@@ -289,15 +293,15 @@ export class View3D {
         } else {
             this.clearObjects();
             if (this.level && st !== Phaser.Scenes.RUNNING) { this.level.dispose(); this.level = null; this.levelLayer = null; this.hazardFx?.dispose(); this.hazardFx = null; }
-            if (this.scenery.className !== "harbor") {
+            if (!this.scenery.classList.contains('menu')) {
                 this.cam.getProjectionMatrix(true); // Menüde merkezli projeksiyona dön.
                 this.scrollWall = null;
-                this.scenery.replaceChildren();
-                this.scenery.className = "harbor";
+                this.menuBackdrop();
             }
             const menu = MENU_SCENES.find((k) => this.game.scene.isActive(k));
             if (menu) this.updateShowcase(dt, now / 1000, this.game.scene.getScene(menu));
             else if (this.showcase) this.showcase.root.setEnabled(false);
+            this.updateMenuSet(dt, now / 1000, !!menu || this.game.scene.isActive('StageSelect'));
         }
         this.scene.render();
     }
@@ -709,6 +713,77 @@ export class View3D {
         }
     }
 
+    /**
+     * v1.4.3: menü arka planı fotoğraf değil: oyunun kendi 3D modelleriyle kurulan derin bir sahne.
+     * Arkada bölümün boyanmış uzak manzarası (vista) yavaşça kayar, toz zerreleri uçar; önünde
+     * 3D sütunlar ve farklı derinliklerde süzülen düşman / testere / bomba modelleri, en uzakta
+     * sise gömülü iki Bluto. Sis, uzaktakileri ufuk rengine karıştırır (derinlik).
+     */
+    menuBackdrop() {
+        const stage = 'kesici', sc = this.scenery;
+        sc.replaceChildren();
+        sc.className = 'panorama menu ' + stage;
+        sc.style.setProperty('--sky', '#6d7f91');
+        sc.style.backgroundColor = '#14202c';
+        atmosphere(sc, stage);
+        this.menuView = vista(sc, stage);
+        this.menuFog = Color3.FromHexString(horizon(stage));
+    }
+
+    buildMenuSet() {
+        const root = new TransformNode('menuSet', this.scene);
+        const theme = { bg: 0x14202c, solid: 0x6d7f91, accent: 0xc0a050 };
+        try { const cols = piers(40, 14, 'kesici', theme); cols.parent = root; cols.position.set(-20, 7, 2); } catch { /* sütunsuz da olur */ }
+        const tint = (STAGE_LOOK.kesici ?? STAGE_LOOK.doktor).tint;
+        // [model, x, y, z, boy, salınım, hız, dönüş]
+        const spots = [
+            ['enemy_propeller', -2.6, 4.3, 5, 2.6, .35, 1.1],
+            ['enemy_flyer', 1.8, 3.6, 9, 3, .45, .9],
+            ['enemy_plane', -8.5, 6.4, 12, 3.2, .3, .7],
+            ['saw', 9.6, 4.9, 7, 2.5, .25, .8, 2.4],
+            ['pickup_1up', -1.4, -2.7, 3, 1.7, .2, 1.6],
+            ['enemy_eye', 12.8, -.8, 14, 3.4, .4, .6],
+            ['bomb', 6.6, 6.3, 11, 2.4, .3, 1.2],
+            ['enemy_bomber', -12.5, 2.4, 16, 3.5, .5, .5],
+            ['boss_buz', -15, -7.2, 22, .2, .12, .5],
+            ['boss_ates', 17, -6.8, 24, .2, .12, .45]
+        ];
+        const props = [];
+        spots.forEach(([key, x, y, z, k, amp, w, spin], i) => {
+            if (!BUILDERS[key]) return;
+            let e;
+            try { e = this.instantiate(key); } catch { return; }
+            e.node.parent = root;
+            const crew = key.startsWith('boss_');
+            if (!crew && e.parts.stage.length) this.paintStage(e.parts, e, tint);
+            const s = crew ? (e.tpl.glb ? k * 32 * e.tpl.scale : k) : (e.tpl.glb ? e.tpl.scale : U) * k;
+            const face = x < 0 ? 1 : -1;   // sahnenin ortasına baksın
+            e.node.scaling.set(s * face, s, s);
+            props.push({ node: e.node, P: e.parts, x, y, z, amp, w, spin, ph: i * 1.7, drift: crew ? 0 : .6,
+                yaw: crew ? face * .5 : 0, crew });
+        });
+        return { root, props };
+    }
+
+    updateMenuSet(dt, t, on) {
+        if (!on) { this.menuSet?.root.setEnabled(false); return; }
+        if (!this.menuSet) this.menuSet = this.buildMenuSet();
+        const m = this.menuSet;
+        m.root.setEnabled(true);
+        this.scene.fogMode = Scene.FOGMODE_LINEAR;
+        this.scene.fogColor = this.menuFog || Color3.FromHexString(horizon('kesici'));
+        this.scene.fogStart = this.dist + 4;
+        this.scene.fogEnd = this.dist + 30;
+        this.menuView?.(t * 26, 0);
+        for (const p of m.props) {
+            const n = p.node;
+            n.position.set(p.x + Math.sin(t * p.w * .4 + p.ph) * p.drift, p.y + Math.sin(t * p.w + p.ph) * p.amp, p.z);
+            n.rotation.y = p.yaw + (p.crew ? .12 : .35) * Math.sin(t * .3 + p.ph);
+            n.rotation.z = p.spin ? -t * p.spin : (p.crew ? 0 : .08 * Math.sin(t * p.w * .7 + p.ph));
+            if (p.P) this.motors(p.P, dt, t);
+        }
+    }
+
     updateShowcase(dt,t,menu) {
         const key = menu.form || 'player';
         if (!this.showcase) {
@@ -731,10 +806,10 @@ export class View3D {
         const { node, parts:P, tpl } = sc.figure;
         const turn = Math.max(0,1-sc.age*2.8);
         const k = key === 'player' ? .229 : .202;
-        this.scene.fogMode = Scene.FOGMODE_NONE;
+        // v1.4.3: arka plandaki 3D modeller sisle derinleşir; vitrin sağ kenara göre durur (geniş telefonda da).
         this.cam.position.set(0,0,-this.dist);
         this.cam.rotation.set(0,0,0);
-        sc.root.position.set(4.3,-3.91,0);
+        sc.root.position.set(VIEW.w*U/2 - 5.7, -VIEW.h*U/2 + 1.715, 0);
         node.position.y = 13.78*k;
         node.scaling.set(-1,1,1).scaleInPlace(tpl.glb ? k*32*tpl.scale : k);
         node.rotation.y = -.8 + tpl.yaw + .15*Math.sin(t*.84) - turn*turn*1.9;

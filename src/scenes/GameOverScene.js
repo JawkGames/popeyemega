@@ -7,6 +7,7 @@ import { PLAYER } from '../config/game.js';
 import { Sfx } from '../systems/Sfx.js';
 import { inputGuard } from './ui-helpers.js';
 import { Ads } from '../systems/Ads.js';
+import { t } from '../config/lang.js';
 
 export class GameOverScene extends Phaser.Scene {
     constructor() { super('GameOver'); }
@@ -16,16 +17,16 @@ export class GameOverScene extends Phaser.Scene {
     create() {
         this.options = [
             // ödüllü reklam: canlar dolar, son kontrol noktasından devam
-            { label: icon('play') + 'REKLAM İZLE, DEVAM ET', ad: true, action: () => this.continueByAd() },
+            { label: icon('play') + t('adContinue'), ad: true, action: () => this.continueByAd() },
             { label: 'TEKRAR DENE', action: () => { GameState.refillEnergy(); this.scene.start('Game', { stage: this.stage }); } },
             // ana ekrana dönerken geçiş reklamı
-            { label: 'BÖLÜM SEÇ', action: () => Ads.interstitial().then(() => this.scene.start('StageSelect')) }
+            { label: TEXT.stageSelect, action: () => Ads.interstitial().then(() => this.scene.start('StageSelect')) }
         ];
         if (!this.stage) this.options.splice(0, 2);
         const panel = screen(this, 'chart over', `
             <div class="mark">${icon('anchor')}</div>
             <h2>${TEXT.gameOver}</h2>
-            ${this.stage ? '<p class="caption">REKLAMLA SON KONTROL NOKTASINDAN DEVAM EDEBİLİRSİN</p>' : ''}
+            ${this.stage ? '<p class="caption">'+t('adCaption')+'</p>' : ''}
             <div class="loadout">${this.options.map(o => '<button>'+o.label+'</button>').join('')}</div>`);
         this.labels = [...panel.querySelectorAll('button')];
         this.labels.forEach((el,i) => { el.onclick = () => { this.index=i; this.choose(); }; });
@@ -47,7 +48,7 @@ export class GameOverScene extends Phaser.Scene {
         const ok = await Ads.rewarded();
         if (!ok) {
             const cap = document.querySelector('.over .caption');
-            if (cap) cap.textContent = Ads.noFill ? 'ŞU AN REKLAM YOK, BİRAZ SONRA DENE' : 'REKLAM TAMAMLANMADI';
+            if (cap) cap.textContent = Ads.noFill ? t('noAd') : t('adIncomplete');
             this.leaving = false;
             return;
         }

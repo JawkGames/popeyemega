@@ -9,7 +9,7 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
     <link rel="apple-touch-icon" sizes="512x512" href="./icon-512.png" />
-    <title>Kabasakal Avcısı 3D</title>
+    <title>Popeye Mega</title>
     <style>
         html, body {
             margin: 0; padding: 0; width: 100%; height: 100%;
@@ -18,6 +18,9 @@
             -webkit-touch-callout: none;
         }
         #game { position: fixed; inset: 0; z-index: 1; }
+        /* v1.4.3: dokunmatik tuş simgeleri (net, ekranla ölçeklenir); dokunmayı geçirir */
+        #touch { position: fixed; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
+        #touch img { position: absolute; left: 0; top: 0; display: none; transform-origin: 50% 50%; -webkit-user-drag: none; user-select: none; }
         /* 3D sahne (Babylon.js) Phaser katmanının arkasında, aynı yerde */
         #view3d { position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 0; display: block; outline: none; }
         /* Telefon dikey tutulursa "çevir" uyarısı */
@@ -32,7 +35,7 @@
     </style>
 </head>
 <body>
-    <div id="scenery" class="harbor"></div>
+    <div id="scenery"></div>
     <canvas id="view3d"></canvas>
     <div id="game"></div>
     <div id="screens"></div>

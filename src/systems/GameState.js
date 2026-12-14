@@ -17,6 +17,7 @@ export const GameState = {
     form: 'buster',     // son seçilen form: ölünce, boss odasında ve yeni bölümde aynı kalır
     abilities: [],      // güç kapılarından alınan yetenekler (config/abilities.js)
     allWeapons: false,  // POPO hilesi: bütün formlar açık (bosslar yenilmiş sayılmaz)
+    boosts: {},         // reklamla geçici alınan yetenekler: id → { ms (kalan; null = bölüm boyu), stage } (kaydedilmez)
 
     load() {
         if (!SAVE_PROGRESS) return;
@@ -45,6 +46,7 @@ export const GameState = {
         this.finished = false;
         this.abilities = [];
         this.allWeapons = false;
+        this.boosts = {};
         this.form = 'buster';
         this.lives = PLAYER.startLives;
         this.refillEnergy();
@@ -58,7 +60,30 @@ export const GameState = {
         this.save();
     },
 
-    has(ability) { return this.abilities.includes(ability); },
+    /** Yetenek şu an kullanılabilir mi (kalıcı ya da reklamla geçici). */
+    has(ability) { return this.abilities.includes(ability) || !!this.boosts[ability]; },
+
+    /** Yetenek güç kapısından kalıcı olarak alınmış mı. */
+    owns(ability) { return this.abilities.includes(ability); },
+
+    /** Reklam ödülü: yeteneği `ms` süre (null = bu bölüm boyunca) ver. */
+    boost(ability, ms, stage) { this.boosts[ability] = { ms, stage }; },
+
+    /** Geçici yetenekleri sil; `keepStage` verilirse o bölümün yetenekleri kalır. */
+    clearBoosts(keepStage) {
+        for (const [id, b] of Object.entries(this.boosts)) if (!keepStage || b.stage !== keepStage) delete this.boosts[id];
+    },
+
+    /** Süreli yeteneklerin süresini azaltır; süresi biten id'leri döner. */
+    tickBoosts(delta) {
+        const ended = [];
+        for (const [id, b] of Object.entries(this.boosts)) {
+            if (b.ms == null) continue;
+            b.ms -= delta;
+            if (b.ms <= 0) { delete this.boosts[id]; ended.push(id); }
+        }
+        return ended;
+    },
 
     unlock(ability) {
         if (!this.abilities.includes(ability)) this.abilities.push(ability);

@@ -349,4 +349,19 @@ Harf: bölüm haritasında (`src/levels/*.js`) düşmanı yerleştiren karakter 
 - **Katı kontrol:** hareketli güverteler geçiş sayılır, yanıp sönen bloklar sayılmaz.
 - **Atılma:** atılırken ve bittikten sonra `DASH.safe` (120 ms) boyunca düşman ve mermi hasarı işlemez; diken, lav, çukur yine öldürür.
 
+### 32. AdMob reklamları (Cemre, 14 Aralık)
+- **Durum:** Yapıldı (v1.3.7)
+- **Kimlikler ve ayarlar:** `src/config/ads.js` (`ADS`, `AD_OFFER`); reklam kodu `src/systems/Ads.js`
+  (`@capacitor-community/admob` 9). Tarayıcıda gerçek reklam yok, 3 sn'lik sahte "REKLAM" ekranı çıkar.
+- **Geçiş:** boss yenilip ödül ekranında DEVAM'a basınca (`WeaponGetScene.go`), Doktor yenilince bitiş ekranından önce,
+  OYUN BİTTİ'de BÖLÜM SEÇ'e dönerken. İki geçiş arası en az 60 sn (`interstitialGap`).
+- **Yandan teklif:** `src/ui/AdOffer.js`. Bölüme girdikten 40 sn sonra, sonra 90 sn'de bir sol kenarda sahip olunmayan
+  bir form yeteneği (çift zıplama, şarjlı vuruş, atılma, jetpack, buz yolu, tut ve at) 12 sn teklif edilir:
+  **30 SN** = ödüllü geçiş, **BU BÖLÜM** = ödüllü reklam (ölünce de kalır, bölümden çıkınca biter). Boss odasında çıkmaz.
+  Geçici yetenekler `GameState.boosts` (kaydedilmez); `GameState.has` bunlara da bakar, güç kapısı ve bölüm seçimindeki
+  tik `GameState.owns` (sadece kalıcı) kullanır. Kalan süreler HUD'un altında görünür. Reklam açıkken sahne durur (`GameScene.watchAd`).
+- **Reklamla devam:** OYUN BİTTİ'de "REKLAM İZLE, DEVAM ET" = ödüllü reklam; canlar dolar, son kontrol noktasından başlar.
+- **AAB adımında yapılacak:** Capacitor Android projesi kurulunca `AndroidManifest.xml`'e
+  `com.google.android.gms.ads.APPLICATION_ID` = `ADS.appId` yazılmalı; reklam kimlikleri gerçek (test değil).
+
 ---

@@ -11,7 +11,7 @@ import { icon, photo, screen } from '../ui/menu.js';
 /** Bölümün güç kapısından alınan yetenek tiki (alınmadıysa boş). */
 function powerTick(stage) {
     const a = ABILITIES[stage];
-    if (!a || !GameState.has(a.id)) return '';
+    if (!a || !GameState.owns(a.id)) return '';
     return `<b class="power" role="button" tabindex="-1" aria-label="${a.name}">${icon('check')}<span class="tip">${a.name}</span></b>`;
 }
 
@@ -19,6 +19,7 @@ export class StageSelectScene extends Phaser.Scene {
     constructor() { super('StageSelect'); }
 
     create() {
+        GameState.clearBoosts();   // reklamla alınan geçici yetenekler bölümden çıkınca biter
         this.ok = inputGuard(this, 290);
         this.resetArmed = false;
         this.slots = [...BOSS_ORDER,'doktor'];

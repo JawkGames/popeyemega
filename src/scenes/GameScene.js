@@ -29,6 +29,8 @@ import { WeaponPerks } from '../systems/WeaponPerks.js';
 import { BOSS_CLASSES } from '../bosses/index.js';
 import { Hud } from '../ui/Hud.js';
 import { Hints } from '../ui/Hints.js';
+import { AdOffer } from '../ui/AdOffer.js';
+import { Ads } from '../systems/Ads.js';
 
 /** Blok türü → görsel anahtarı. */
 const BLOCK_KEYS = {
@@ -42,6 +44,7 @@ export class GameScene extends Phaser.Scene {
     init(data) {
         this.stageId = data.stage || 'kesici';
         this.checkpointIndex = data.checkpoint ?? -1;
+        GameState.clearBoosts(this.stageId);   // reklamla alınan yetenekler sadece kendi bölümünde kalır
     }
 
     create() {
@@ -135,6 +138,7 @@ export class GameScene extends Phaser.Scene {
         this.hud = new Hud(this);
         this.farCam = new FarCam(this);   // v1.3.5: PC testi için uzak kamera (M)
         this.hints = new Hints(this);
+        this.adOffer = new AdOffer(this);
         this.hintScanAt = 0;
         this.hintTarget = null;
         this.setupPowerDoor();
@@ -459,7 +463,7 @@ export class GameScene extends Phaser.Scene {
             img.backZ = 0.84;          // zeminin arka kenarına yakın, oyuncudan biraz geride
             img.fixedYaw = 0;          // hep kameraya bakar
             img.stageTint = WEAPONS[boss.weapon].color;
-            img.open = GameState.has(ab.id) ? 1 : 0;
+            img.open = GameState.owns(ab.id) ? 1 : 0;
             this.powerDoor = { img, need: boss.weapon, ability: ab, x: img.x, floorY };
             return;
         }
@@ -473,7 +477,7 @@ export class GameScene extends Phaser.Scene {
 
     tryPowerDoor() {
         const pd = this.powerDoor, p = this.player;
-        if (GameState.has(pd.ability.id)) return;
+        if (GameState.owns(pd.ability.id)) return;
         if (this.weapons.current.id !== pd.need || !p.onGround) {
             Sfx.play('error');
             this.hints.shake();
@@ -537,7 +541,7 @@ export class GameScene extends Phaser.Scene {
         if (p.dead || this.intro || this.ending || this.doorState !== 'idle' || this.powerEntering) { H.hide(); return; }
         const form = this.weapons.current.id;
         const pd = this.powerDoor;
-        if (pd && !GameState.has(pd.ability.id) && Math.abs(p.x - pd.x) < 44 && Math.abs(p.body.bottom - pd.floorY) < 24) {
+        if (pd && !GameState.owns(pd.ability.id) && Math.abs(p.x - pd.x) < 44 && Math.abs(p.body.bottom - pd.floorY) < 24) {
             H.show(pd.x, pd.floorY - 68, pd.need, form === pd.need);
             return;
         }
@@ -665,7 +669,7 @@ export class GameScene extends Phaser.Scene {
             if (this.def.boss === 'doktor') {
                 GameState.finished = true;
                 GameState.save();
-                this.scene.start('Ending');
+                Ads.interstitial().then(() => this.scene.start('Ending'));
             } else {
                 GameState.defeat(this.def.boss);
                 GameState.refillEnergy();
@@ -674,13 +678,24 @@ export class GameScene extends Phaser.Scene {
         });
     }
 
+    /** Reklam izlet: o sırada oyun durur; reklam kapanınca devam eder. true = ödül kazanıldı. */
+    async watchAd(kind) {
+        this.scene.pause();
+        const ok = await Ads[kind]();
+        if (this.sys.isPaused()) {
+            this.scene.resume();
+            this.player.invulnUntil = Math.max(this.player.invulnUntil || 0, this.time.now + 800);
+        }
+        return ok;
+    }
+
     onPlayerDeath() {
         this.weapons.dropHeld();
         this.time.delayedCall(2300, () => {
             GameState.lives--;
             if (GameState.lives < 0) {
                 GameState.lives = PLAYER.startLives;
-                this.scene.start('GameOver', { stage: this.stageId });
+                this.scene.start('GameOver', { stage: this.stageId, checkpoint: this.checkpointIndex });
             } else {
                 this.scene.restart({ stage: this.stageId, checkpoint: this.checkpointIndex });
             }
@@ -692,6 +707,7 @@ export class GameScene extends Phaser.Scene {
     // =================================================================
     update(time, delta) {
         if (this.farCam.update(delta)) return;
+        this.adOffer.update(delta);
         const p = this.player;
         const c = Controls;
 

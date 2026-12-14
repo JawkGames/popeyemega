@@ -5,6 +5,7 @@ import { Controls } from '../systems/Controls.js';
 import { GameState } from '../systems/GameState.js';
 import { Sfx } from '../systems/Sfx.js';
 import { inputGuard } from './ui-helpers.js';
+import { Ads } from '../systems/Ads.js';
 import { icon, screen, suit, suitName } from '../ui/menu.js';
 
 export class WeaponGetScene extends Phaser.Scene {
@@ -39,7 +40,7 @@ export class WeaponGetScene extends Phaser.Scene {
         if (!this.ok() || this.leaving) return;
         this.leaving = true;
         Sfx.play('select');
-        this.scene.start('StageSelect');
+        Ads.interstitial().then(() => this.scene.start('StageSelect'));   // bölüm sonu geçiş reklamı
     }
 
     update() { if (Controls.confirmPressed()) this.go(); }

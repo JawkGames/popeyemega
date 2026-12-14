@@ -182,3 +182,35 @@ h2 {font:400 3.65cqw/1.05 Anton,sans-serif;letter-spacing:.08cqw;position:relati
 .gain[hidden] {display:none}
 .gain b {font:800 2.6cqw/1 'Barlow Condensed',sans-serif;letter-spacing:.12cqw;color:#ffda65}
 .gain small {font-size:1.25cqw;letter-spacing:.1cqw}
+/* ---- Reklam: yandan teklif, geçici yetenek süreleri, tarayıcıdaki sahte reklam ---- */
+.adoffer {pointer-events:none}
+.adoffer .offer {position:absolute;left:1.6%;top:30%;width:19cqw;padding:.7cqw .8cqw .9cqw;border-radius:.9cqw;
+    background:#041124ee;border:.14cqw solid #ffd45e;box-shadow:0 .3cqw .8cqw #000a;display:grid;
+    grid-template-columns:4.2cqw 1fr;gap:.5cqw .6cqw;align-items:center;pointer-events:auto;text-align:left}
+.adoffer .offer[hidden] {display:none}
+.adoffer .badge {width:4.2cqw;height:4.2cqw}
+.adoffer .txt small {display:block;font:700 .95cqw 'Barlow Condensed',sans-serif;color:#9fd8ff;letter-spacing:.06cqw}
+.adoffer .txt b {font:800 1.55cqw/1.05 'Barlow Condensed',sans-serif;color:#ffe07a;letter-spacing:.03cqw}
+.adoffer button {height:2.7cqw;font:800 1.3cqw 'Barlow Condensed',sans-serif;letter-spacing:.05cqw;border-radius:.5cqw;
+    background:#0f2943;border:.12cqw solid #497493;color:#fff;display:flex;align-items:center;justify-content:center;gap:.35cqw;padding:0 .4cqw}
+.adoffer button svg {width:1.1cqw;height:1.1cqw}
+.adoffer button.whole {background:linear-gradient(#ffe98f,#ffb122);color:#181b27;border-color:#ffda54}
+.adoffer .bar {grid-column:1/-1;height:.3cqw;background:#ffffff22;border-radius:1cqw;overflow:hidden}
+.adoffer .bar i {display:block;height:100%;width:100%;background:#ffd45e}
+.adoffer .boosts {position:absolute;left:2.25%;top:14.5%;display:grid;gap:.35cqw}
+.adoffer .boosts div {display:flex;align-items:center;gap:.5cqw;padding:.2cqw .7cqw .2cqw .2cqw;border-radius:2cqw;background:#041124dd;
+    border:.12cqw solid #6cfac9;font:800 1.2cqw 'Barlow Condensed',sans-serif;color:#fff;letter-spacing:.04cqw}
+.adoffer .boosts div.low {border-color:#ff7a5a;animation:boostlow .5s infinite alternate}
+.adoffer .boosts img {width:2cqw;height:2cqw;border-radius:50%;object-fit:cover;object-position:50% 12%;background:#0b3a63}
+.adoffer .boosts b {color:#ffda65}
+.adoffer .toast {position:absolute;left:50%;top:40%;transform:translateX(-50%);padding:.8cqw 1.6cqw;border-radius:.7cqw;
+    background:#041124ee;border:.12cqw solid #ff856f;font:800 1.6cqw 'Barlow Condensed',sans-serif;color:#fff}
+.adoffer .toast[hidden] {display:none}
+@keyframes boostlow {to {opacity:.45}}
+.over .caption {font:700 1.4cqw 'Barlow Condensed',sans-serif;color:#ffdf93;letter-spacing:.1cqw;margin:-1cqw 0 1.6cqw}
+.over .loadout {width:30cqw}
+.over .loadout svg {width:1.6cqw;height:1.6cqw}
+.fake-ad {position:fixed;inset:0;z-index:100;background:#000e;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:12px;font:700 16px 'Barlow Condensed',sans-serif;text-align:center}
+.fake-ad b {font:400 48px Anton,sans-serif;color:#ffd45e;letter-spacing:4px}
+.fake-ad i {font-style:normal;font-size:36px;width:64px;height:64px;border:3px solid #ffd45e;border-radius:50%;display:flex;align-items:center;justify-content:center}

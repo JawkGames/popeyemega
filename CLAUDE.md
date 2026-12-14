@@ -23,6 +23,25 @@ rm -rf play && npx vite build --outDir play      # oynanabilir derleme
   `https://raw.githack.com/JawkGames/popeyemega/<tam commit sha>/play/index.html`
   (önce `play/` derlemesini güncelle).
 
+## Android / AAB (JawkGames ortak kuralları)
+- Paket adı `com.jawk.popeyemega`. Android projesi `android/` (Capacitor 9); telefon davranışları `src/systems/Mobile.js`.
+- **İmza: JawkGames ortak upload key**: org secrets `UPLOAD_KEYSTORE_BASE64` + `UPLOAD_KEY_PASSWORD`, alias `upload`.
+  Yeni anahtar ÜRETME, kullanıcıya anahtar verme.
+- Derleme: `.github/workflows/android-aab.yml` (+ `build-aab.sh`). `android/`, `src/` ya da `package.json` değişip push edilince
+  çalışır; çıktılar Releases'e düz dosya olarak gider (AAB, test APK, mapping.txt, build.log), sadece son 2 sürüm kalır.
+- Sürüm: `package.json` `version` ile `android/app/build.gradle` `versionName` aynı; `versionCode` her AAB'de artar (1.3.9 → 10309).
+
+### AAB ALMA KURALLARI (her AAB'de, sırayla)
+1. **Kontrol et:** reklam kimlikleri gerçek mi (test kimliği `ca-app-pub-3940256099942544` YOK; `src/config/ads.js` + Manifest
+   APPLICATION_ID dolu, `ADS.testing: false`); AAB ortak anahtarla imzalı mı (AAB'de `META-INF/*.RSA`); targetSdk Google'ın
+   istediği seviyede mi; Manifest'te `uses-feature` hep `required="false"` (`screen.landscape`/`screen.portrait` dahil, yoksa
+   "Zorunlu donanım özelliği" hatası); immersive tam ekran + çentik; geri tuşu; arka plana gidince duraklatma; titreşim izni.
+   Optimizasyon: release'te `minifyEnabled true` + `shrinkResources true`, keep kuralları `proguard-rules.pro`, mapping.txt Releases'te.
+2. **Eksik/sorun VARSA AAB ALINMAZ.** Cevabın en üstüne kocaman **⚠️⚠️ DİKKAT!!! ⚠️⚠️** yaz; sorunları 🔴 (engel) / 🟡 (uyarı)
+   ile madde madde söyle ve "onaylıyor musun, düzelteyim mi?" diye sor. Onay gelmeden düzeltme yapılmaz, AAB alınmaz.
+3. **Sorun yoksa (sormadan):** PC/tarayıcıya özel şeyler uygulamada kapalı mı bak (uzak kamera, "ENTER" yazısı, tam ekran
+   isteği), sürümü artır, push et, Releases'ten AAB + APK indirme linkini ver.
+
 ## Kod haritası
 - `src/levels/*.js`: 20x12 ASCII ekranlardan bölümler; harfler `src/levels/legend.js`.
 - `src/entities/`: oyuncu, düşmanlar (`Enemy.js`), tehlikeler, platformlar, mermiler.

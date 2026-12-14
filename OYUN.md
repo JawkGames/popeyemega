@@ -61,13 +61,15 @@ Her bölümün boss kapısı yanındaki güç kapısından (YUKARI ile, yalnızc
 - `ADS.testing: true` Google test reklamlarını açar (cihaz AdMob'da test cihazı olarak kayıtlıysa gerek yok).
 
 ## Android / AdMob
-- Capacitor 9 Android projesi `android/` (paket `com.jawkgames.popeyemega`, ad "Popeye Mega", yatay kilitli, tam ekran,
-  ekran kapanmaz). `capacitor.config.json` > `webDir: dist`.
-- `AndroidManifest.xml`: `com.google.android.gms.ads.APPLICATION_ID` = `@string/admob_app_id` (= `ADS.appId`), `AD_ID` izni.
+- Capacitor 9 Android projesi `android/` (paket `com.jawk.popeyemega`, ad "Popeye Mega", yatay, tam ekran, ekran kapanmaz).
+  `capacitor.config.json` > `webDir: dist`. Eklentiler: `@capacitor-community/admob`, `@capacitor/app`.
+- Telefon davranışları (`src/systems/Mobile.js`): geri tuşu oyunda duraklatma menüsünü açar, menü açıksa kapatır; diğer
+  ekranlarda 2 sn içinde 2. basış uygulamayı kapatır ("ÇIKMAK İÇİN TEKRAR BAS"). Arka plana gidince oyun duraklar.
+  Uygulamada başlık ekranında "/ ENTER" yazısı ve tarayıcı tam ekran isteği yok; uzak kamera (M) kurulmaz.
+- `AndroidManifest.xml`: `com.google.android.gms.ads.APPLICATION_ID` = `@string/admob_app_id` (= `ADS.appId`), `AD_ID` ve
+  `VIBRATE` izinleri, `uses-feature` (screen.landscape/portrait, touchscreen) `required="false"`.
 - İkonlar `public/icon-512.png`'den (adaptive, lacivert arka plan); Play ikonu `store/play-icon-512.png`.
-- Sürüm: `android/app/build.gradle` > `versionCode` / `versionName` (her yüklemede versionCode artmalı).
-- AAB: `.github/workflows/android-aab.yml`; `android/`, `src/` ya da `package.json` değişip main veya claude/* dalına gönderilince GitHub'da derlenir, `aab-<sürüm>-<no>` ön sürümüne eklenir.
-  Depo gizli değişkenleri (UPLOAD_KEYSTORE_B64/PASS, UPLOAD_KEY_ALIAS) varsa imzalı çıkar, yoksa elle `jarsigner` ile imzalanır.
+- İmza: JawkGames ortak upload key (org secrets, alias `upload`). Derleme `.github/workflows/android-aab.yml`; çıktılar Releases'te.
 - Kimlikler (gerçek): uygulama `ca-app-pub-7983529419004158~2515889522` · geçiş `ca-app-pub-7983529419004158/1246719082` ·
   ödüllü geçiş `ca-app-pub-7983529419004158/7385072821` · ödüllü `ca-app-pub-7983529419004158/1514458186`.
 - Onay formu (AB): açılışta `requestConsentInfo()`, gerekirse `showConsentForm()`.

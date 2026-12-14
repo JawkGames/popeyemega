@@ -4,7 +4,11 @@ import { WEAPON_ORDER } from '../config/weapons.js';
 import { Controls } from '../systems/Controls.js';
 import { Sfx } from '../systems/Sfx.js';
 import { inputGuard } from './ui-helpers.js';
+import { TEXT } from '../config/texts.js';
 import { screen, icon, soundButton, suit, forms } from '../ui/menu.js';
+
+/** Android uygulaması mı (Capacitor)? PC'ye özel yazı/davranışlar uygulamada çıkmaz. */
+const APP = !!window.Capacitor?.isNativePlatform?.();
 
 export class TitleScene extends Phaser.Scene {
     constructor() { super('Title'); }
@@ -16,7 +20,7 @@ export class TitleScene extends Phaser.Scene {
                 <div class="mark">${icon('anchor')}</div>
                 <h1 class="logo">${GAME_TITLE.split(' ').map(word=>'<span>'+word+'</span>').join('')}</h1>
                 <button class="cta">${icon('play')} OYNA</button>
-                <div class="hint">BAŞLAMAK İÇİN DOKUN / ENTER</div>
+                <div class="hint">${APP ? 'BAŞLAMAK İÇİN DOKUN' : TEXT.pressStart}</div>
             </div>
             <div class="form-picker">
                 <button class="round prev" aria-label="Önceki zırh">${icon('prev')}</button>
@@ -45,7 +49,7 @@ export class TitleScene extends Phaser.Scene {
         this.leaving = true;
         Sfx.unlock();
         Sfx.play('select');
-        if (touch && !this.scale.isFullscreen) {
+        if (touch && !APP && !this.scale.isFullscreen) {   // uygulama zaten tam ekran
             try { this.scale.startFullscreen(); } catch { /* unsupported */ }
         }
         this.scene.start('StageSelect');

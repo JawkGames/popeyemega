@@ -379,9 +379,16 @@ Harf: bölüm haritasında (`src/levels/*.js`) düşmanı yerleştiren karakter 
 
 ### 34. Google Play AAB (Cemre, 14 Aralık)
 - **Durum:** Yapıldı (v1.3.8, versionCode 10308)
-- **Android projesi:** Capacitor 9 (`android/`, `capacitor.config.json`), paket `com.jawkgames.popeyemega`, yatay, tam ekran.
+- **Android projesi:** Capacitor 9 (`android/`, `capacitor.config.json`), paket `com.jawk.popeyemega`, yatay, tam ekran.
   AdMob uygulama kimliği manifestte (`@string/admob_app_id`), reklam kimlikleri gerçek, `ADS.testing: false`.
 - **Derleme:** bulutta Android SDK inmediği için AAB GitHub Actions'ta (`.github/workflows/android-aab.yml`, dal gönderiminde) üretilir.
-- **İmza:** yükleme anahtarı (upload key) depoya konmaz; Cemre'de saklanır.
+- **İmza:** v1.3.9'da JawkGames ortak upload key'e geçildi (bkz. 35).
+
+### 35. AAB kuralları, ortak anahtar, paket adı (Cemre, 14 Aralık)
+- **Durum:** Yapıldı (v1.3.9, versionCode 10309)
+- **Paket adı:** `com.jawk.popeyemega`. **İmza:** JawkGames ortak upload key (org secrets, alias `upload`); v1.3.8'deki ayrı anahtar kullanılmaz.
+- **Geri tuşu / arka plan:** `src/systems/Mobile.js` (`@capacitor/app`), duraklatma `GameScene.openPause`.
+- **Manifest:** `uses-feature` hepsi `required="false"`, `VIBRATE` izni. **Optimizasyon:** R8 + kaynak küçültme, mapping.txt Releases'te.
+- **Derleme:** AAB + test APK + mapping Releases'e, son 2 sürüm kalır. Kurallar `CLAUDE.md` > "AAB ALMA KURALLARI".
 
 ---

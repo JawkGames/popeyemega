@@ -19,3 +19,18 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# --- R8 keep kuralları (Capacitor köprüsü + eklentiler + AdMob) ---
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod,SourceFile,LineNumberTable
+-keep class com.getcapacitor.** { *; }
+-keep @com.getcapacitor.annotation.CapacitorPlugin class * { *; }
+-keep class * extends com.getcapacitor.Plugin { *; }
+-keep class com.getcapacitor.community.admob.** { *; }
+-keep class com.google.android.gms.ads.** { *; }
+-keep class com.google.android.libraries.ads.** { *; }
+-keep class com.google.android.ump.** { *; }
+-keep class io.github.webviewnativeui.** { *; }
+-keep class com.jawk.popeyemega.** { *; }
+-keepclassmembers class * { @android.webkit.JavascriptInterface <methods>; }
+-dontwarn com.google.android.gms.**
+-dontwarn com.google.android.libraries.ads.**

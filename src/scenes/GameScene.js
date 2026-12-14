@@ -689,6 +689,15 @@ export class GameScene extends Phaser.Scene {
         return ok;
     }
 
+    /** Duraklatma menüsünü açar (pause tuşu, Android geri tuşu, uygulama arka plana gidince). true = açıldı. */
+    openPause() {
+        const p = this.player;
+        if (!this.sys.isActive() || this.intro || !p || p.locked || p.dead || this.ending || Ads.showing) return false;
+        this.scene.launch('Pause', { from: 'Game' });
+        this.scene.pause();
+        return true;
+    }
+
     onPlayerDeath() {
         this.weapons.dropHeld();
         this.time.delayedCall(2300, () => {
@@ -711,11 +720,7 @@ export class GameScene extends Phaser.Scene {
         const p = this.player;
         const c = Controls;
 
-        if (c.pressed.pause && !this.intro && !p.locked && !p.dead && !this.ending) {
-            this.scene.launch('Pause', { from: 'Game' });
-            this.scene.pause();
-            return;
-        }
+        if (c.pressed.pause && this.openPause()) return;
 
         if (!p.locked && !p.dead) {
             if (c.pressed.shoot) this.weapons.shootPressed();

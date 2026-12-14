@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Popeye Mega</string>
     <string name="title_activity_main">Popeye Mega</string>
-    <string name="package_name">com.jawkgames.popeyemega</string>
-    <string name="custom_url_scheme">com.jawkgames.popeyemega</string>
+    <string name="package_name">com.jawk.popeyemega</string>
+    <string name="custom_url_scheme">com.jawk.popeyemega</string>
     <string name="admob_app_id">ca-app-pub-7983529419004158~2515889522</string>
 </resources>

@@ -1,7 +1,8 @@
-# Google Play için imzalı AAB üretir.
+# Google Play için AAB + telefona kurulacak test APK'sı.
 # Tetikleme: main ya da claude/* dalına android/, src/, package.json değişikliği gönderilince ya da elle (Actions > Android AAB > Run).
-# İmza: depo gizli değişkenleri UPLOAD_KEYSTORE_B64 (base64 .jks), UPLOAD_KEYSTORE_PASS, UPLOAD_KEY_ALIAS.
-# Çıktı: "aab-<sürüm>-<çalışma no>" adlı GitHub ön sürümüne (pre-release) eklenir.
+# İmza: JawkGames ortak upload key (org secrets UPLOAD_KEYSTORE_BASE64 + UPLOAD_KEY_PASSWORD, alias upload).
+#       Secrets yoksa AAB imzasız çıkar (adında "-imzasiz").
+# Çıktı: Releases'e düz .aab / .apk / mapping.txt (zip değil). Sadece son 2 sürüm kalır.
 name: Android AAB
 
 on:
@@ -31,19 +32,21 @@ jobs:
 
       - name: Derle ve imzala (günlük build.log)
         env:
-          KS_B64: ${{ secrets.UPLOAD_KEYSTORE_B64 }}
-          KS_PASS: ${{ secrets.UPLOAD_KEYSTORE_PASS }}
-          KS_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+          UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
         run: |
           set -o pipefail
           bash .github/workflows/build-aab.sh 2>&1 | tee build.log
 
-      - name: Sürüme ekle (başarısızsa sadece günlük)
+      - name: Releases'e yükle (başarısızsa sadece günlük), son 2 sürüm kalır
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           VER=$(node -p "require('./package.json').version")
           TAG="aab-$VER-$GITHUB_RUN_NUMBER"
-          FILES="build.log"; [ -n "$OUT" ] && [ -f "$OUT" ] && FILES="$OUT build.log"
-          gh release create "$TAG" $FILES --target "$GITHUB_SHA" --prerelease --title "$TAG" --notes "Google Play AAB ($GITHUB_SHA)"
+          mkdir -p cikti; cp build.log cikti/
+          [ -d out ] && cp out/* cikti/
+          gh release create "$TAG" cikti/* --target "$GITHUB_SHA" --prerelease --title "Popeye Mega $VER (build $GITHUB_RUN_NUMBER)" \
+            --notes "AAB: Google Play'e yüklenecek. APK: telefona kurup test için. mapping.txt: Play Console > ReTrace eşleme dosyası. ($GITHUB_SHA)"
+          gh release list --limit 100 --json tagName --jq '.[2:][].tagName' | while read -r t; do gh release delete "$t" --yes --cleanup-tag; done

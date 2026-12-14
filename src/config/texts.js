@@ -9,6 +9,7 @@ export const TEXT = {
     paused: 'DURAKLATILDI — SİLAH SEÇ',
     resume: 'DEVAM',
     quit: 'ÇIKIŞ',
+    backExit: 'ÇIKMAK İÇİN TEKRAR BAS',
     lives: 'CAN',
     resetSave: 'KAYDI SİL',
     doktorLocked: 'Önce 6 bossu yen',

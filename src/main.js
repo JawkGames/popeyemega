@@ -16,6 +16,7 @@ import { EndingScene } from './scenes/EndingScene.js';
 import { TouchScene } from './scenes/TouchScene.js';
 import { View3D } from './three-d/View3D.js';
 import { Ads } from './systems/Ads.js';
+import { Mobile } from './systems/Mobile.js';
 
 const game = new Phaser.Game({
     type: Phaser.AUTO,
@@ -41,6 +42,7 @@ const game = new Phaser.Game({
 
 Controls.attach(game);
 Ads.init();   // telefonda AdMob'u başlatır, reklamları önceden yükler
+Mobile.init(game);   // telefonda geri tuşu ve arka plana gidince duraklatma
 game.events.on(Phaser.Core.Events.PRE_STEP, () => Controls.update());
 
 // Telefonda dikey tutulursa uyarı göster (index.html > #rotate)

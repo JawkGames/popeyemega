@@ -31,6 +31,7 @@ import { Hud } from '../ui/Hud.js';
 import { Hints } from '../ui/Hints.js';
 import { AdOffer } from '../ui/AdOffer.js';
 import { Ads } from '../systems/Ads.js';
+import { FormPicker } from '../ui/FormPicker.js';
 
 /** Blok türü → görsel anahtarı. */
 const BLOCK_KEYS = {
@@ -158,7 +159,7 @@ export class GameScene extends Phaser.Scene {
             this.intro = false;
         });
 
-        this.events.once('shutdown', () => { this.events.off('player-shoot'); });
+        this.events.once('shutdown', () => { this.events.off('player-shoot'); this.forms?.el?.remove(); this.forms = null; });
     }
 
     // =================================================================
@@ -698,6 +699,18 @@ export class GameScene extends Phaser.Scene {
         return true;
     }
 
+    /** Karakter listesini açar (silah tuşu basılı tutulunca). Açıkken oyun durur. */
+    openForms() {
+        const p = this.player;
+        if (this.forms || !this.sys.isActive() || this.intro || !p || p.locked || p.dead || this.ending || Ads.showing) return false;
+        this.scene.pause();
+        this.forms = new FormPicker(this, () => {
+            this.forms = null;
+            if (this.sys.isPaused()) this.scene.resume();
+        });
+        return true;
+    }
+
     onPlayerDeath() {
         this.weapons.dropHeld();
         this.time.delayedCall(2300, () => {
@@ -727,6 +740,7 @@ export class GameScene extends Phaser.Scene {
             if (c.pressed.grab) this.weapons.special();
             if (c.pressed.prev) this.weapons.cycle(-1);
             if (c.pressed.next) this.weapons.cycle(1);
+            if (c.pressed.forms && this.openForms()) return;
         }
 
         if (c.pressed.up && !p.locked && !p.dead && !this.intro && this.nearPowerDoor()) this.tryPowerDoor();

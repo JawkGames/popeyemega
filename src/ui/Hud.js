@@ -5,23 +5,24 @@ import { Sfx } from '../systems/Sfx.js';
 // =====================================================================
 import { PLAYER, ENERGY_MAX } from '../config/game.js';
 import { GameState } from '../systems/GameState.js';
-import { icon, photo, screen, suit } from './menu.js';
+import { icon, photo, screen, suit, medal, notches, fill } from './menu.js';
+import { WEAPONS } from '../config/weapons.js';
 
 export class Hud {
     constructor(scene) {
         this.scene = scene;
         const panel = screen(scene, 'hud', `
-            <div class="status"><div class="badge"><img alt=""></div>
+            <div class="status">${medal('')}
                 <div class="meters"><div class="stats"><span></span><b></b></div>
-                    <div class="health"><i></i></div><div class="energy"><i></i></div>
+                    ${notches('health')}${notches('energy')}
                 </div>
             </div>
             <div class="route" aria-live="polite">
                 <div>${icon('anchor')}<strong></strong><b></b></div>
                 <div class="stops"></div>
             </div>
-            <div class="status rival"><div class="badge"><img alt=""></div>
-                <div class="meters"><div class="stats"></div><div class="health"><i></i></div></div>
+            <div class="status rival">${medal('')}
+                <div class="meters"><div class="stats"></div>${notches('health')}</div>
             </div>`);
         this.hero = panel.querySelector('.status');
         this.rival = panel.querySelector('.rival');
@@ -50,30 +51,32 @@ export class Hud {
         const s = this.scene;
         const w = s.weapons.current;
         const h = this.hero;
-        h.querySelector('.health i').style.width = 100 * s.player.hp / PLAYER.maxHp + '%';
-        h.querySelector('.energy').hidden = w.id === 'buster';
-        h.querySelector('.energy i').style.width = 100 * GameState.energy[w.id] / ENERGY_MAX + '%';
+        fill(h.querySelector('.health'), s.player.hp / PLAYER.maxHp);
+        const en = h.querySelector('.energy');
+        en.hidden = w.id === 'buster';
+        fill(en, GameState.energy[w.id] / ENERGY_MAX);
         h.querySelector('.stats span').textContent = w.name;
-        h.querySelector('.stats b').textContent = '× ' + Math.max(0, GameState.lives);
+        h.querySelector('.stats b').textContent = 'x' + Math.max(0, GameState.lives);
         if (this.equipped !== w.id) {
-            h.querySelector('img').src = photo(suit(w.id));
+            h.querySelector('.pic img').src = photo(suit(w.id));
+            h.style.setProperty('--wc', '#' + WEAPONS[w.id].color.toString(16).padStart(6, '0'));
             this.equipped = w.id;
         }
         this.rival.hidden = !this.bossVisible;
         this.route.hidden = this.bossVisible || !s.def.sections;
         if (this.bossVisible) {
-            this.rival.querySelector('.health i').style.width = 100 * this.bossHp / this.bossMax + '%';
+            fill(this.rival.querySelector('.health'), this.bossHp / this.bossMax);
         }
     }
 
     showBoss(max, color) {
         const s = this.scene;
-        this.rival.querySelector('img').src = photo(s.boss.texture.key);
+        this.rival.querySelector('.pic img').src = photo(s.boss.texture.key);
         this.rival.querySelector('.stats').textContent = s.bossConfig(s.bossPhase).name;
         this.bossVisible = true;
         this.bossMax = max;
         this.bossHp = 0;
-        this.rival.querySelector('.badge').style.borderColor = '#' + (color ?? 0xff4040).toString(16).padStart(6,'0');
+        this.rival.style.setProperty('--bc', '#' + (color ?? 0xff4040).toString(16).padStart(6,'0'));
         this.refresh();
     }
 

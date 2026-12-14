@@ -10,7 +10,8 @@ import { Ads } from './Ads.js';
 const native = () => !!window.Capacitor?.isNativePlatform?.();
 let lastBack = 0;
 
-function toast(text) {
+/** Ekranın altında kısa yazı (2 sn). */
+export function toast(text) {
     let el = document.getElementById('toast');
     if (!el) {
         el = document.createElement('div');
@@ -32,6 +33,7 @@ function onBack(game, App) {
     const pause = sm.getScene('Pause');
     if (pause && sm.isActive('Pause')) { pause.close(); return; }
     const gs = sm.getScene('Game');
+    if (gs?.forms) { gs.forms.close(); return; }
     if (gs && sm.isActive('Game') && gs.openPause()) return;
     if (sm.isActive('Game') || sm.isPaused('Game')) return;   // ölüm / bölüm sonu anı: yok say
     const now = Date.now();

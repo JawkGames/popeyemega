@@ -403,4 +403,14 @@ Harf: bölüm haritasında (`src/levels/*.js`) düşmanı yerleştiren karakter 
   silah tuşunun sağ altında silah harfi silah renginde. Dosya silinirse o tuş yazılı daireye döner.
 - **Test:** `TOUCH.show: true`, tuşlar PC'de de görünür.
 
+### 37. Arayüz yenilemesi: büyük tuşlar, karakter listesi, çentikli can çubuğu (Cemre, 14 Aralık)
+- **Durum:** Yapıldı (v1.4.2)
+- **Tuşlar büyüdü** (`TouchScene` `LAYOUT`): ateş r40, zıpla r34, atıl/özel r28, silah r26, joystick r48. Silah tuşundaki harf kalktı.
+- **Silah tuşu:** kısa dokunuş = sıradaki karakter; ilk 3 dokunuşta "BASILI TUT: KARAKTER LİSTESİ" yazar (`pm_formHint`).
+  Basılı tut (420 ms) = ekranın ortasında karakter listesi (`src/ui/FormPicker.js`, `GameScene.openForms`; oyun durur).
+  Liste: 7 form çerçeveli portreyle, açık olana dokun = seç, kilitliler soluk "???". Boşluk / KAPAT / geri tuşu kapatır. PC: F / Tab aç, 1-7 seç, Esc kapat.
+- **Çerçeve:** simge sayfasından çıkarılan altın-mavi halka `public/assets/ui/frame.webp`; `menu.js` `medal()` (HUD ve boss portresi, liste).
+- **Çentikli çubuklar (Mega Man tarzı):** can, silah enerjisi (silah renginde) ve boss canı 28 çentik (`menu.js` `notches()/fill()`);
+  dörtte birin altında yanıp söner. HUD ve bölüm paneli altın kenarlı koyu lacivert, Anton yazı.
+
 ---

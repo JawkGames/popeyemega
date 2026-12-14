@@ -7,6 +7,20 @@ export const suit = id => id === 'buster' ? 'player' : 'player_' + id;
 export const suitName = id => forms[WEAPON_ORDER.indexOf(id)];
 export const photo = key => 'assets/portraits/' + key + '.webp';
 
+/** Dokunmatik tuşlarla aynı altın-mavi çerçeveli yuvarlak portre (Hud, karakter listesi). */
+export const medal = (src, cls = '') =>
+    `<div class="medal ${cls}"><div class="pic"><img src="${src}" alt=""></div><img class="ring" src="assets/ui/frame.webp" alt=""></div>`;
+
+/** Mega Man tarzı çentikli çubuk: N çentik; fill(el, oran) ile doldurulur. */
+export const notches = (cls, n = 28) => `<div class="seg ${cls}">${'<i></i>'.repeat(n)}</div>`;
+export function fill(el, frac) {
+    const segs = el.children, on = Math.max(0, Math.min(segs.length, Math.ceil(frac * segs.length - 1e-6)));
+    if (el._on === on) return;
+    el._on = on;
+    for (let i = 0; i < segs.length; i++) segs[i].classList.toggle('on', i < on);
+    el.classList.toggle('low', on > 0 && on <= segs.length / 4);
+}
+
 const paths = {
     anchor:'<circle cx="12" cy="4" r="2.5"/><path d="M12 7v15M7 10h10M2 15c2 5 5 6 10 7 5-1 8-2 10-7M2 19v-4l4 1m12 0 4-1v4"/>',
     play:'<path fill="currentColor" d="M6 3v18l14-9z"/>',

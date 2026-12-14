@@ -1,1 +1,0 @@
-export{AnimationPropertyInfo,RegisterGLTFLoaderAnimation,TransformNodeAnimationPropertyInfo,WeightAnimationPropertyInfo,getQuaternion,getVector3,getWeights}from"./2.0-D24xx-JT.js";

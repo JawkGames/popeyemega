@@ -107,7 +107,8 @@ Her modelin önizleme resmi `models-export/onizleme/` içinde, hepsi bir arada `
 | Yürü / merdiven | Ok tuşları veya WASD | Kayan joystick: sol yarıda nereye dokunursan orada çıkar |
 | Zıpla (basılı tut = yüksek) | Space / Z / K | ZIPLA |
 | Ateş | X / J / Shift | ATEŞ |
-| Silah değiştir | Q / E | Sağ üstteki silah tuşu (harf = şu anki silah) |
+| Silah değiştir | Q / E | Sağdaki silah tuşuna dokun |
+| Karakter listesi | F / Tab (1-7 seç, Esc kapat) | Silah tuşunu basılı tut |
 | Duraklat + silah menüsü | Enter / Esc / P | Üstteki II |
 | Özel (tut / buz yolu) | C / L | ÖZEL (açılınca görünür) |
 | Şarjlı vuruş | Ateşi basılı tut, bırak | ATEŞ basılı tut |

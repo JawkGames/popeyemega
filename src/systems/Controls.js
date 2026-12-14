@@ -9,6 +9,7 @@
 //    Özel (tut-at, buz yolu): C / L
 //    Atıl (dash): V / U
 //    Silah değiştir: Q / E  (veya PageUp / PageDown)
+//    Karakter listesi: F / Tab
 //    Duraklat / Silah menüsü: Enter / Esc / P
 //    Hile (sadece PC): P-O-P-O yaz → bütün yetenekler ve formlar açılır
 // =====================================================================
@@ -16,7 +17,7 @@
 import { GameState } from './GameState.js';
 import { Sfx } from './Sfx.js';
 
-export const ACTIONS = ['left', 'right', 'up', 'down', 'jump', 'shoot', 'grab', 'dash', 'prev', 'next', 'pause'];
+export const ACTIONS = ['left', 'right', 'up', 'down', 'jump', 'shoot', 'grab', 'dash', 'prev', 'next', 'forms', 'pause'];
 
 /** Klavyeyle sırayla yazılınca çalışan hileler: harfler → çağrılacak iş. */
 const CHEATS = { popo: () => { GameState.unlockAll(); Sfx.play('victory'); } };
@@ -33,6 +34,7 @@ const KEYMAP = {
     KeyV: 'dash', KeyU: 'dash',
     KeyQ: 'prev', PageUp: 'prev',
     KeyE: 'next', PageDown: 'next',
+    KeyF: 'forms', Tab: 'forms',
     Enter: 'pause', Escape: 'pause', KeyP: 'pause'
 };
 

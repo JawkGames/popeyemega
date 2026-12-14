@@ -151,19 +151,25 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
             return;
         }
 
-        // ---------------- ATILMA (KESİCİ kapısı): aynı yöne iki kez seri bas ----------------
+        // ---------------- ATILMA (KESİCİ kapısı): ATIL tuşu ya da aynı yöne iki kez seri bas ----------------
+        const canDash = () => GameState.has('dash') && time >= this.dashUntil && (ground || this.airDash);
+        const startDash = (dir) => {
+            this.dashUntil = time + DASH.ms;
+            this.dashDir = dir;
+            this.setFacing(dir);
+            if (!ground) this.airDash = false;
+            Sfx.play('jump');
+        };
         const tap = c.pressed.right ? 1 : c.pressed.left ? -1 : 0;
         if (tap) {
             const double = tap === this.tapDir && time - this.tapAt <= DASH.doubleTap;
             this.tapDir = tap;
             this.tapAt = double ? -9999 : time;          // üçüncü basış yeni bir çift başlatır
-            if (double && GameState.has('dash') && time >= this.dashUntil && (ground || this.airDash)) {
-                this.dashUntil = time + DASH.ms;
-                this.dashDir = tap;
-                this.setFacing(tap);
-                if (!ground) this.airDash = false;
-                Sfx.play('jump');
-            }
+            if (double && canDash()) startDash(tap);
+        }
+        if (c.pressed.dash && canDash()) {
+            // basılı yön varsa o yöne, yoksa baktığı yöne
+            startDash(c.down.right ? 1 : c.down.left ? -1 : this.facing);
         }
         if (time < this.dashUntil) {
             const dir = this.dashDir;

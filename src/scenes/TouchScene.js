@@ -1,38 +1,50 @@
 // =====================================================================
 //  DOKUNMATİK TUŞLAR — her zaman en üstte çalışan küçük bir sahne.
-//  Sol alt: yön tuşu (d-pad). Sağ alt: ATEŞ ve ZIPLA (TUT-AT ya da BUZ YOLU
-//  alınınca ATEŞ'in solunda ÖZEL tuşu çıkar). Üstte: silah
-//  değiştir (◀ ▶) ve duraklat (II). Konumları aşağıdaki LAYOUT'tan değiştir.
+//  Sol yarı: KAYAN JOYSTICK (PUBG tarzı) — ekranın sol yarısında nereye
+//  dokunulursa taban oraya gelir, parmak bırakılınca köşedeki yerine döner.
+//  Sağ alt: ATEŞ, ZIPLA, ÖZEL (tut-at / buz yolu alınınca), ATIL (atılma alınınca).
+//  Sağ üst: SİLAH (dokununca sıradaki silah; şu anki silahın rengi ve harfi).
+//  Üst orta: duraklat (II). Konumları aşağıdaki LAYOUT'tan değiştir.
+//  Simgeler: config/game.js > TOUCH.icons (yoksa yazı çizilir).
 //  Çoklu dokunma desteklenir (koşarken zıpla + ateş et).
 // =====================================================================
 import Phaser from 'phaser';
-import { TOUCH } from '../config/game.js';
+import { TOUCH, GAME_WIDTH, GAME_HEIGHT } from '../config/game.js';
+import { WEAPONS } from '../config/weapons.js';
 import { Controls } from '../systems/Controls.js';
 import { text } from './ui-helpers.js';
 import { GameState } from '../systems/GameState.js';
 
 export const LAYOUT = {
-    dpad:  { x: 45,  y: 309, r: 39 },
-    shoot: { x: 555, y: 316, r: 30, label: 'ATEŞ' },
-    jump:  { x: 600, y: 248, r: 30, label: 'ZIPLA' },
-    grab:  { x: 486, y: 323, r: 22, label: 'ÖZEL' },
-    prev:  { x: 474, y: 232, r: 17, label: '‹' },
-    next:  { x: 526, y: 232, r: 17, label: '›' },
-    pause: { x: 320, y: 20,  r: 15, label: 'II' }
+    // joystick: bırakılınca durduğu yer (home), yarıçap, dokunma alanı (sol yarı, üst şerit hariç)
+    stick:  { x: 78,  y: 286, r: 40, area: { x0: 0, y0: 60, x1: GAME_WIDTH * 0.45, y1: GAME_HEIGHT } },
+    shoot:  { x: 560, y: 308, r: 32, label: 'ATEŞ',  color: 0x942712, line: 0xffd278 },
+    jump:   { x: 610, y: 240, r: 29, label: 'ZIPLA', color: 0x0b3d6e, line: 0xa8ebff },
+    grab:   { x: 488, y: 326, r: 23, label: 'ÖZEL',  color: 0x3c2a70, line: 0xd8b8ff },
+    dash:   { x: 530, y: 248, r: 23, label: 'ATIL',  color: 0x0e5a4a, line: 0x9dffe0 },
+    weapon: { x: 608, y: 168, r: 21, label: 'M',     color: 0x042243, line: 0xffffff, action: 'next' },
+    pause:  { x: 320, y: 20,  r: 15, label: 'II',    color: 0x042243, line: 0xa8ebff }
 };
 
-// Sadece oyun sırasında gösterilen tuşlar
-const GAME_ONLY = ['dpad', 'shoot', 'jump', 'grab', 'prev', 'next', 'pause'];
-const BUTTONS = ['shoot', 'jump', 'grab', 'prev', 'next', 'pause'];
-/** ÖZEL tuşu sadece onu kullanan yetenek alınınca görünür. */
-const hasSpecial = () => GameState.has('grab') || GameState.has('icepath');
-const zonesFor = (special) => [
-    { type: 'dpad', ...LAYOUT.dpad },
-    ...BUTTONS.filter((k) => k !== 'grab' || special).map((k) => ({ action: k, ...LAYOUT[k] }))
+const BUTTONS = ['shoot', 'jump', 'grab', 'dash', 'weapon', 'pause'];
+/** Tuş yetenekle açılıyorsa görünür mü? */
+const VISIBLE = {
+    grab: () => GameState.has('grab') || GameState.has('icepath'),
+    dash: () => GameState.has('dash'),
+    weapon: () => GameState.unlockedWeapons().length > 1
+};
+const shown = (k) => !VISIBLE[k] || VISIBLE[k]();
+const zonesFor = () => [
+    { type: 'stick', ...LAYOUT.stick, maxY: GAME_HEIGHT },
+    ...BUTTONS.filter(shown).map((k) => ({ ...LAYOUT[k], action: LAYOUT[k].action || k }))
 ];
 
 export class TouchScene extends Phaser.Scene {
     constructor() { super('Touch'); }
+
+    preload() {
+        for (const [k, url] of Object.entries(TOUCH.icons || {})) if (url) this.load.image('tb_' + k, url);
+    }
 
     create() {
         const touchDevice = this.sys.game.device.input.touch || navigator.maxTouchPoints > 0;
@@ -42,52 +54,67 @@ export class TouchScene extends Phaser.Scene {
             Controls.pointerDown(p);
         });
 
-        this.parts = {};
         const a = TOUCH.alpha;
-        const d = LAYOUT.dpad;
-        const dpad = this.add.container(d.x, d.y);
-        dpad.add(this.add.circle(0, 0, d.r, 0x061735, a * 1.38).setStrokeStyle(2, 0xffffff, a));
-        this.dirs = {};
-        for (const [dir, ang] of [['right', 0], ['down', 90], ['left', 180], ['up', 270]]) {
-            const rad = Phaser.Math.DegToRad(ang);
-            const tri = this.add.triangle(Math.cos(rad) * d.r * 0.6, Math.sin(rad) * d.r * 0.6,
-                0, -9, 0, 9, 14, 0, 0xffffff, a * 1.6).setAngle(ang);
-            dpad.add(tri);
-            this.dirs[dir] = tri;
-        }
-        this.parts.dpad = dpad;
+        const icon = (k, size) => this.textures.exists('tb_' + k) ? this.add.image(0, 0, 'tb_' + k).setDisplaySize(size, size) : null;
 
+        // ---- joystick: taban + topuz ----
+        const s = LAYOUT.stick;
+        this.stickBase = icon('stickBase', s.r * 2) ||
+            this.add.circle(0, 0, s.r, 0x061735, a * 1.2).setStrokeStyle(2, 0xffffff, a * 1.4);
+        this.stickKnob = icon('stickKnob', s.r) ||
+            this.add.circle(0, 0, s.r * 0.46, 0xffffff, a * 1.5).setStrokeStyle(2, 0xa8ebff, a * 2);
+
+        // ---- tuşlar ----
+        this.parts = {};
         for (const key of BUTTONS) {
             const z = LAYOUT[key];
             const c = this.add.container(z.x, z.y);
-            const bg = this.add.circle(0, 0, z.r, key === 'shoot' ? 0x942712 : key === 'grab' ? 0x3c2a70 : 0x042243, a * 1.52).setStrokeStyle(2, key === 'shoot' ? 0xffd278 : key === 'grab' ? 0xd8b8ff : 0xa8ebff, a * 2.1);
-            c.add(bg);
-            c.add(text(this, 0, 0, z.label, z.r > 20 ? 11 : key === 'pause' ? 12 : 22, { strokeThickness: 2, fontFamily: 'Barlow, sans-serif', fontStyle: 'bold', resolution: 2 }).setAlpha(0.85));
-            c.bg = bg;
+            const img = icon(key, z.r * 2);
+            if (img) c.add(img);
+            else {
+                c.bg = this.add.circle(0, 0, z.r, z.color, a * 1.52).setStrokeStyle(2, z.line, a * 2.1);
+                c.add(c.bg);
+                c.label = text(this, 0, 0, z.label, key === 'weapon' ? 16 : key === 'pause' ? 12 : 11,
+                    { strokeThickness: 2, fontFamily: 'Barlow, sans-serif', fontStyle: 'bold', resolution: 2 }).setAlpha(0.9);
+                c.add(c.label);
+            }
             this.parts[key] = c;
         }
-
-        this.special = hasSpecial();
-        Controls.setZones(zonesFor(this.special));
-        this.zonesOn = true;
+        this.zoneKey = '';
+        this.zonesOn = false;
     }
 
     update() {
         const game = this.scene.get('Game');
-        const inGame = game && this.scene.isActive('Game');
-        const show = this.enabled && inGame;
-        const special = hasSpecial();
-        for (const k of GAME_ONLY) this.parts[k].setVisible(show && (k !== 'grab' || special));
+        const show = this.enabled && game && this.scene.isActive('Game');
+        for (const k of BUTTONS) this.parts[k].setVisible(show && shown(k));
+        this.stickBase.setVisible(show);
+        this.stickKnob.setVisible(show);
         // Menülerde dokunma bölgeleri kapalı (menü butonlarına basınca ateş/zıplama tetiklenmesin)
-        if (show !== this.zonesOn || special !== this.special) {
-            Controls.setZones(show ? zonesFor(special) : []);
-            this.zonesOn = show;
-            this.special = special;
+        const key = show ? BUTTONS.filter(shown).join() : '';
+        if (key !== this.zoneKey) {
+            Controls.setZones(show ? zonesFor() : []);
+            this.zoneKey = key;
         }
         if (!show) return;
+
+        // joystick: tutulurken parmağın yerinde, bırakılınca köşede soluk
+        const st = Controls.stick, s = LAYOUT.stick;
+        const held = st.id !== null;
+        this.stickBase.setPosition(held ? st.bx : s.x, held ? st.by : s.y).setAlpha(held ? 1 : 0.55);
+        this.stickKnob.setPosition(held ? st.kx : s.x, held ? st.ky : s.y).setAlpha(held ? 1 : 0.55);
+
+        // silah tuşu: şu anki silahın rengi + harfi
+        const w = game.weapons?.current;
+        const wb = this.parts.weapon;
+        if (w && wb.bg && wb.wid !== w.id) {
+            wb.wid = w.id;
+            wb.bg.setStrokeStyle(3, w.color, 0.95);
+            wb.label.setText(w.short);
+        }
+
         const t = Controls.touch;
-        for (const dir of ['left', 'right', 'up', 'down']) this.dirs[dir].setScale(t[dir] ? 1.35 : 1);
-        for (const k of BUTTONS) this.parts[k].setScale(t[k] ? 0.88 : 1);
+        for (const k of BUTTONS) this.parts[k].setScale(t[LAYOUT[k].action || k] ? 0.88 : 1);
         this.scene.bringToTop();
     }
 }

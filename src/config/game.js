@@ -46,8 +46,11 @@ export const ENERGY_MAX = 60;          // her özel silahın enerji çubuğu
 export const CONVEYOR_SPEED = 70;      // bant hızı
 
 export const TOUCH = {
-    show: 'auto',   // 'auto' = sadece dokunmatik cihazda, true = her zaman, false = asla
-    alpha: 0.38     // tuşların şeffaflığı
+    show: true,     // true = her zaman (PC'de de, test için), 'auto' = sadece dokunmatik cihazda, false = asla
+    alpha: 0.38,    // tuşların şeffaflığı
+    // Tuş simgeleri (varsa yazının yerine çizilir). Anahtar: shoot, jump, grab, dash, weapon, pause,
+    // stickBase, stickKnob. Değer: public/ altındaki dosya yolu, ör. 'assets/ui/touch/shoot.webp'.
+    icons: {}
 };
 
 /** true yaparsan çarpışma kutuları görünür (bölüm tasarlarken işine yarar). */

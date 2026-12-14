@@ -104,14 +104,14 @@ Her modelin önizleme resmi `models-export/onizleme/` içinde, hepsi bir arada `
 
 | İşlem | Klavye | Dokunmatik |
 |---|---|---|
-| Yürü / merdiven | Ok tuşları veya WASD | Sol alttaki yön tuşu |
+| Yürü / merdiven | Ok tuşları veya WASD | Kayan joystick: sol yarıda nereye dokunursan orada çıkar |
 | Zıpla (basılı tut = yüksek) | Space / Z / K | ZIPLA |
 | Ateş | X / J / Shift | ATEŞ |
-| Silah değiştir | Q / E | ◀ ▶ |
+| Silah değiştir | Q / E | Sağ üstteki silah tuşu (harf = şu anki silah) |
 | Duraklat + silah menüsü | Enter / Esc / P | Üstteki II |
 | Özel (tut / buz yolu) | C / L | ÖZEL (açılınca görünür) |
 | Şarjlı vuruş | Ateşi basılı tut, bırak | ATEŞ basılı tut |
-| Atılma (atılırken vurulmazsın) | Aynı yöne iki kez seri | Yön tuşunda ileriye iki kez seri |
+| Atılma (atılırken vurulmazsın) | V / U ya da aynı yöne iki kez seri | ATIL (açılınca görünür) |
 | Çift zıplama / jetpack | Havada zıpla / basılı tut | ZIPLA |
 | Güç kapısına gir | Kapının önünde yukarı | Yukarı |
 | Hile: bütün yetenek ve formlar | P-O-P-O yaz (her ekranda) | yok |

@@ -46,7 +46,7 @@ Her bölümün boss kapısı yanındaki güç kapısından (YUKARI ile, yalnızc
 |---|---|---|
 | Elektrik | Şarjlı vuruş | Ateşi basılı tut, bırak |
 | Bomba | Çift zıplama | Havada tekrar zıpla |
-| Kesici | Atılma | İleriye iki kez seri bas |
+| Kesici | Atılma | ATIL tuşu (klavye V) ya da ileriye iki kez seri bas |
 | Ateş | Jetpack | Havada zıplayı basılı tut |
 | Buz | Buz yolu | Özel tuşu: önüne buz blok (en çok 10) |
 | Taş | Tut ve at | Özel ile tut, ateş ile at |

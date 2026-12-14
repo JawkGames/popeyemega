@@ -7,6 +7,7 @@
 //    Zıpla: Space / Z / K
 //    Ateş: X / J / Shift
 //    Özel (tut-at, buz yolu): C / L
+//    Atıl (dash): V / U
 //    Silah değiştir: Q / E  (veya PageUp / PageDown)
 //    Duraklat / Silah menüsü: Enter / Esc / P
 //    Hile (sadece PC): P-O-P-O yaz → bütün yetenekler ve formlar açılır
@@ -15,7 +16,7 @@
 import { GameState } from './GameState.js';
 import { Sfx } from './Sfx.js';
 
-export const ACTIONS = ['left', 'right', 'up', 'down', 'jump', 'shoot', 'grab', 'prev', 'next', 'pause'];
+export const ACTIONS = ['left', 'right', 'up', 'down', 'jump', 'shoot', 'grab', 'dash', 'prev', 'next', 'pause'];
 
 /** Klavyeyle sırayla yazılınca çalışan hileler: harfler → çağrılacak iş. */
 const CHEATS = { popo: () => { GameState.unlockAll(); Sfx.play('victory'); } };
@@ -29,6 +30,7 @@ const KEYMAP = {
     Space: 'jump', KeyZ: 'jump', KeyK: 'jump',
     KeyX: 'shoot', KeyJ: 'shoot', ShiftLeft: 'shoot', ShiftRight: 'shoot',
     KeyC: 'grab', KeyL: 'grab',
+    KeyV: 'dash', KeyU: 'dash',
     KeyQ: 'prev', PageUp: 'prev',
     KeyE: 'next', PageDown: 'next',
     Enter: 'pause', Escape: 'pause', KeyP: 'pause'
@@ -51,6 +53,9 @@ class ControlsImpl {
         this.pendingTouch = blank();
         this.pad = blank();
         this.zones = [];           // dokunmatik bölgeler (TouchScene kaydeder)
+        // Kayan joystick (PUBG tarzı): sol yarıda nereye dokunulursa taban oraya gelir.
+        // id = tutan parmak, (bx,by) taban, (kx,ky) topuz; dx,dy = -1..1 yön.
+        this.stick = { id: null, bx: 0, by: 0, kx: 0, ky: 0, dx: 0, dy: 0 };
         this.game = null;
         this.lastInputWasTouch = false;
     }
@@ -80,10 +85,15 @@ class ControlsImpl {
         window.addEventListener('blur', () => { this.keys = blank(); this.keyPresses = blank(); });
     }
 
-    /** Dokunmatik bölgeleri ayarla. zone: {action, x, y, r} veya {type:'dpad', x, y, r} */
+    /** Dokunmatik bölgeleri ayarla. zone: {action, x, y, r} veya {type:'stick', r, area:{x0,y0,x1,y1}} */
     setZones(zones) {
         this.zones = zones;
         this.pendingTouch = blank();
+        if (!zones.some((z) => z.type === 'stick')) this._releaseStick();
+    }
+
+    _releaseStick() {
+        Object.assign(this.stick, { id: null, dx: 0, dy: 0 });
     }
 
     // İki kare arasında başlayıp biten kısa dokunuşları da bir kere uygula.
@@ -91,28 +101,49 @@ class ControlsImpl {
         this._readTouch([pointer], this.pendingTouch);
     }
 
+    /** Joystick: topuzu tabandan en çok r uzağa koyar, yönleri t'ye yazar. */
+    _moveStick(p, z, t) {
+        const st = this.stick;
+        let dx = p.x - st.bx, dy = p.y - st.by;
+        const dist = Math.hypot(dx, dy);
+        if (dist > z.r) { dx *= z.r / dist; dy *= z.r / dist; }
+        st.kx = st.bx + dx; st.ky = st.by + dy;
+        st.dx = dx / z.r; st.dy = dy / z.r;
+        const dead = 0.28;
+        if (Math.hypot(st.dx, st.dy) < dead) return;
+        if (st.dx > 0.32) t.right = true;
+        if (st.dx < -0.32) t.left = true;
+        // yukarı/aşağı (merdiven, kapı) daha belirgin itince: koşarken yanlışlıkla tırmanmasın
+        if (st.dy < -0.55 && -st.dy > Math.abs(st.dx) * 0.7) t.up = true;
+        if (st.dy > 0.55 && st.dy > Math.abs(st.dx) * 0.7) t.down = true;
+    }
+
     _readTouch(pointers, t) {
         if (!this.zones.length) return t;
+        const stickZone = this.zones.find((z) => z.type === 'stick');
         for (const p of pointers) {
             if (!p || !p.isDown) continue;
+            if (stickZone && this.stick.id === p.id) { this._moveStick(p, stickZone, t); this.lastInputWasTouch = true; continue; }
+            let onButton = false;
             for (const z of this.zones) {
-                const dx = p.x - z.x;
-                const dy = p.y - z.y;
-                const dist = Math.hypot(dx, dy);
-                if (z.type === 'dpad') {
-                    // d-pad: merkezden açıya göre 8 yön. Biraz geniş alan = parmak kayınca kopmasın.
-                    if (dist > z.r * 1.7 || dist < z.r * 0.18) continue;
-                    const ang = Math.atan2(dy, dx); // sağ = 0
-                    const deg = (ang * 180 / Math.PI + 360) % 360;
-                    if (deg > 292.5 || deg < 67.5) t.right = true;
-                    if (deg > 112.5 && deg < 247.5) t.left = true;
-                    if (deg > 22.5 && deg < 157.5) t.down = true;
-                    if (deg > 202.5 && deg < 337.5) t.up = true;
-                    this.lastInputWasTouch = true;
-                } else if (dist <= z.r * 1.25) {
+                if (z.type === 'stick') continue;
+                if (Math.hypot(p.x - z.x, p.y - z.y) <= z.r * 1.25) {
                     t[z.action] = true;
+                    onButton = true;
                     this.lastInputWasTouch = true;
                 }
+            }
+            const a = stickZone && stickZone.area;
+            if (!onButton && a && this.stick.id === null && p.x >= a.x0 && p.x <= a.x1 && p.y >= a.y0 && p.y <= a.y1) {
+                // yeni parmak: taban dokunulan yere gelir (ekran kenarından taşmasın)
+                const r = stickZone.r;
+                Object.assign(this.stick, {
+                    id: p.id,
+                    bx: Math.max(r + 4, Math.min(p.x, a.x1)),
+                    by: Math.max(a.y0 + r, Math.min(p.y, stickZone.maxY - r - 4))
+                });
+                this._moveStick(p, stickZone, t);
+                this.lastInputWasTouch = true;
             }
         }
         return t;
@@ -133,6 +164,7 @@ class ControlsImpl {
             t.jump ||= b(0);
             t.shoot ||= b(2);
             t.grab ||= b(1) || b(3);
+            t.dash ||= b(6) || b(7);
             t.prev ||= b(4);
             t.next ||= b(5);
             t.pause ||= b(9);
@@ -142,7 +174,9 @@ class ControlsImpl {
 
     /** Her karede oyun döngüsünün başında bir kez çağrılır (main.js). */
     update() {
-        this.touch = this._readTouch(this.game?.input.pointers || [], this.pendingTouch);
+        const pointers = this.game?.input.pointers || [];
+        if (this.stick.id !== null && !pointers.some((p) => p && p.id === this.stick.id && p.isDown)) this._releaseStick();
+        this.touch = this._readTouch(pointers, this.pendingTouch);
         this.pendingTouch = blank();
         this.pad = this._readPad();
         for (const a of ACTIONS) {

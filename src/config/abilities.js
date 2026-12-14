@@ -5,7 +5,7 @@
 //
 //    ELEKTRİK → şarjlı vuruş     (ATEŞ basılı tut, bırak)
 //    BOMBA    → çift zıplama     (havada tekrar ZIPLA)
-//    KESİCİ   → atılma (dash)    (aynı yöne İKİ KEZ SERİ bas, havada da bir kez)
+//    KESİCİ   → atılma (dash)    (ATIL tuşu ya da aynı yöne İKİ KEZ SERİ bas, havada da bir kez)
 //    ATEŞ     → jetpack/süzülme  (havada ZIPLA basılı tut)
 //    BUZ      → buz yolu         (ÖZEL: önüne buz blok, en çok 10; 11.'de ilki erir)
 //    TAŞ      → tut ve at        (ÖZEL: bir karo yakındaki düşmanı tut, ATEŞ ile fırlat)
@@ -14,7 +14,7 @@
 export const ABILITIES = {
     elektrik: { id: 'charge',  name: 'ŞARJLI VURUŞ', how: 'ATEŞİ BASILI TUT, BIRAK' },
     bomba:    { id: 'double',  name: 'ÇİFT ZIPLAMA', how: 'HAVADA TEKRAR ZIPLA' },
-    kesici:   { id: 'dash',    name: 'ATILMA',       how: 'İLERİYE İKİ KEZ SERİ BAS' },
+    kesici:   { id: 'dash',    name: 'ATILMA',       how: 'ATIL TUŞU (YA DA İLERİYE İKİ KEZ BAS)' },
     ates:     { id: 'jetpack', name: 'JETPACK',      how: 'HAVADA ZIPLAYI BASILI TUT' },
     buz:      { id: 'icepath', name: 'BUZ YOLU',     how: 'ÖZEL TUŞU: ÖNÜNE BUZ' },
     tas:      { id: 'grab',    name: 'TUT VE AT',    how: 'ÖZEL İLE TUT, ATEŞ İLE AT' }

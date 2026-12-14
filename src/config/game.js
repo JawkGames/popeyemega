@@ -48,9 +48,10 @@ export const CONVEYOR_SPEED = 70;      // bant hızı
 export const TOUCH = {
     show: true,     // true = her zaman (PC'de de, test için), 'auto' = sadece dokunmatik cihazda, false = asla
     alpha: 0.38,    // tuşların şeffaflığı
-    // Tuş simgeleri (varsa yazının yerine çizilir). Anahtar: shoot, jump, grab, dash, weapon, pause,
-    // stickBase, stickKnob. Değer: public/ altındaki dosya yolu, ör. 'assets/ui/touch/shoot.webp'.
-    icons: {}
+    // Tuş simgeleri (varsa yazının yerine çizilir; silinirse yazılı daire çizilir). public/assets/ui/touch/
+    // icepath: ÖZEL tuşu sadece buz yolu açıksa bu simgeyle görünür (tut-at açıksa grab simgesi).
+    icons: Object.fromEntries(['shoot', 'jump', 'dash', 'grab', 'icepath', 'weapon', 'pause', 'stickBase', 'stickKnob']
+        .map((k) => [k, 'assets/ui/touch/' + k + '.webp']))
 };
 
 /** true yaparsan çarpışma kutuları görünür (bölüm tasarlarken işine yarar). */

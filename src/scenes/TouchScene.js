@@ -5,7 +5,7 @@
 //  Sağ alt: ATEŞ, ZIPLA, ÖZEL (tut-at / buz yolu alınınca), ATIL (atılma alınınca).
 //  Sağ üst: SİLAH (dokununca sıradaki silah; şu anki silahın rengi ve harfi).
 //  Üst orta: duraklat (II). Konumları aşağıdaki LAYOUT'tan değiştir.
-//  Simgeler: config/game.js > TOUCH.icons (yoksa yazı çizilir).
+//  Simgeler: public/assets/ui/touch/*.webp (config/game.js > TOUCH.icons; yoksa yazı çizilir).
 //  Çoklu dokunma desteklenir (koşarken zıpla + ateş et).
 // =====================================================================
 import Phaser from 'phaser';
@@ -59,9 +59,9 @@ export class TouchScene extends Phaser.Scene {
 
         // ---- joystick: taban + topuz ----
         const s = LAYOUT.stick;
-        this.stickBase = icon('stickBase', s.r * 2) ||
+        this.stickBase = icon('stickBase', s.r * 2.2) ||
             this.add.circle(0, 0, s.r, 0x061735, a * 1.2).setStrokeStyle(2, 0xffffff, a * 1.4);
-        this.stickKnob = icon('stickKnob', s.r) ||
+        this.stickKnob = icon('stickKnob', s.r * 1.05) ||
             this.add.circle(0, 0, s.r * 0.46, 0xffffff, a * 1.5).setStrokeStyle(2, 0xa8ebff, a * 2);
 
         // ---- tuşlar ----
@@ -69,9 +69,19 @@ export class TouchScene extends Phaser.Scene {
         for (const key of BUTTONS) {
             const z = LAYOUT[key];
             const c = this.add.container(z.x, z.y);
-            const img = icon(key, z.r * 2);
-            if (img) c.add(img);
-            else {
+            const img = icon(key, z.r * 2.15);
+            if (img) {
+                c.add(img);
+                c.img = img;
+                if (key === 'grab' && this.textures.exists('tb_icepath')) c.alt = 'tb_icepath';
+                if (key === 'weapon') {
+                    // simgenin sağ altında şu anki silahın harfi, silah renginde
+                    c.dot = this.add.circle(z.r * 0.72, z.r * 0.72, 9, 0x061735, 0.95);
+                    c.label = text(this, z.r * 0.72, z.r * 0.72, 'M', 11,
+                        { strokeThickness: 2, fontFamily: 'Barlow, sans-serif', fontStyle: 'bold', resolution: 2 });
+                    c.add([c.dot, c.label]);
+                }
+            } else {
                 c.bg = this.add.circle(0, 0, z.r, z.color, a * 1.52).setStrokeStyle(2, z.line, a * 2.1);
                 c.add(c.bg);
                 c.label = text(this, 0, 0, z.label, key === 'weapon' ? 16 : key === 'pause' ? 12 : 11,
@@ -101,20 +111,25 @@ export class TouchScene extends Phaser.Scene {
         // joystick: tutulurken parmağın yerinde, bırakılınca köşede soluk
         const st = Controls.stick, s = LAYOUT.stick;
         const held = st.id !== null;
-        this.stickBase.setPosition(held ? st.bx : s.x, held ? st.by : s.y).setAlpha(held ? 1 : 0.55);
+        this.stickBase.setPosition(held ? st.bx : s.x, held ? st.by : s.y).setAlpha(held ? 0.75 : 0.4);
         this.stickKnob.setPosition(held ? st.kx : s.x, held ? st.ky : s.y).setAlpha(held ? 1 : 0.55);
+
+        // ÖZEL: sadece buz yolu açıksa buz simgesi, tut-at açıksa yumruk
+        const g = this.parts.grab;
+        if (g.alt) g.img.setTexture(GameState.has('grab') ? 'tb_grab' : g.alt);
 
         // silah tuşu: şu anki silahın rengi + harfi
         const w = game.weapons?.current;
         const wb = this.parts.weapon;
-        if (w && wb.bg && wb.wid !== w.id) {
+        if (w && wb.label && wb.wid !== w.id) {
             wb.wid = w.id;
-            wb.bg.setStrokeStyle(3, w.color, 0.95);
-            wb.label.setText(w.short);
+            if (wb.bg) wb.bg.setStrokeStyle(3, w.color, 0.95);
+            if (wb.dot) wb.dot.setStrokeStyle(2, w.color, 1);
+            wb.label.setText(w.short).setColor('#' + w.color.toString(16).padStart(6, '0'));
         }
 
         const t = Controls.touch;
-        for (const k of BUTTONS) this.parts[k].setScale(t[LAYOUT[k].action || k] ? 0.88 : 1);
+        for (const k of BUTTONS) this.parts[k].setScale(t[LAYOUT[k].action || k] ? 0.88 : 1).setAlpha(0.88);
         this.scene.bringToTop();
     }
 }

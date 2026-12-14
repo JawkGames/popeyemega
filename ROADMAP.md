@@ -392,13 +392,15 @@ Harf: bölüm haritasında (`src/levels/*.js`) düşmanı yerleştiren karakter 
 - **Derleme:** AAB + test APK + mapping Releases'e, son 2 sürüm kalır. Kurallar `CLAUDE.md` > "AAB ALMA KURALLARI".
 
 ### 36. Kayan joystick, ATIL ve silah tuşu (Cemre, 14 Aralık)
-- **Durum:** Yapıldı (v1.4.0)
+- **Durum:** Yapıldı (v1.4.0, simgeler v1.4.1)
 - **Kayan joystick (PUBG tarzı):** ekranın sol yarısında (üst şerit hariç) nereye dokunulursa taban orada çıkar, bırakınca
   sol alttaki yerine soluk döner (`Controls.stick`, `TouchScene` `LAYOUT.stick`). Yukarı/aşağı daha belirgin itince sayılır.
 - **ATIL tuşu:** atılma alınınca görünür (`dash` eylemi, klavye V/U, gamepad tetik); basılı yöne, yoksa baktığı yöne atılır.
   İki kez seri basma da çalışır.
 - **Silah tuşu:** sağdaki ‹ › okların yerine tek tuş: dokununca sıradaki silah, kenarı silah renginde, üstünde silah harfi.
-- **Simgeler:** `TOUCH.icons` (config/game.js) dolu olursa tuşlarda yazı yerine görsel çizilir (simge sayfası gelince kesilip eklenecek).
+- **Simgeler (v1.4.1):** Cemre'nin 3x3 simge sayfasından kesildi: `public/assets/ui/touch/*.webp` (ateş, zıpla, atıl, tut-at,
+  buz yolu, silah, duraklat, joystick tabanı/topuzu; 192 px, yuvarlak saydam). ÖZEL tuşu sadece buz yolu açıksa buz simgesi,
+  silah tuşunun sağ altında silah harfi silah renginde. Dosya silinirse o tuş yazılı daireye döner.
 - **Test:** `TOUCH.show: true`, tuşlar PC'de de görünür.
 
 ---

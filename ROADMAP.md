@@ -443,4 +443,5 @@ Harf: bölüm haritasında (`src/levels/*.js`) düşmanı yerleştiren karakter 
 - Gizli bölüm: 6 bölümün son kısmı, kapıdan kapıya; sonda dev robot (taramalı seri atış her mermi 1 can, güdümlü roket, zıplama, robot sesleri).
 - Açık: robot sesleri Pixabay'den mp3 olarak gelirse `Sfx.js` sentezinin yerine konacak (bu ortamdan Pixabay'e erişilemedi).
 - v1.4.8: şart sadeleşti: Doktor + her bölümün 2. geçişte güç kapısından alınan gücü (6/6). "Formla boss kapısı" şartı (formClears) kaldırıldı. Güç alınmadan boss kapısına gelinirse otomatik forma dönüşüp güç kapısına girer, sonra boss kapısına gider.
+- v1.4.9: çentik ayarı (`MainActivity` `LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES`, Android 9+): yatay oyunda çentik tarafında siyah boşluk kalmaz, oyun bütün ekranı kaplar.
 ---

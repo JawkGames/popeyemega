@@ -1,4 +1,4 @@
-# Popeye Mega (Kabasakal Avcısı 3D) — v1.4.8
+# Popeye Mega (Kabasakal Avcısı 3D) — v1.4.9
 
 ## Yapı (2026-12-14, v1.3.8)
 - Phaser 4 (oyun mantığı, Arcade fizik) + Babylon.js 9 (3D görünüm), Vite. Kaynak `src/`, oynanabilir derleme `play/` (depoya eklenir).

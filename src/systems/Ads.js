@@ -8,6 +8,7 @@
 //  Reklam açıkken oyun sahnesini durdurmak çağıranın işi (GameScene.watchAd).
 // =====================================================================
 import { ADS } from '../config/ads.js';
+import { Sfx } from './Sfx.js';
 
 const native = () => !!window.Capacitor?.isNativePlatform?.();
 
@@ -42,14 +43,14 @@ function preload(kind) {
     const s = state[kind], k = KINDS[kind];
     if (!AdMob || s.loaded || s.loading) return;
     s.loading = true;
-    AdMob[k.prepare]({ adId: k.id() }).catch(() => { s.loading = false; });
+    AdMob[k.prepare]({ adId: k.id(), isTesting: ADS.testing }).catch(() => { s.loading = false; });
 }
 
 async function init() {
     if (!native()) return;
     try {
         ({ AdMob } = await import('@capacitor-community/admob'));
-        await AdMob.initialize({});
+        await AdMob.initialize({ initializeForTesting: ADS.testing });
         // AB/İngiltere kullanıcıları için onay formu (gerekirse)
         try {
             const info = await AdMob.requestConsentInfo();
@@ -98,6 +99,7 @@ function fakeAd(kind) {
 async function show(kind) {
     if (busy) return 'busy';
     busy = true;
+    Sfx.hold(true);
     try {
         if (!native()) return await fakeAd(kind);
         await (ready ||= init());
@@ -113,6 +115,7 @@ async function show(kind) {
         return null;
     } finally {
         busy = false;
+        Sfx.hold(false);
     }
 }
 

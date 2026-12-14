@@ -186,13 +186,13 @@ h2 {font:400 3.65cqw/1.05 Anton,sans-serif;letter-spacing:.08cqw;position:relati
 .adoffer {pointer-events:none}
 .adoffer .offer {position:absolute;left:1.6%;top:30%;width:19cqw;padding:.7cqw .8cqw .9cqw;border-radius:.9cqw;
     background:#041124ee;border:.14cqw solid #ffd45e;box-shadow:0 .3cqw .8cqw #000a;display:grid;
-    grid-template-columns:4.2cqw 1fr;gap:.5cqw .6cqw;align-items:center;pointer-events:auto;text-align:left}
+    grid-template-columns:5.6cqw 1fr;gap:.5cqw .6cqw;align-items:center;pointer-events:auto;text-align:left}
 .adoffer .offer[hidden] {display:none}
-.adoffer .badge {width:4.2cqw;height:4.2cqw}
+.adoffer .badge {width:4.2cqw;height:4.2cqw;justify-self:center}
 .adoffer .txt small {display:block;font:700 .95cqw 'Barlow Condensed',sans-serif;color:#9fd8ff;letter-spacing:.06cqw}
 .adoffer .txt b {font:800 1.55cqw/1.05 'Barlow Condensed',sans-serif;color:#ffe07a;letter-spacing:.03cqw}
 .adoffer button {height:2.7cqw;font:800 1.3cqw 'Barlow Condensed',sans-serif;letter-spacing:.05cqw;border-radius:.5cqw;
-    background:#0f2943;border:.12cqw solid #497493;color:#fff;display:flex;align-items:center;justify-content:center;gap:.35cqw;padding:0 .4cqw}
+    background:#0f2943;border:.12cqw solid #497493;color:#fff;display:flex;align-items:center;justify-content:center;gap:.35cqw;padding:0 .4cqw;white-space:nowrap}
 .adoffer button svg {width:1.1cqw;height:1.1cqw}
 .adoffer button.whole {background:linear-gradient(#ffe98f,#ffb122);color:#181b27;border-color:#ffda54}
 .adoffer .bar {grid-column:1/-1;height:.3cqw;background:#ffffff22;border-radius:1cqw;overflow:hidden}

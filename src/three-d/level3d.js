@@ -3,7 +3,7 @@ import { piers } from './backdrop.js';
 import { surface, iceSurface, magma } from './surfaces.js';
 import {
     MeshBuilder, StandardMaterial, Color3, Matrix, Mesh, TransformNode, Vector4
-} from '@babylonjs/core';
+} from './babylon.js';
 import { TILE, SCREEN_COLS, CONVEYOR_SPEED } from '../config/game.js';
 import { T, SOLID_TILES } from '../levels/legend.js';
 import { VIEW3D } from '../config/models3d.js';

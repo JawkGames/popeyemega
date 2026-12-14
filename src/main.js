@@ -54,5 +54,27 @@ checkOrientation();
 // 3D görünüm (Babylon.js): oyun hazır olunca başlar
 game.events.once(Phaser.Core.Events.READY, () => { window.__view3d = new View3D(game); });
 
+// v1.3.8: beklenmeyen hata ya da görüntü kartı (WebGL) sıfırlanırsa ekranın altında kısa bir not
+// çıkar ve son hata kaydedilir (localStorage 'sonHata'): donma bildirilince sebebi buradan okunur.
+function showCrash(text) {
+    try { localStorage.setItem('sonHata', new Date().toISOString() + ' ' + text); } catch (e) { /* yer yoksa geç */ }
+    let el = document.getElementById('crash');
+    if (!el) {
+        el = document.createElement('div');
+        el.id = 'crash';
+        el.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99;max-width:70vw;padding:6px 10px;border-radius:6px;' +
+            'background:#3a0d12e6;color:#ffd6d6;font:12px/1.35 monospace;pointer-events:none;white-space:pre-wrap';
+        document.body.append(el);
+    }
+    el.textContent = 'HATA: ' + text;
+}
+window.addEventListener('error', (e) => showCrash((e.message || 'bilinmeyen') + (e.filename ? ' @ ' + e.filename.split('/').pop() + ':' + e.lineno : '')));
+window.addEventListener('unhandledrejection', (e) => showCrash(String(e.reason?.message || e.reason)));
+for (const c of document.querySelectorAll('canvas')) {
+    c.addEventListener('webglcontextlost', () => showCrash('görüntü kartı bağlantısı koptu (WebGL), birkaç saniye bekle'));
+}
+game.events.once(Phaser.Core.Events.READY, () => game.canvas.addEventListener('webglcontextlost',
+    () => showCrash('görüntü kartı bağlantısı koptu (WebGL), birkaç saniye bekle')));
+
 // Konsoldan test için
 window.__game = game;

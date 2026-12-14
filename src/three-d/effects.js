@@ -1,4 +1,4 @@
-import { Color3, Constants, DynamicTexture, MeshBuilder, StandardMaterial } from '@babylonjs/core';
+import { Color3, Constants, DynamicTexture, MeshBuilder, StandardMaterial } from './babylon.js';
 
 // Shared transparent contact shadow for moving figures and the title podium.
 export function shadows(scene) {

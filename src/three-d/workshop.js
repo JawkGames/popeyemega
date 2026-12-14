@@ -1,7 +1,7 @@
 // Geometry in game pixels. Bake decoration into vertex colours per moving joint,
 // so rivets, seams and face details don't each cost a draw call.
 import { Color3, DirectionalLight, HemisphericLight, Matrix, Mesh, Quaternion,
-    StandardMaterial, TransformNode, Vector3, VertexData, FresnelParameters } from '@babylonjs/core';
+    StandardMaterial, TransformNode, Vector3, VertexData, FresnelParameters } from './babylon.js';
 
 export function studio(scene) {
     const sky = new HemisphericLight('sky', new Vector3(0, 1, -0.25), scene);

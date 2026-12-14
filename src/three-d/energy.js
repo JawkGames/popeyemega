@@ -1,6 +1,6 @@
 // Each discharge uses one reusable vertex buffer, including the soft corona,
 // hot centre and offshoots. Coordinates are local to the model's socket.
-import { Mesh, StandardMaterial, Color3, Constants, VertexBuffer } from '@babylonjs/core';
+import { Mesh, StandardMaterial, Color3, Constants, VertexBuffer } from './babylon.js';
 import { fireVolume } from './combustion.js';
 
 const mats = new WeakMap();

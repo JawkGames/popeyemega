@@ -24,10 +24,8 @@ import { podium } from './showcase.js';
 import Phaser from 'phaser';
 import {
     Matrix, Engine, Scene, FreeCamera, Vector3, Color3, Color4, Plane,
-    MeshBuilder, StandardMaterial, DynamicTexture, Texture, TransformNode, VertexBuffer, Constants,
-    SceneLoader
-} from '@babylonjs/core';
-import '@babylonjs/loaders/glTF';
+    MeshBuilder, StandardMaterial, DynamicTexture, Texture, TransformNode, VertexBuffer, Constants
+} from './babylon.js';
 import { ASSETS } from '../config/assets.js';
 
 // Forearm-local point between the raised knuckles.
@@ -98,7 +96,11 @@ export class View3D {
         // kullanıcının kendi .glb modelleri (config/models3d.js)
         for (const [key, cfg] of Object.entries(MODELS3D)) {
             if (!cfg.url) continue;
-            SceneLoader.ImportMeshAsync(null, '', cfg.url, this.scene).then((res) => {
+            // .glb yükleyici sadece kendi modelin varsa indirilir (oyunu büyütmesin).
+            Promise.all([
+                import('@babylonjs/core/Loading/sceneLoader.js'),
+                import('@babylonjs/loaders/glTF/2.0/index.js')
+            ]).then(([{ SceneLoader }]) => SceneLoader.ImportMeshAsync(null, '', cfg.url, this.scene)).then((res) => {
                 const node = new TransformNode(key + '_glb', this.scene);
                 for (const m of res.meshes) if (!m.parent) m.parent = node;
                 // modeli kutusunun ortasına göre ortala (2D görseldeki gibi merkezden konumlanır)
@@ -169,6 +171,8 @@ export class View3D {
             }
         }
         if (parts.head) parts.effects=armourFX(node);
+        // v1.3.8: kopyalanan boya malzemeleri model silinince silinsin (yoksa birikiyordu).
+        if (parts.tints.length) node.onDisposeObservable.addOnce(() => { for (const x of parts.tints) x.m.material?.dispose(); });
         return { node, parts, tpl: t };
     }
 

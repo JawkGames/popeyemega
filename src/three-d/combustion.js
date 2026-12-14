@@ -1,4 +1,4 @@
-import { Mesh, VertexBuffer, StandardMaterial, Color3 } from '@babylonjs/core';
+import { Mesh, VertexBuffer, StandardMaterial, Color3 } from './babylon.js';
 
 // A plume is a bundle of tapered 3D tubes. The radius, axis and temperature
 // travel up each tongue together. All tongues share one draw call.

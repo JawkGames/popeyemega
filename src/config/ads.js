@@ -21,6 +21,9 @@ export const ADS = {
     interstitialGap: 60000,
     /** Tarayıcıdaki sahte reklamın süresi (ms). */
     fakeMs: 3000,
+    /** true: Google'ın test reklamları çıkar (gerçek gelir yok). Cihaz AdMob'da test cihazı
+     *  olarak kayıtlıysa gerek yok; kayıtsız bir telefonda denerken aç, yayından önce kapat. */
+    testing: false,
     /** Reklam yüklenemezse ödül yine de verilsin mi? */
     rewardIfNoFill: false
 };

@@ -6,9 +6,10 @@
 import { SOUND } from '../config/game.js';
 
 let ctx = null;
+let held = false;   // reklam açıkken ses susturulur (Sfx.hold)
 
 function ac() {
-    if (!SOUND.enabled) return null;
+    if (!SOUND.enabled || held) return null;
     if (!ctx) {
         const C = window.AudioContext || window.webkitAudioContext;
         if (!C) return null;
@@ -34,13 +35,19 @@ function tone({ type = 'square', from = 440, to = from, dur = 0.08, vol = 1, del
     o.stop(t0 + dur + 0.02);
 }
 
+// Gürültü tamponları süreye göre bir kez üretilir (her patlamada yeniden ayırma yapılmasın).
+const noiseBufs = new Map();
 function noise(dur = 0.25, vol = 1) {
     const c = ac();
     if (!c) return;
-    const len = Math.floor(c.sampleRate * dur);
-    const buf = c.createBuffer(1, len, c.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    let buf = noiseBufs.get(dur);
+    if (!buf) {
+        const len = Math.floor(c.sampleRate * dur);
+        buf = c.createBuffer(1, len, c.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+        noiseBufs.set(dur, buf);
+    }
     const s = c.createBufferSource();
     const g = c.createGain();
     g.gain.value = SOUND.volume * vol;
@@ -75,5 +82,12 @@ const SOUNDS = {
 
 export const Sfx = {
     play(name) { try { SOUNDS[name] && SOUNDS[name](); } catch (e) { /* ses yoksa sorun değil */ } },
-    unlock() { ac(); }
+    unlock() { ac(); },
+    /** Reklam açılınca true (ses kesilir), kapanınca false. */
+    hold(on) {
+        held = on;
+        if (!ctx) return;
+        if (on && ctx.state === 'running') ctx.suspend();
+        else if (!on && ctx.state === 'suspended' && SOUND.enabled) ctx.resume();
+    }
 };

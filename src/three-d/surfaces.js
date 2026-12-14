@@ -1,5 +1,5 @@
 // Tile detailing is generated once per material, independent of map size.
-import { DynamicTexture, Texture } from '@babylonjs/core';
+import { DynamicTexture, Texture } from './babylon.js';
 import { T } from '../levels/legend.js';
 import { VIEW3D } from '../config/models3d.js';
 

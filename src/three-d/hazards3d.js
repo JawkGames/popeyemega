@@ -8,7 +8,7 @@ import { fireVolume } from './combustion.js';
 import {
     ParticleSystem, DynamicTexture, Texture, Vector3, Color4, MeshBuilder, StandardMaterial,
     Color3, Constants, TransformNode
-} from '@babylonjs/core';
+} from './babylon.js';
 import { TILE } from '../config/game.js';
 import { T } from '../levels/legend.js';
 
@@ -391,6 +391,10 @@ export function hazardEffects(scene, gs) {
             lava.dispose();
             root.dispose(false, true);
             for (const x of [soft, heat, bolt, lg, stripe]) x.dispose();
+            // v1.3.8: kullanılmayan malzemeler de silinsin (her ölümde 5 malzeme birikiyordu).
+            for (const m of [tx.heatMat, tx.haloMat, tx.lavaGlowMat, tx.capMat, tx.capDead]) {
+                if (scene.materials.includes(m)) m.dispose();
+            }
         }
     };
 }

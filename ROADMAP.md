@@ -364,4 +364,17 @@ Harf: bölüm haritasında (`src/levels/*.js`) düşmanı yerleştiren karakter 
 - **AAB adımında yapılacak:** Capacitor Android projesi kurulunca `AndroidManifest.xml`'e
   `com.google.android.gms.ads.APPLICATION_ID` = `ADS.appId` yazılmalı; reklam kimlikleri gerçek (test değil).
 
+### 33. Son kontrol: sızıntı, boyut, ikon, ses (Cemre, 14 Aralık)
+- **Durum:** Yapıldı (v1.3.8)
+- **Donma / bellek sızıntısı:** her ölümde tehlike efektlerinin 5 malzemesi silinmiyordu (`hazards3d.js` > `dispose`);
+  boyalı model kopyalarının malzemeleri de model silinince siliniyor (`View3D.instantiate`). 3 dk otomatik oyunda malzeme sayısı sabit (36).
+- **Hata notu:** beklenmeyen hata ya da WebGL kopması ekranın sol altında kırmızı notla görünür, son hata
+  `localStorage.sonHata`'ya yazılır (`main.js` > `showCrash`).
+- **Boyut:** Babylon tek dosyadan (`src/three-d/babylon.js`) parça parça alınıyor; ana JS 9.5 MB → 3.3 MB (gzip 2.2 → 0.85 MB).
+  .glb yükleyici sadece `models3d.js`'de `url` verilen model varsa indirilir.
+- **Reklam:** `ADS.testing` (varsayılan kapalı) Google test reklamlarını açar. Reklam açıkken ses susar (`Sfx.hold`).
+- **Görünüm:** yandan teklifteki "30 SN" tek satır. Play Console banner'ı oyundan çıkarıldı (`store/banner-1024x500.png`).
+- **Ses:** gürültü tamponları önbellekte (her patlamada yeniden üretilmiyor).
+- **Belge:** `OYUN.md` (MappyBlast `OYUN.md` düzeninde): oyunun yapısı + 11 dilde Google Play mağaza metinleri.
+
 ---

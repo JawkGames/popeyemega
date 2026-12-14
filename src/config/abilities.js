@@ -37,6 +37,7 @@ export const SPECIAL = {
     kesici: { knives: 12, range: 150, speed: 420, enemy: 5, boss: 2 },
     tas: { reach: 140, radius: 70, enemy: 10, boss: 4, jump: -430 },
     ates: { ms: 1600, every: 60, speed: 440, life: 420, enemy: 3, boss: 1 },
+    buz: { ms: 3000, shards: 6 },
     bomba: { scale: 1.9, radius: 96, enemy: 8, boss: 4, mini: 6, miniRadius: 40, miniEnemy: 4 }
 };
 /** Atılma: hız, süre; doubleTap = iki yön basışı arasındaki en uzun süre (ms). */

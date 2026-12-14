@@ -567,7 +567,7 @@ function strike(scene, x, top, y) {
 
 // ---------------------------------------------------------------------
 //  v1.4.5: forma özel ŞARJLI VURUŞLAR (config/abilities.js > SPECIAL). "this" = PlayerWeapons
-//  Bırakınca bir kez çalışır, sonra SPECIAL.cooldown bekler. Burada olmayan form (TEMEL REİS, BUZ)
+//  Bırakınca bir kez çalışır, sonra SPECIAL.cooldown bekler. Burada olmayan form (TEMEL REİS)
 //  eski delici şarj mermisini atar.
 // ---------------------------------------------------------------------
 const CHARGED = {
@@ -614,6 +614,32 @@ const CHARGED = {
         for (let i = 0; i < 4; i++) strike(s, v.left + v.width * (i + Math.random()) / 4, v.top, v.bottom - Math.random() * v.height * 0.35);
         s.fx.flash(140);
         s.fx.shake(260, 0.01);
+        Sfx.play('special');
+    },
+
+    // Ekrandaki herkes (boss dahil) SPECIAL.buz.ms boyunca mavi buzla donar; hasar vermez.
+    buz() {
+        const s = this.scene, v = s.cameras.main.worldView, C = SPECIAL.buz;
+        const inView = (o) => o.active && o.visible && o.x > v.left && o.x < v.right && o.y > v.top && o.y < v.bottom;
+        const ice = (x, y) => {
+            s.fx.pop(x, y, 0x90efff);
+            for (let i = 0; i < C.shards; i++) {
+                const a = i * Math.PI * 2 / C.shards + Math.random() * 0.5;
+                const sh = s.add.image(x, y, 'ice_shard').setRotation(a).setDepth(20);
+                s.tweens.add({ targets: sh, x: x + Math.cos(a) * 34, y: y + Math.sin(a) * 34, alpha: 0, duration: 420, onComplete: () => sh.destroy() });
+            }
+        };
+        for (const e of s.enemies.getChildren().filter(inView)) { e.freeze?.(C.ms); ice(e.x, e.y); }
+        const b = s.boss;
+        if (b && !b.dead && inView(b)) {
+            b.frozenUntil = b.now + C.ms;
+            b.setTint(0x9fe6ff);
+            b.frozenTint = true;
+            ice(b.x, b.y);
+        }
+        s.cameras.main.flash(260, 150, 225, 255);
+        s.fx.shake(160, 0.006);
+        Sfx.play('freeze');
         Sfx.play('special');
     },
 

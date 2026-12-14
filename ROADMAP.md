@@ -424,7 +424,8 @@ Harf: bölüm haritasında (`src/levels/*.js`) düşmanı yerleştiren karakter 
 
 ### 39. Forma özel şarjlı vuruşlar ve yetenek dengesi (Cemre, 14 Aralık)
 - **Durum:** Yapıldı (v1.4.5). Değerler `src/config/abilities.js` > `SPECIAL`, kod `PlayerWeapons.js` > `CHARGED`.
-- Delici şarj mermisi yalnız TEMEL REİS'in (BUZ'un şarjı henüz söylenmedi, şimdilik aynı mermi).
+- Delici şarj mermisi yalnız TEMEL REİS'in.
+- BUZ (v1.4.6): ekrandaki herkes (boss dahil) 3 sn mavi buzla donar, etraflarına buz kırıkları saçılır; hasar vermez.
 - KESİCİ: saat yönlerinin hepsine 12 bıçak, aynı mesafe gidip döner. Dönen bıçak kalkanlıya arkadan değerse vurur, önden değerse seker (bıçağın gidiş yönüne bakılır).
 - TAŞ: taş olmasa da basılı tutulur; önde yerde halka düşeceği yeri gösterir, bırakınca oraya zıplar, deprem vuruşu, yanına alınabilir taş düşer. Taş modeli tek parça köşeli kaya.
 - ŞİMŞEK: ekrandaki her düşmana gökten şimşek, her birine şimşeğin bir vuruşu kadar.

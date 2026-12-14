@@ -40,7 +40,7 @@ rm -rf play && npx vite build --outDir play      # oynanabilir derleme
 2. **Eksik/sorun VARSA AAB ALINMAZ.** Cevabın en üstüne kocaman **⚠️⚠️ DİKKAT!!! ⚠️⚠️** yaz; sorunları 🔴 (engel) / 🟡 (uyarı)
    ile madde madde söyle ve "onaylıyor musun, düzelteyim mi?" diye sor. Onay gelmeden düzeltme yapılmaz, AAB alınmaz.
 3. **Sorun yoksa (sormadan):** PC/tarayıcıya özel şeyler uygulamada kapalı mı bak (uzak kamera, "ENTER" yazısı, tam ekran
-   isteği), sürümü artır, push et, Releases'ten AAB + APK indirme linkini ver.
+   isteği), sürümü artır, push et, `android-aab.yml`i elle çalıştır (push derleme başlatmaz), Releases'ten AAB + APK indirme linkini ver.
 
 ## Kod haritası
 - `src/levels/*.js`: 20x12 ASCII ekranlardan bölümler; harfler `src/levels/legend.js`.

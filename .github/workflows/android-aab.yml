@@ -1,18 +1,22 @@
 # Google Play için AAB + telefona kurulacak test APK'sı.
-# Tetikleme: main ya da claude/* dalına android/, src/, package.json değişikliği gönderilince ya da elle (Actions > Android AAB > Run).
+# Tetikleme (v1.4.4): yalnız elle (Actions > Android AAB > Run, main). Push AAB başlatmaz; aynı anda tek derleme (concurrency).
 # İmza: JawkGames ortak upload key (org secrets UPLOAD_KEYSTORE_BASE64 + UPLOAD_KEY_PASSWORD, alias upload).
 #       Secrets yoksa AAB imzasız çıkar (adında "-imzasiz").
 # Çıktı: Releases'e düz .aab / .apk / mapping.txt (zip değil). Sadece son 2 sürüm kalır.
 name: Android AAB
 
 on:
-  push:
-    branches: ['main', 'claude/**']
-    paths: ['android/**', 'src/**', 'package.json', '.github/workflows/**']
   workflow_dispatch:
+
+concurrency:
+  group: android-aab
+  cancel-in-progress: true
 
 permissions:
   contents: write
+
+env:
+  GRADLE_OPTS: -Xmx4g -Dorg.gradle.daemon=false
 
 jobs:
   aab:

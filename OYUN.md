@@ -1,4 +1,4 @@
-# Popeye Mega (Kabasakal Avcısı 3D) — v1.4.3
+# Popeye Mega (Kabasakal Avcısı 3D) — v1.4.4
 
 ## Yapı (2026-12-14, v1.3.8)
 - Phaser 4 (oyun mantığı, Arcade fizik) + Babylon.js 9 (3D görünüm), Vite. Kaynak `src/`, oynanabilir derleme `play/` (depoya eklenir).
@@ -20,7 +20,7 @@
   Menü ekranları (`#screens > section`) pencereyi kaplar; bölüm seçme haritası 16:9 kalır. Oyunda oda kamerası geniş ekranda ortalanır.
 - Giriş / menü arka planı fotoğraf değil: `View3D.menuBackdrop()` + `buildMenuSet()` oyundaki 3D modellerle (iskele ayakları, uçan makineler, uzaktaki boss'lar, sis) derinlikli sahne. `harbor.webp` silindi.
 - Dokunmatik tuş simgeleri HTML `#touch` katmanında cihaz çözünürlüğünde çizilir (net), ekranın kenarlarına göre yerleşir (`TouchScene` `EDGE`).
-  Simge kaynakları şimdilik 192 px webp; 8K simge sayfası gelince 512 px webp'ye çevrilecek.
+  Simgeler (v1.4.4) Cemre'nin 2048 px simge sayfasından kesilmiş 512 px webp.
 
 ## Oynanış
 - Yandan görünüşlü aksiyon platform oyunu. Temel Reis mavi denizci zırhıyla başlar; altı Kabasakal bölümünü istediği sırayla seçer.
@@ -77,7 +77,7 @@ Her bölümün boss kapısı yanındaki güç kapısından (YUKARI ile, yalnızc
 - `AndroidManifest.xml`: `com.google.android.gms.ads.APPLICATION_ID` = `@string/admob_app_id` (= `ADS.appId`), `AD_ID` ve
   `VIBRATE` izinleri, `uses-feature` (screen.landscape/portrait, touchscreen) `required="false"`.
 - İkonlar `public/icon-512.png`'den (adaptive, lacivert arka plan); Play ikonu `store/play-icon-512.png`.
-- İmza: JawkGames ortak upload key (org secrets, alias `upload`). Derleme `.github/workflows/android-aab.yml`; çıktılar Releases'te.
+- İmza: JawkGames ortak upload key (org secrets, alias `upload`). Derleme `.github/workflows/android-aab.yml` yalnız elle (Actions > Run), push başlatmaz, aynı anda tek derleme, Gradle 4 GB; çıktılar Releases'te.
 - Kimlikler (gerçek): uygulama `ca-app-pub-7983529419004158~2515889522` · geçiş `ca-app-pub-7983529419004158/1246719082` ·
   ödüllü geçiş `ca-app-pub-7983529419004158/7385072821` · ödüllü `ca-app-pub-7983529419004158/1514458186`.
 - Onay formu (AB): açılışta `requestConsentInfo()`, gerekirse `showConsentForm()`.

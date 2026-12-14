@@ -420,6 +420,6 @@ Harf: bölüm haritasında (`src/levels/*.js`) düşmanı yerleştiren karakter 
 - Bütün oyun içi yazılar 11 dilde (`src/config/lang.js`); oyunun adı her dilde Popeye Mega.
 - Menü arka planı fotoğraf yerine oyundaki 3D modellerle derinlikli sahne (`View3D.buildMenuSet`).
 - `Scale.EXPAND` ile her telefonda tam ekran; tuş simgeleri HTML katmanında net çizilir.
-- Bekleyen: 8K simge sayfası buraya gelmedi; gelince simgeler 512 px webp yapılacak.
+- v1.4.4: dokunmatik simgeler Cemre'nin simge sayfasından 512 px webp. AAB derlemesi yalnız elle başlar (push başlatmaz, aynı anda tek derleme), Gradle 4 GB bellek.
 
 ---
